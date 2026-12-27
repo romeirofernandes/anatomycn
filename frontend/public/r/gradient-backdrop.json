@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "gradient-backdrop",
+  "title": "Gradient Backdrop",
+  "description": "One clean arc of light across a dark sheet, in five colours you choose. A single CSS gradient that drifts slowly and holds still under reduced motion. Put anything inside it.",
+  "files": [
+    {
+      "path": "src/components/anatomy/gradient-backdrop/gradient-backdrop.tsx",
+      "content": "import type * as React from \"react\";\nimport \"./gradient-backdrop.css\";\n\n/** near to far: the empty side, then the four bands the light passes through */\nexport type GradientColors = readonly [string, string, string, string, string];\n\nexport type GradientBackdropProps = {\n  colors?: GradientColors;\n  /** Lets the bands drift. It holds still under reduced motion either way. */\n  animated?: boolean;\n  className?: string;\n  children?: React.ReactNode;\n};\n\nconst DAYBREAK: GradientColors = [\"#06070d\", \"#1f45f0\", \"#fff1dc\", \"#ff9433\", \"#e8402c\"];\n\n/**\n * One arc of light across a dark sheet. The bands are a single radial gradient\n * mixed in oklab, so blue reaches cream without passing through grey, and the\n * drift is a transform on that one layer.\n */\nexport function GradientBackdrop({\n  colors = DAYBREAK,\n  animated = true,\n  className,\n  children,\n}: GradientBackdropProps) {\n  const [empty, first, second, third, fourth] = colors;\n  const style = {\n    \"--gb-0\": empty,\n    \"--gb-1\": first,\n    \"--gb-2\": second,\n    \"--gb-3\": third,\n    \"--gb-4\": fourth,\n  } as React.CSSProperties;\n\n  return (\n    <div className={[\"gradient-backdrop\", className].filter(Boolean).join(\" \")} style={style}>\n      <div className=\"gradient-backdrop-light\" data-animated={animated || undefined} aria-hidden=\"true\" />\n      {children}\n    </div>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/anatomy/gradient-backdrop/gradient-backdrop.tsx"
+    },
+    {
+      "path": "src/components/anatomy/gradient-backdrop/gradient-backdrop.css",
+      "content": ".gradient-backdrop {\n  position: relative;\n  isolation: isolate;\n  overflow: hidden;\n  background: var(--gb-0);\n}\n\n/* oversized, so the drift never brings an edge into view */\n.gradient-backdrop-light {\n  position: absolute;\n  inset: -12%;\n  z-index: -1;\n  pointer-events: none;\n  background: radial-gradient(\n    135% 150% at 6% -34% in oklab,\n    var(--gb-0) 58%,\n    var(--gb-1) 69%,\n    var(--gb-2) 77%,\n    var(--gb-3) 85%,\n    var(--gb-4) 95%,\n    color-mix(in oklab, var(--gb-4) 45%, var(--gb-0)) 108%\n  );\n}\n\n.gradient-backdrop-light[data-animated] {\n  animation: gradient-backdrop-drift 16s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;\n}\n\n@keyframes gradient-backdrop-drift {\n  from {\n    transform: translate3d(-2.5%, 2%, 0) rotate(-1.5deg);\n  }\n  to {\n    transform: translate3d(2.5%, -4%, 0) rotate(2deg);\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .gradient-backdrop-light[data-animated] {\n    animation: none;\n  }\n}\n",
+      "type": "registry:file",
+      "target": "@components/anatomy/gradient-backdrop/gradient-backdrop.css"
+    }
+  ],
+  "categories": [
+    "svg",
+    "isometric",
+    "interactive"
+  ],
+  "type": "registry:block"
+}
