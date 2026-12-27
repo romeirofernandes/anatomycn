@@ -102,7 +102,7 @@ function languageOf(name: string): AgentCodeLanguage {
 const tabId = (mode: Mode) => `install-tab-${mode}`;
 
 /* the small uppercase label above a block, and the tabular log lines under it */
-const LABEL = "mb-3 font-mono text-xs tracking-[0.22em] text-muted-foreground uppercase";
+const LABEL = "mb-3 text-sm text-muted-foreground";
 const LOG = "font-mono text-xs tracking-[0.04em] text-muted-foreground tabular-nums";
 
 /*
@@ -219,12 +219,12 @@ export function InstallSheet({ entry }: { entry: FigureEntry }) {
   const dependencies = item?.dependencies ?? [];
 
   return (
-    <section className="py-10 sm:py-14">
-      <h2 className="font-pixel pixel-square m-0 text-xl leading-tight text-balance text-foreground">
+    <section className="min-w-0">
+      <h2 className="m-0 text-xl font-medium tracking-[-0.02em] text-foreground">
         Install
       </h2>
 
-      <div className="install mt-7">
+      <div className="install mt-4">
         <Tabs value={mode} onValueChange={(next) => setMode(next as Mode)} variant="segment">
           <TabsList aria-label={`Install ${entry.name}`}>
             {MANAGERS.map((row) => (
@@ -250,7 +250,7 @@ export function InstallSheet({ entry }: { entry: FigureEntry }) {
             id={PANEL_ID}
             aria-labelledby={tabId("manual")}
           >
-            <p className="mb-5 text-base leading-relaxed text-body text-justify hyphens-auto">
+            <p className="mb-5 text-base leading-relaxed text-pretty text-body">
               Or take the files. Each one below is exactly what the command writes,
               at the same path under your <code>@/</code> root, so a copy and paste
               lands where the imports expect it.
