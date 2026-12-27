@@ -1,88 +1,92 @@
 # anatomycn
 
-Isometric SVG figures for the web. Each figure is a hand-built isometric drawing
-that animates from one number, ships as a React component, and can be dropped
-into any project with the shadcn CLI.
+Isometric SVG illustrations for the web. Each figure is a real object drawn to
+scale, carries the reader's own words, answers the pointer, ships as one React
+component, and can be dropped into any project with the shadcn CLI.
 
 ```
 npm install
 npm run dev
 ```
 
-## The sheet
+## The site
 
-One column, `max-w-3xl`, with the figure's own frame inside it. Two routes:
+Two routes:
 
 | route | page |
 | --- | --- |
-| `/` | The landing: every figure in a grid, each card running its figure. |
-| `/<slug>` | One figure: the drawing, what it is for, and how to install it. |
+| `/` | The hero with the finder in it, then every component in a grid. `?q=` holds the request. |
+| `/<slug>` | One component: the sidebar, a stage with its controls, install, and where it works. |
 
 `src/lib/router.ts` is a thirty-line history router (`pushState` plus a
 `popstate` listener) and `src/lib/link.tsx` is the anchor that drives it, so the
 site carries no router dependency. A host serving the built site has to send
 unknown paths to `index.html`; `vite dev` and `vite preview` already do.
 
-Behind the column, `src/components/site/gradient-ascii.tsx` pins a gradient-ASCII
-field to the viewport. It is a WebGL2 port of
-[reactbits.dev/backgrounds/gradient-ascii](https://reactbits.dev/backgrounds/gradient-ascii),
-typed and trimmed to what the sheet uses, and it is site chrome: no figure
-depends on it.
+The finder is `src/lib/match.ts`: a weighted word match over each figure's name,
+`keywords`, uses and tagline, run in the browser on every key. The top result
+stands on the hero's gradient. When a request finds nothing, it links to a new
+GitHub issue with the request filled in. Adding a figure means giving it good
+`keywords`, because that is how people will find it.
 
-Cards run their figure live and keep its play/pause control: a figure that
-starts on its own has to be stoppable, so the control stays a real button and
-the card's link is the title, stretched over the card with an `::after` rather
-than wrapped around the art. A figure also stops itself when it leaves the
-viewport, which keeps a grid of them cheap.
+The gradient is `src/components/anatomy/gradient-backdrop`, which is a registry
+item of its own: one CSS radial gradient in five colours, drifting on a
+transform.
+
+The page's surfaces are the `--ui-*` tokens in `src/index.css`. A figure takes its
+own `theme`, so it can be set to light on a dark page.
+
+A figure stops itself when it leaves the viewport, and each one sits on its own
+layer. In the library only the rows in the middle of the screen loop: the others
+sit inside the kit's `<Resting>`, which lets a figure play on to its finished
+moment and sleep there until the pointer wakes it.
 
 A route change moves focus to `<main>`, and a skip link ahead of the masthead is
 the first thing in the tab order.
 
-The catalogue in `src/figures.ts` is the one place a figure is described: slug,
-name, tagline, what it is for, the paths its registry item writes, and the
-component itself.
+`src/catalog/<slug>.tsx` is the one place a figure is described: slug, name,
+category, keywords, tagline, what it is for, its accent, and the `controls` that
+become fields on its page. `src/figures.ts` gathers them and sets the order.
 
 ## The figures
 
 Everything lives under `src/components/anatomy`.
 
 ```
-iso-kit.ts            the projection, extrusion, depth sort and shading (pure)
-axis-parts.ts         parts along an axis: frames, prisms, spin and plane-read
-iso.css               the kit's tokens and drawing styles
-react/draw.tsx        <IsoFigure> <Solid> <Line> <Wire> <Dots> <Plate>
-react/live.tsx        useInView, useLoop, spring, follow, reduced-motion helpers
-live-solid.tsx        <LiveSolid> / <LiveHalo> for parts redrawn every frame
-the-zip/
-  the-zip.tsx         the figure, its play/pause control and its interaction
-  the-zip.css         the frame and the control
-  zip.ts              the zip's world: geometry, projection, and shape-at-a-time
-the-turntable/
-  the-turntable.tsx   the figure, its control, and the hand that takes the arm
-  the-turntable.css   the frame and the control
-  turntable.ts        the deck, the platter, the arm parts, and the tour
+figure-kit/figure-kit.tsx   <Figure>, the solids and details, <Words>, <LiveText>, useParts, useTimeline
+figure-kit/figure-kit.css   the paints, in light and dark
+iso-kit.ts                  the projection and shape helpers (pure)
+react/live.tsx              in view, reduced motion, follow
+<slug>/<slug>.tsx           one figure, one file
 ```
 
-The other eight sit beside those two in the same shape, each with its own
-`<name>.ts` holding the geometry and nothing else.
+- **Paint** is a material, not a colour: set `data-paint="steel"` and the faces read
+  `--top`, `--left` and `--right`. A gradient inside `<defs>` needs its own
+  `data-paint`, or it renders black.
+- **Words** go on a face with `<Words>` in ink, engraving or relief, and shrink to
+  the width they are given. `<LiveText>` is for a screen whose text changes. It is
+  HTML above the drawing, so nothing may pass in front of it.
+- **Motion** is `useTimeline`: `draw(now)` runs every frame and writes transforms
+  and opacity through refs. It also runs on render, so it has to be a pure function
+  of time and props. `still` is the finished moment, and the loop opens there.
+- **The pointer** is `useParts`: named springs with a feel, read inside `draw`. They
+  keep working while the figure is paused.
 
-The split is deliberate. `zip.ts` is pure: given where the slider sits it
-returns the paths for both tapes, every tooth and the slider body. The React
-component owns one `requestAnimationFrame` loop, writes those paths straight
-onto the existing SVG elements through refs, and never re-renders per frame.
+### Adding one
 
-`turntable.ts` is the same shape, with one extra idea. A record's groove, its
-label print and the platter's index mark each lie flat at a single height, so
-each turns under a screen matrix taken at that height (`spinTransform`): the
-platter turns level by level, each level about its own centre. The arm is not a
-flat thing, so it is not turned by any matrix. It is rebuilt in world space
-every frame along a frame from `axis-parts.ts`, which is what lets it tip as it
-lowers the stylus.
+1. Draw it in `src/components/anatomy/<slug>/<slug>.tsx`.
+2. Describe it in `src/catalog/<slug>.tsx`. The site picks it up from there.
+3. Add its item to `registry.json`, the same shape as the others.
+4. Add the slug to `LEAD` in `src/figures.ts` if it should not come first.
 
-`axis-parts.ts` also reads a screen point back onto a level of the world
-(`planeFrom`). That is how a paused reader takes the arm: the pointer's bearing
-from the post becomes the arm's bearing, and resuming jumps the tour's clock to
-that groove with `tourTimeFor`, so the side plays on from where it was left.
+`/bench.html?figure=<slug>&theme=dark&long` draws one figure alone with every field
+at its limit (dev only). With the dev server on 5199 and `PLAYWRIGHT_CORE` pointing
+at playwright-core:
+
+```
+node scripts/shoot-figure.mjs <slug> <loop seconds> <out dir>    # the loop as a sheet, and any text that collides
+node scripts/poke-figure.mjs <slug> <out.png> '<query>|<wait>|<x,y>|hover|<wait>'
+```
 
 ## The registry
 
@@ -91,7 +95,7 @@ that groove with `tourTimeFor`, so the side plays on from where it was left.
 files.
 
 ```
-npm run registry:build     # -> public/r/registry.json, anatomy-kit.json, and one item per figure
+npm run registry:build     # -> public/r/registry.json and one file per item
 ```
 
 Install a figure into another project, with the dev server running:
@@ -109,9 +113,9 @@ than a copy of the source that could drift.
 `homepage` in `registry.json` points at `https://anatomycn.vercel.app`, and the
 CLI requires the field, so change it if the sheet moves.
 
-The item is self-contained: it carries the kit, the stylesheet and the figure,
-so the files land as working components with nothing else to wire up. The only
-external packages are the two Hugeicons ones used by the play/pause control.
+The item is self-contained: it carries the kit and the figure, so the files land
+as working components with nothing else to wire up. The external packages are
+`torph` and `@fontsource-variable/mona-sans`.
 
 Every figure writes to `@components/anatomy/...`, so the consuming project needs
 the `@/*` alias in three places. Miss the third one and the CLI cannot resolve
@@ -129,19 +133,24 @@ it until the CLI stops wanting it.
 
 | item | what it is |
 | --- | --- |
-| `anatomy-kit` | The primitives. Install this if you are building your own figure on the kit. |
-| `the-zip` | The finished figure: kit + zip + its own frame and control. |
-| `the-turntable` | The finished figure: kit + axis parts + turntable + frame and control. |
+| `<slug>` | A finished figure with the kit it needs. |
+| `figure-kit` | The kit alone. Install this if you are building your own figure. |
+| `gradient-backdrop` | The gradient behind the hero. |
+| `anatomy-kit` | The old line-drawing kit. No figure uses it now; it stays so existing installs keep working. |
 
 ## Vendored beUI
 
-The install section is built from [beUI](https://beui.dev) components, copied in
-rather than imported, so we own and can patch them.
+The install section and the controls are built from [beUI](https://beui.dev)
+components, copied in rather than imported, so we own and can patch them.
 
 ```
 src/components/motion/tabs.tsx          tabs (pill / underline / segment)
 src/components/motion/file-tree.tsx     the file tree
 src/components/motion/shared-layout-bg  the sliding pill behind tabs
+src/components/motion/color-picker.tsx  the accent picker
+src/components/motion/input.tsx         text fields
+src/components/motion/switch.tsx        the play switch
+src/components/motion/button/           buttons
 src/components/agents/code-block.tsx    the code block
 src/components/agents/agent-code.tsx    shiki tokenising
 src/lib/ease.ts                         motion tokens
@@ -174,7 +183,6 @@ Re-running `shadcn add @beui/...` will overwrite these. Diff before you do.
   file tree, downloaded from [svgl.app](https://svgl.app). React is the one mark
   that needs two builds, so `src/components/site/file-type-icon.tsx` renders both
   and `src/index.css` swaps them on the sheet's theme.
-- `src/components/site/gradient-ascii.tsx` — the background, from reactbits.
 
 ## What is next
 
