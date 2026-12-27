@@ -1,323 +1,532 @@
 "use client";
 
 import * as React from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { PauseIcon, PlayIcon } from "@hugeicons/core-free-icons";
-import { IsoFigure, Line, Solid } from "@/components/anatomy/react/draw";
-import { asksForStillness, follow, useInView, useStillness } from "@/components/anatomy/react/live";
-import { LiveSolid, type SolidHandle } from "@/components/anatomy/live-solid";
 import {
-  BASE_LINES,
-  BASE_PARTS,
-  FIXED_LINES,
-  FIXED_PARTS,
-  HALO,
-  HEIGHT,
-  KEY_STYLE,
-  POSE_OPEN,
-  SHACKLE_STYLE,
-  WIDTH,
-  clockFor,
-  keyParts,
-  poseAt,
-  progressFor,
-  shackleParts,
-  stateText,
-  tourAt,
-  type Pose,
-} from "./padlock";
-import "./the-padlock.css";
+  cornersOf,
+  during,
+  ease,
+  FEEL,
+  Figure,
+  type FigureBaseProps,
+  mix,
+  OnFace,
+  place,
+  Shadow,
+  Upright,
+  useParts,
+  useTimeline,
+  viewOf,
+  Words,
+} from "@/components/anatomy/figure-kit/figure-kit";
+import { extrude, insetPlan, iso, pathOf, ringOf, type Flat, type Plane, type Point3 } from "@/components/anatomy/iso-kit";
 
-const MOST_DT = 1 / 30;
-const SEEK = 0.13; // seconds for the lock to answer a reader's hand
+export type ThePadlockProps = FigureBaseProps & {
+  /** cut into the brass, where the maker signs it */
+  brand?: string;
+  /** the small line under it */
+  grade?: string;
+};
 
-const OPENING: Pose = POSE_OPEN;
-const SHACKLE_OPENING = shackleParts(OPENING);
-const KEY_OPENING = keyParts(OPENING);
+/*
+  A solid brass padlock with the proportions of an Abus 65/50, keyed from the
+  front: a body 50 x 42 x 19 mm, an 8 mm shackle with 24 mm clear inside it, and
+  a key with a 20 mm moulded head. One unit is 5 mm.
+*/
+const W = 10;
+const D = 3.8;
+const H = 8.4;
+const ROUND = 0.72;
+const CUT = 0.26;
 
-const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const BAR = 1.6;
+const HOLE = 0.94;
+const MID = D / 2;
+const HEEL = 1.8;
+const SPAN = 6.4;
+const RISE = 2.4; // straight leg above the body, before the bend starts
+const TOE = 1.6; // how much of the short leg is inside the body when shut
+const LIFT = 1.95;
+const SWING = 1.08;
 
-/**
- * A still frame to check the drawing by: `?pose=0` holds it open, `?pose=1`
- * holds it locked, anything between scrubs to there. Development only.
- */
-function posedFromQuery(): number | null {
-  if (!import.meta.env.DEV || typeof window === "undefined") return null;
-  const raw = new URLSearchParams(window.location.search).get("pose");
-  if (raw === null) return null;
-  const value = Number(raw);
-  return Number.isFinite(value) ? clamp01(value) : null;
-}
+const LOCK = { x: 5, z: 2.52 };
+const LOCK_Y = H - LOCK.z;
+const HEAD = { from: 1.35, length: 4, wide: 3.7, thick: 0.62 };
 
-interface Live {
-  clock: number;
-  /** where the padlock stands */
-  pose: Pose;
-  /** where a reader who has taken hold of it wants it */
-  want: number;
-  /** and how far it has got there */
-  progress: number;
-}
+const VIEW = viewOf(
+  [
+    ...cornersOf(0, 0, 0, W, D, H),
+    [LOCK.x, D + HEAD.from + HEAD.length, 0.3],
+    [LOCK.x - 1.85, D + HEAD.from + HEAD.length - 1, LOCK.z],
+    [HEEL + 1.7, MID - 3, H + LIFT + RISE + SPAN / 2 + BAR / 2],
+    [HEEL + 3.8, MID - 6.6, H + LIFT + 4],
+  ],
+  28,
+);
 
-export interface ThePadlockProps {
-  theme?: "dark" | "light";
-  className?: string;
-  /** hold the tour if you want to drive it yourself */
-  playing?: boolean;
-  defaultPlaying?: boolean;
-  onPlayingChange?: (playing: boolean) => void;
-}
+const [OX, OY] = iso([0, 0, 0], VIEW);
+/** pixels to a unit, for the width of a round bar: the same from any side */
+const K = (OY - iso([0, 0, 1], VIEW)[1]) / Math.cos(Math.PI / 6);
+const blend = (a: string, share: number, b: string) => `color-mix(in oklab, var(--${a}) ${Math.round(share)}%, var(--${b}))`;
 
-export function ThePadlock({ theme = "dark", className, playing: controlled, defaultPlaying = true, onPlayingChange }: ThePadlockProps) {
-  const posed = React.useMemo(posedFromQuery, []);
-  const posedRef = React.useRef(posed);
-  posedRef.current = posed;
+/* ————— the body: milled from a bar, with its front edge cut at 45 degrees ————— */
 
-  const [own, setOwn] = React.useState(defaultPlaying);
-  const playing = posed === null ? (controlled ?? own) : false;
-  const setPlaying = React.useCallback(
-    (next: boolean) => {
-      if (controlled === undefined) setOwn(next);
-      onPlayingChange?.(next);
-    },
-    [controlled, onPlayingChange],
+const FRONT = (() => {
+  const plan = { x: 0, y: 0, w: W, d: H, r: ROUND };
+  const outer = ringOf(plan, 10);
+  const inner = ringOf(insetPlan(plan, CUT), 10);
+  const facets = outer.flatMap((a, i) => {
+    const j = (i + 1) % outer.length;
+    const b = outer[j]!;
+    const size = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (size < 1e-6) return [];
+    const [nx, nz] = [(b[1] - a[1]) / size, -(b[0] - a[0]) / size];
+    const lit = Math.max(0, 0.46 - nx * 0.22 + nz * 0.46);
+    const quad: Flat[] = [
+      iso([a[0], D - CUT, a[1]], VIEW),
+      iso([b[0], D - CUT, b[1]], VIEW),
+      iso([inner[j]![0], D, inner[j]![1]], VIEW),
+      iso([inner[i]![0], D, inner[i]![1]], VIEW),
+    ];
+    const fill = lit > 0.6 ? blend("rim", ((lit - 0.6) / 0.32) * 85, "top") : blend("left", (lit / 0.6) * 100, "right");
+    return [{ d: pathOf(quad, true), fill }];
+  });
+  return { facets, face: pathOf(inner.map(([x, z]) => iso([x, D, z], VIEW)), true) };
+})();
+
+/* ————— the shackle: a round bar is a line as thick as it is, from any side,
+         and its shading is thinner lines laid nearer the light ————— */
+
+const STEEL: [share: number, tone: string][] = [
+  [0, blend("right", 78, "left")],
+  [0.1, blend("right", 72, "seam")],
+  [0.26, "var(--right)"],
+  [0.44, "var(--left)"],
+  [0.64, "var(--top)"],
+  [0.8, "var(--rim)"],
+];
+const STROKES = 17;
+const TUBE = Array.from({ length: STROKES }, (_, i) => {
+  const t = i / (STROKES - 1);
+  const next = Math.max(1, STEEL.findIndex(([share]) => share > t * 0.8 - 1e-9 && share > 0));
+  const [[a, from], [b, to]] = [STEEL[next - 1]!, STEEL[next]!];
+  const wide = 0.98 - 0.86 * t;
+  const off = Math.max(0, t - 0.1) * 0.27;
+  return {
+    tone: `color-mix(in oklab, ${to} ${Math.round(((t * 0.8 - a) / (b - a)) * 100)}%, ${from})`,
+    width: wide * BAR * K,
+    move: `translate(${(-off * 0.86 * BAR * K).toFixed(2)} ${(-off * 0.6 * BAR * K).toFixed(2)})`,
+  };
+});
+
+const n = (value: number) => value.toFixed(2);
+
+/** the bend, and a little of the straight on both sides of it */
+const bendAt = (lift: number, swing: number) => {
+  const [ux, uy] = [Math.cos(swing), -Math.sin(swing)];
+  const at = (along: number, up: number) => iso([HEEL + ux * along, MID + uy * along, H + RISE + lift + up], VIEW).map(n).join(" ");
+  const r = SPAN / 2;
+  const k = r * 0.5523;
+  return `M${at(0, -0.7)}L${at(0, 0)}C${at(0, k)} ${at(r - k, r)} ${at(r, r)}C${at(r + k, r)} ${at(SPAN, k)} ${at(SPAN, 0)}L${at(SPAN, -0.7)}`;
+};
+
+/* both legs are drawn at the heel and moved from there */
+const [HX, HY] = iso([HEEL, MID, H], VIEW);
+const up = (z: number) => HY - z * K * Math.cos(Math.PI / 6);
+const R = (BAR / 2) * K;
+const legShape = (foot: number, notch: boolean) => {
+  const y = up(foot);
+  const [a, b] = [up(foot + 1.14), up(foot + 0.5)];
+  const bite = notch ? `V${a}A${R * 0.5} ${(b - a) / 2} 0 0 1 ${HX - R} ${b}` : "";
+  return `M${HX - R} ${up(RISE)}${bite}V${y}A${R} ${R / 2} 0 0 0 ${HX + R} ${y}V${up(RISE)}Z`;
+};
+/** the cut wall of the notch, between its silhouette and its near edge */
+const biteFloor = (foot: number) => {
+  const [a, b] = [up(foot + 1.14), up(foot + 0.5)];
+  return `M${HX - R} ${a}A${R * 0.5} ${(b - a) / 2} 0 0 1 ${HX - R} ${b}A${R * 0.95} ${(b - a) / 2} 0 0 0 ${HX - R} ${a}Z`;
+};
+/** what can be seen of something standing in a hole: nothing below its near lip */
+const mouthAt = (x: number) => {
+  const [cx, cy] = iso([x, MID, H], VIEW);
+  const r = HOLE * K;
+  return `M${cx - r} ${cy}A${r} ${r / 2} 0 0 0 ${cx + r} ${cy}V-200H${cx - r}Z`;
+};
+
+function Leg({ foot, notch = false }: { foot: number; notch?: boolean }) {
+  const id = React.useId();
+  return (
+    <>
+      <clipPath id={id}>
+        <path d={legShape(foot, notch)} />
+      </clipPath>
+      <g clipPath={`url(#${id})`}>
+        {TUBE.map(({ tone, width, move }, i) => (
+          <path key={i} d={`M${HX} ${up(foot - 1)}V${up(RISE + 0.6)}`} transform={move} style={{ stroke: tone, strokeWidth: width }} fill="none" />
+        ))}
+        {notch ? (
+          <path d={`M${HX - R} ${up(foot) - 1.2}A${R} ${R / 2} 0 0 0 ${HX + R} ${up(foot) - 1.2}`} fill="none" stroke="var(--rim)" strokeWidth={1} opacity={0.6} />
+        ) : null}
+      </g>
+      {notch ? <path d={biteFloor(foot)} style={{ fill: blend("seam", 60, "right") }} /> : null}
+    </>
   );
+}
 
-  const root = React.useRef<HTMLDivElement | null>(null);
-  const inView = useInView(root);
-  const readout = React.useRef<HTMLSpanElement | null>(null);
-  const shackleHandles = React.useMemo(() => SHACKLE_STYLE.map(() => React.createRef<SolidHandle>()), []);
-  const keyHandles = React.useMemo(() => KEY_STYLE.map(() => React.createRef<SolidHandle>()), []);
-  const frame = React.useRef(0);
-  const last = React.useRef(0);
-  const grab = React.useRef(0);
-  const playRef = React.useRef(playing);
-  const [pressing, setPressing] = React.useState(false);
+/* ————— the key: flat artwork, stacked through its thickness ————— */
 
-  const state = React.useRef<Live>({
-    clock: 0,
-    pose: posed === null ? OPENING : poseAt(posed),
-    want: posed ?? 0,
-    progress: posed ?? 0,
+type Turned = { origin: Point3; along: Point3; across: Point3; out: Point3 };
+const add = (p: Point3, q: Point3, by: number): Point3 => [p[0] + q[0] * by, p[1] + q[1] * by, p[2] + q[2] * by];
+
+/** artwork x runs up the key toward its head, y across it */
+const layMatrix = ({ origin, along, across, out }: Turned, depth: number) => {
+  const [ox, oy] = iso(add(origin, out, depth), VIEW);
+  const [ax, ay] = iso(along, VIEW);
+  const [bx, by] = iso(across, VIEW);
+  return `matrix(${n(ax - OX)} ${n(ay - OY)} ${n(bx - OX)} ${n(by - OY)} ${n(ox)} ${n(oy)})`;
+};
+
+/** in the lock: 0 upright, a quarter turn clockwise when it has let go */
+const inLock = (turn: number): Turned & { front: boolean } => {
+  const [s, c] = [Math.sin(turn), Math.cos(turn)];
+  const front = 0.612 * c - 0.5 * s > 0;
+  return { origin: [LOCK.x, D, LOCK.z], along: [0, 1, 0], across: [-s, 0, -c], out: front ? [c, 0, -s] : [-c, 0, s], front };
+};
+
+const ringPath = (ring: Plane[]) => `M${ring.map(([x, y]) => `${x.toFixed(3)} ${y.toFixed(3)}`).join("L")}Z`;
+const EYE = { x: HEAD.from + HEAD.length - 0.95, r: 0.42 };
+const eye = (r: number) => `M${EYE.x - r} 0a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+const headPath = (by: number) =>
+  ringPath(ringOf(insetPlan({ x: HEAD.from, y: -HEAD.wide / 2, w: HEAD.length, d: HEAD.wide, r: 1.35 }, by), 9)) + eye(EYE.r + by * 0.6);
+
+const LAYERS = 15;
+const HEAD_LAYERS = Array.from({ length: LAYERS }, (_, i) => {
+  const at = (i / (LAYERS - 1)) * 2 - 1;
+  const past = Math.max(0, (Math.abs(at) - 0.45) / 0.55);
+  return { depth: (at * HEAD.thick) / 2, d: headPath(0.24 * (1 - Math.sqrt(1 - past * past))), lift: at > 0 ? past : 0 };
+});
+
+const NECK = `M0 -0.72H${HEAD.from + 0.3}V0.72H0Z`;
+
+const NECK_LAYERS = Array.from({ length: 11 }, (_, i) => (i - 5) * 0.04);
+
+function KeyArt({ pose, layers }: { pose: Turned; layers: (el: SVGGElement, depth: number) => () => void }) {
+  const id = React.useId();
+  return (
+    <>
+      <g data-paint="steel">
+        {NECK_LAYERS.map((depth, i) => (
+          <g key={depth} ref={(el) => (el ? layers(el, depth) : undefined)} transform={layMatrix(pose, depth)}>
+            <path
+              d={NECK}
+              vectorEffect="non-scaling-stroke"
+              strokeWidth={1.2}
+              strokeLinejoin="round"
+              style={i === NECK_LAYERS.length - 1 ? { fill: "var(--key-face, var(--top))" } : { fill: "var(--key-edge, var(--right))", stroke: "var(--key-edge, var(--right))" }}
+            />
+            {i === NECK_LAYERS.length - 1 ? (
+              <>
+                {/* the milled groove that makes it this lock's key */}
+                <path d={`M${HEAD.from + 0.2} 0.16H0`} stroke="var(--seam)" strokeWidth={0.17} opacity={0.75} />
+                <path d={`M${HEAD.from + 0.2} 0.27H0`} stroke="var(--rim)" strokeWidth={0.05} />
+                <path d={NECK} fill="none" stroke="var(--rim)" strokeWidth={0.04} opacity={0.8} />
+              </>
+            ) : null}
+          </g>
+        ))}
+      </g>
+      <g data-paint="accent">
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="0.25">
+          <stop offset="0.35" style={{ stopColor: "var(--key-edge, var(--right))" }} />
+          <stop offset="0.9" style={{ stopColor: "var(--left)" }} />
+        </linearGradient>
+        {HEAD_LAYERS.map(({ depth, d, lift }, i) => (
+          <g key={depth} ref={(el) => (el ? layers(el, depth) : undefined)} transform={layMatrix(pose, depth)}>
+            {/* the stroke closes the gaps between layers when the key is seen edge on */}
+            <path d={d} fillRule="evenodd" fill={`url(#${id})`} stroke={`url(#${id})`} strokeWidth={1.2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            {lift ? <path d={d} fillRule="evenodd" style={{ fill: "var(--key-face, var(--top))", opacity: Math.min(1, lift * 1.02) }} /> : null}
+            {i === LAYERS - 1 ? (
+              <>
+                {/* a shallow thumb rest, and the eye for a ring */}
+                <rect x={HEAD.from + 0.55} y={-1.05} width={1.45} height={2.1} rx={0.5} fill="var(--seam)" opacity={0.16} />
+                <rect x={HEAD.from + 0.55} y={-1.05} width={1.45} height={2.1} rx={0.5} fill="none" stroke="var(--rim)" strokeWidth={0.045} opacity={0.38} />
+                <path d={d} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.65} />
+              </>
+            ) : null}
+          </g>
+        ))}
+      </g>
+    </>
+  );
+}
+
+/* ————— the loop ————— */
+
+const TURN = 0.5;
+const FREE = 0.98; // the bolt lets go
+const OUT = 1.3;
+const BACK = 4;
+const PUSH = 4.62;
+const CLICK = 4.82;
+const LOOP = 8;
+const STILL = 6.2;
+
+const swingOf = (now: number) =>
+  now < BACK ? during(now, OUT, 1.05, (t) => 1 - (1 - t) ** 3 * (1 + 3 * t * (t < 0.5 ? 0 : t - 0.5))) : 1 - during(now, BACK, 0.66);
+
+function poseAt(now: number) {
+  const turn = during(now, TURN, 0.5) - during(now, CLICK + 0.03, 0.4, ease.out);
+  const sprung = during(now, FREE, 0.42, ease.settle);
+  const lift = now < PUSH ? sprung : 1 - during(now, PUSH, CLICK - PUSH, (t) => t * t);
+  // steel hitting steel: one short knock
+  const after = now - CLICK;
+  const knock = after > 0 && after < 0.4 ? 0.09 * Math.exp(-13 * after) * Math.abs(Math.sin(26 * after)) : 0;
+  return { turn, lift: lift * LIFT + knock, swing: swingOf(now) };
+}
+
+/** the moment between two times when the shackle has swung this far */
+const whenSwung = (far: number, from: number, to: number) => {
+  let [a, b] = [from, to];
+  const rising = swingOf(to) > swingOf(from);
+  for (let i = 0; i < 18; i++) {
+    const half = (a + b) / 2;
+    if (swingOf(half) < far === rising) a = half;
+    else b = half;
+  }
+  return a;
+};
+
+export function ThePadlock({ brand = "Acme", grade = "Solid brass 50", accent = "#2459b8", playing = true, ...rest }: ThePadlockProps) {
+  const frame = React.useRef<HTMLDivElement>(null);
+  const heel = React.useRef<SVGGElement>(null);
+  const toe = React.useRef<SVGGElement>(null);
+  const inHole = React.useRef<SVGGElement>(null);
+  const bends = React.useRef<(SVGPathElement | null)[]>([]);
+  const reach = React.useRef<SVGPathElement>(null);
+  const plug = React.useRef<SVGGElement>(null);
+  const key = React.useRef<SVGGElement>(null);
+  const layers = React.useRef(new Map<SVGGElement, number>());
+  const flatShade = React.useRef<SVGPathElement>(null);
+  const edgeShade = React.useRef<SVGPathElement>(null);
+  const time = React.useRef(STILL);
+  const drawn = React.useRef("");
+  const parts = useParts();
+  const id = React.useId();
+
+  const jump = useTimeline({
+    frame,
+    duration: LOOP,
+    still: STILL,
+    playing,
+    parts,
+    draw: (now) => {
+      time.current = now;
+      const pose = poseAt(now);
+
+      // shut, it only has the slack of the bolt; open, it swings freely
+      const open = Math.min(1, pose.swing * 3);
+      const rattle = parts.at("rattle");
+      const lift = Math.max(0, pose.lift + (parts.at("shackle") * 0.13 + Math.abs(rattle) * 0.1) * (1 - open));
+      const swing = pose.swing * SWING + rattle * mix(0.035, 0.07, open) - parts.at("shackle") * 0.1 * open;
+      const bend = bendAt(lift, swing);
+      if (drawn.current !== bend) {
+        drawn.current = bend;
+        bends.current.forEach((el) => el?.setAttribute("d", bend));
+        place(heel.current, VIEW, [0, 0, lift]);
+        place(toe.current, VIEW, [Math.cos(swing) * SPAN, -Math.sin(swing) * SPAN, lift]);
+        // past the lip it is no longer in the hole, and may pass in front of it
+        if (lift > TOE) inHole.current?.removeAttribute("clip-path");
+        else inHole.current?.setAttribute("clip-path", `url(#${id}toe)`);
+      }
+      reach.current?.setAttribute("d", bendAt(pose.lift, pose.swing * SWING));
+
+      const turn = (pose.turn + parts.at("key") * 0.24 * (1 - 2 * pose.turn)) * (Math.PI / 2);
+      const at = inLock(turn);
+      layers.current.forEach((depth, el) => el.setAttribute("transform", layMatrix(at, depth)));
+      plug.current?.setAttribute("transform", `rotate(${n((turn * 180) / Math.PI)})`);
+      const [s, c] = [Math.sin(turn), Math.cos(turn)];
+      // the side the reader sees starts in shade and ends up facing the light
+      key.current?.style.setProperty("--key-face", at.front ? blend("right", 72 + 28 * s, "left") : blend("top", 100 * s * s, "left"));
+      key.current?.style.setProperty("--key-edge", at.front ? blend("top", 100 * c * c, "left") : blend("right", 100 * s * s, "left"));
+      if (flatShade.current) flatShade.current.style.opacity = String(0.36 * Math.max(0, s));
+      if (edgeShade.current) edgeShade.current.style.opacity = String(0.36 * Math.max(0, c));
+    },
   });
 
-  const paint = React.useCallback(() => {
-    const s = state.current;
-    const shackle = shackleParts(s.pose);
-    for (let index = 0; index < shackle.length; index++) shackleHandles[index]?.current?.apply(shackle[index]!);
-    const key = keyParts(s.pose);
-    for (let index = 0; index < key.length; index++) keyHandles[index]?.current?.apply(key[index]!);
-
-    const text = stateText(s.pose);
-    if (readout.current && readout.current.textContent !== text) readout.current.textContent = text;
-    const host = root.current;
-    if (host) {
-      const now = String(Math.round(clamp01(progressFor(s.pose)) * 100));
-      if (host.getAttribute("aria-valuenow") !== now) {
-        host.setAttribute("aria-valuenow", now);
-        host.setAttribute("aria-valuetext", text);
-      }
-    }
-  }, [keyHandles, shackleHandles]);
-
-  const stop = React.useCallback(() => {
-    cancelAnimationFrame(frame.current);
-    frame.current = 0;
-  }, []);
-
-  const run = React.useCallback(() => {
-    if (frame.current) return;
-    last.current = 0;
-    const step = (now: number) => {
-      const dt = last.current ? Math.min((now - last.current) / 1000, MOST_DT) : 1 / 60;
-      last.current = now;
-      const calm = asksForStillness();
-      const s = state.current;
-      const still = posedRef.current;
-      if (still !== null) {
-        s.progress = still;
-        s.want = still;
-        s.pose = poseAt(still);
-      } else if (playRef.current && !calm) {
-        s.clock += dt;
-        s.pose = tourAt(s.clock);
-        s.want = progressFor(s.pose);
-        s.progress = s.want;
-      } else {
-        s.progress = calm ? s.want : follow(s.progress, s.want, dt, SEEK);
-        s.pose = poseAt(s.progress);
-      }
-      paint();
-      const settled = Math.abs(s.progress - s.want) < 1e-3;
-      frame.current = still !== null || (playRef.current && !calm) || (!calm && !settled) ? requestAnimationFrame(step) : 0;
-    };
-    frame.current = requestAnimationFrame(step);
-  }, [paint]);
-
-  React.useEffect(() => {
-    if (inView) run();
-    else stop();
-  }, [inView, run, stop]);
-
-  React.useEffect(() => {
-    playRef.current = playing;
-    if (posedRef.current !== null) return;
-    const s = state.current;
-    if (playing) {
-      // pick the tour up where the lock was left standing
-      s.clock = clockFor(s.pose);
-    } else {
-      // put it down where it stands, and let the reader take it from there
-      s.want = progressFor(s.pose);
-      s.progress = s.want;
-    }
-    if (playing || inView) run();
-  }, [playing, inView, run]);
-
-  React.useEffect(() => () => stop(), [stop]);
-  React.useEffect(() => paint(), [paint]);
-
-  /* reduced motion: hold the frame the drawing is about — the lock shut — and
-     let the reader take it from there */
-  const stillness = useStillness();
-  React.useEffect(() => {
-    if (!stillness || posedRef.current !== null) return;
-    const s = state.current;
-    s.progress = 1;
-    s.want = 1;
-    s.pose = poseAt(1);
-    paint();
-  }, [stillness, paint]);
-
-  /** the pointer reads across the frame: nought at the left, one at the right */
-  const valueAt = (clientX: number) => {
-    const box = root.current?.getBoundingClientRect();
-    if (!box || !box.width) return null;
-    return clamp01((clientX - (box.left + box.width * 0.14)) / (box.width * 0.72));
+  const toggle = () => {
+    const now = time.current;
+    const isOpen = now >= FREE && now < BACK;
+    if (!playing) return jump(isOpen ? STILL : 3);
+    if (now >= OUT && now < BACK) jump(whenSwung(swingOf(now), BACK, PUSH + 0.04));
+    else if (now >= BACK && now < PUSH) jump(whenSwung(swingOf(now), OUT, OUT + 1.05));
+    else if (now < TURN || now >= CLICK + 0.3) jump(TURN);
   };
-
-  const seekTo = React.useCallback(
-    (progress: number) => {
-      state.current.want = clamp01(progress);
-      run();
-    },
-    [run],
-  );
+  const rattled = (by: number) => parts.kick("rattle", by, [1500, 13]);
+  const shackle = parts.hover("shackle", FEEL.solid);
+  const hold = { cursor: "pointer" } as const;
+  const words = [brand, grade].filter((word) => word.trim()).join(", ");
+  const resting = poseAt(STILL);
+  const bend = bendAt(resting.lift, 0);
+  const floorOf = (x: number, y: number, w: number, d: number, r: number) => extrude(ringOf({ x, y, w, d, r }), 0, 0, VIEW).top;
 
   return (
-    <div className={className ? `iso the-padlock ${className}` : "iso the-padlock"} data-theme={theme}>
-      <div className="the-padlock-plate">
-        <div
-          ref={root}
-          className="the-padlock-stage"
-          role="slider"
-          tabIndex={playing ? -1 : 0}
-          data-interactive={playing ? undefined : ""}
-          aria-label="A solid padlock in isometric view, standing on a plinth: the shackle lifts clear of its sockets, swings open about its heel, and the keyway turns a quarter turn in the escutcheon."
-          aria-readonly={playing}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={0}
-          aria-valuetext="open — the shackle swung clear"
-          style={{ touchAction: "pan-y" }}
-          onPointerDown={(event) => {
-            if (playing) return;
-            const at = valueAt(event.clientX);
-            if (at === null) return;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            // hold the lock where it stands rather than throwing it at the pointer
-            grab.current = state.current.progress - at;
-            setPressing(true);
-            seekTo(at + grab.current);
-          }}
-          onPointerMove={(event) => {
-            if (playing || !pressing) return;
-            const at = valueAt(event.clientX);
-            if (at === null) return;
-            seekTo(at + grab.current);
-          }}
-          onPointerUp={(event) => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-            setPressing(false);
-          }}
-          onPointerCancel={() => setPressing(false)}
-          onKeyDown={(event) => {
-            if (playing) return;
-            const step = event.shiftKey ? 0.16 : 0.05;
-            let next: number | null = null;
-            if (event.key === "ArrowLeft" || event.key === "ArrowDown") next = state.current.want - step;
-            else if (event.key === "ArrowRight" || event.key === "ArrowUp") next = state.current.want + step;
-            else if (event.key === "Home") next = 0;
-            else if (event.key === "End") next = 1;
-            if (next === null) return;
-            event.preventDefault();
-            seekTo(next);
-          }}
-        >
-          <IsoFigure
-            width={WIDTH}
-            height={HEIGHT}
-            className="the-padlock-figure"
-            label="A solid padlock in isometric view, standing on a plinth: the shackle lifts clear of its sockets, swings open about its heel, and the keyway turns a quarter turn in the escutcheon"
-          >
-            <path className="iso-halo" d={HALO} />
+    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A brass padlock being unlocked with its key and shut again${words ? `: ${words}` : ""}`}>
+      <defs>
+        <clipPath id={`${id}heel`}>
+          <path d={mouthAt(HEEL)} />
+        </clipPath>
+        <clipPath id={`${id}toe`}>
+          <path d={mouthAt(HEEL + SPAN)} />
+        </clipPath>
+        <clipPath id={`${id}face`}>
+          <path d={FRONT.face} />
+        </clipPath>
+        <linearGradient id={`${id}polish`} gradientUnits="userSpaceOnUse" x1={iso([0, D, H], VIEW)[0]} x2={iso([W, D, 0], VIEW)[0]} y1={iso([0, D, H], VIEW)[1]} y2={iso([W, D, 0], VIEW)[1]} data-paint="brass">
+          <stop offset="0" style={{ stopColor: blend("top", 80, "left") }} />
+          <stop offset="0.3" style={{ stopColor: blend("top", 25, "left") }} />
+          <stop offset="0.46" style={{ stopColor: blend("top", 70, "left") }} />
+          <stop offset="0.6" style={{ stopColor: "var(--left)" }} />
+          <stop offset="1" style={{ stopColor: blend("left", 80, "right") }} />
+        </linearGradient>
+        <linearGradient id={`${id}bore`} x1="0.1" y1="0.1" x2="0.8" y2="0.8" data-paint="brass">
+          <stop offset="0" style={{ stopColor: blend("right", 70, "seam") }} />
+          <stop offset="0.55" style={{ stopColor: "#1d1407" }} />
+          <stop offset="1" style={{ stopColor: "#0d0903" }} />
+        </linearGradient>
+        <radialGradient id={`${id}soft`}>
+          <stop offset="0.35" stopColor="#2a1a02" stopOpacity={0.5} />
+          <stop offset="1" stopColor="#2a1a02" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id={`${id}plug`} x1="0.1" y1="0" x2="0.9" y2="1" data-paint="steel">
+          <stop offset="0" style={{ stopColor: "var(--top)" }} />
+          <stop offset="0.5" style={{ stopColor: "var(--left)" }} />
+          <stop offset="1" style={{ stopColor: blend("right", 60, "left") }} />
+        </linearGradient>
+        <radialGradient id={`${id}pin`} cx="0.36" cy="0.3" r="0.75" data-paint="brass">
+          <stop offset="0" style={{ stopColor: "var(--rim)" }} />
+          <stop offset="0.4" style={{ stopColor: "var(--top)" }} />
+          <stop offset="1" style={{ stopColor: "var(--right)" }} />
+        </radialGradient>
+      </defs>
 
-            {BASE_PARTS.map((item, index) => (
-              <Solid key={`base${index}`} paths={item.paths} tone={item.tone} crease={item.crease} lit={item.lit} className={item.mark} />
-            ))}
-            {BASE_LINES.map((item, index) => (
-              <Line key={`baseink${index}`} d={item.d} tone={item.tone} className={item.className} />
-            ))}
-            {FIXED_PARTS.map((item, index) => (
-              <Solid key={`fixed${index}`} paths={item.paths} tone={item.tone} crease={item.crease} lit={item.lit} className={item.mark} />
-            ))}
-            {FIXED_LINES.map((item, index) => (
-              <Line key={`fixedink${index}`} d={item.d} tone={item.tone} className={item.className} />
-            ))}
+      <Shadow x={0.2} y={0} w={W - 0.4} d={D} r={0.3} />
+      <path ref={edgeShade} className="figure-shadow" data-close="" d={floorOf(LOCK.x - 0.3, D + HEAD.from, 0.6, HEAD.length, 0.3)} />
+      <path ref={flatShade} className="figure-shadow" data-close="" d={floorOf(LOCK.x - HEAD.wide / 2, D + HEAD.from, HEAD.wide, HEAD.length, 1.3)} />
 
-            {SHACKLE_OPENING.map((paths, index) => (
-              <LiveSolid
-                key={`shackle${index}`}
-                paths={paths}
-                handle={shackleHandles[index]}
-                tone={SHACKLE_STYLE[index]!.tone}
-                crease={SHACKLE_STYLE[index]!.crease}
-                lit={SHACKLE_STYLE[index]!.lit}
-              />
+      <g {...parts.press("body", toggle)} onPointerDown={() => rattled(9)}>
+        <Upright x={0} z={0} w={W} h={H} r={ROUND} front={D - CUT} back={0} bevel={0.02} paint="brass" />
+        <g data-paint="brass">
+          {FRONT.facets.map(({ d, fill }, i) => (
+            <path key={i} d={d} style={{ fill, stroke: fill, strokeWidth: 0.4 }} />
+          ))}
+          <path d={FRONT.face} fill={`url(#${id}polish)`} />
+          <path className="figure-rim" d={FRONT.face} style={{ opacity: 0.4 }} />
+        </g>
+
+        {/* the pins that hold the bolt, ground flush with the side */}
+        <OnFace face="right" at={[W, D, H]} data-paint="brass">
+          {[1.7, H - 1.7].map((y) => (
+            <g key={y} transform={`translate(${MID} ${y})`}>
+              <circle r={0.36} fill="var(--seam)" opacity={0.7} />
+              <circle r={0.31} style={{ fill: blend("right", 72, "left") }} />
+              <path d="M-0.24 0.22A0.33 0.33 0 0 0 0.24 0.22" fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
+            </g>
+          ))}
+        </OnFace>
+
+        <OnFace face="top" at={[0, 0, H]} data-paint="brass">
+          {[HEEL, HEEL + SPAN].map((x) => (
+            <g key={x} transform={`translate(${x} ${MID})`}>
+              <circle r={HOLE + 0.11} fill="var(--right)" />
+              <circle r={HOLE + 0.08} cx={0.03} cy={0.03} fill="var(--rim)" />
+              <circle r={HOLE} fill={`url(#${id}bore)`} />
+            </g>
+          ))}
+          {/* the other leg's shade falls past the end of the body */}
+          <path d={`M${HEEL + 0.6} ${MID - 0.76}h1.1a0.76 0.76 0 0 1 0 1.52h-1.1a1 1 0 0 0 0 -1.52Z`} fill="var(--seam)" opacity={0.2} />
+        </OnFace>
+
+        <g clipPath={`url(#${id}face)`}>
+          <OnFace face="left" at={[0, D, H]} data-paint="brass">
+            <Words x={0.9} y={1.78} width={W - 1.8} size={1.9} weight={760} stretch={112} align="middle" finish="engrave">
+              {brand}
+            </Words>
+            <Words x={1.4} y={3.28} width={W - 2.8} size={0.74} weight={640} stretch={110} align="middle" finish="engrave">
+              {grade}
+            </Words>
+            {[1, W - 1].map((x) => (
+              <g key={x} transform={`translate(${x} ${H - 1})`}>
+                <circle r={0.33} cx={0.03} cy={0.04} fill="var(--seam)" opacity={0.75} />
+                <circle r={0.29} fill={`url(#${id}pin)`} />
+              </g>
             ))}
+            <g transform={`translate(${LOCK.x} ${LOCK_Y})`}>
+              {/* the bore for the cylinder, the cylinder, and the plug that turns in it */}
+              <circle r={1.6} fill="var(--right)" />
+              <circle r={1.57} cx={0.03} cy={0.05} fill="var(--rim)" />
+              <circle r={1.5} fill="var(--seam)" />
+              <g data-paint="steel">
+                <circle r={1.44} fill={`url(#${id}plug)`} />
+                <circle r={1.4} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.8} />
+                <circle r={1.09} fill="var(--seam)" />
+                <circle r={1.03} fill={`url(#${id}plug)`} />
+                <g ref={plug}>
+                  <path d="M-0.27 -0.84H0.27V-0.1L0.36 0.02V0.3L0.27 0.42V0.84H-0.27V0.3L-0.18 0.18V-0.06L-0.27 -0.18Z" fill="#0c0d0f" />
+                </g>
+              </g>
+              <ellipse cx={0.5} cy={0.95} rx={1.9} ry={1.5} fill={`url(#${id}soft)`} />
+            </g>
+          </OnFace>
+        </g>
+      </g>
 
-            {/* the keyway is drawn last of all: it stands furthest forward, on
-                the escutcheon, and it is the one part the accent picks out */}
-            {KEY_OPENING.map((paths, index) => (
-              <LiveSolid
-                key={`key${index}`}
-                paths={paths}
-                handle={keyHandles[index]}
-                tone={KEY_STYLE[index]!.tone}
-                crease={KEY_STYLE[index]!.crease}
-                lit={KEY_STYLE[index]!.lit}
-              />
-            ))}
-          </IsoFigure>
-        </div>
+      <g {...parts.press("key", toggle, FEEL.solid)}>
+        <g ref={key}>
+          <KeyArt
+            pose={inLock(0)}
+            layers={(el, depth) => {
+              const all = layers.current;
+              all.set(el, depth);
+              return () => all.delete(el);
+            }}
+          />
+        </g>
+      </g>
 
-        <span ref={readout} className="the-padlock-readout" data-readout="">
-          {stateText(OPENING)}
-        </span>
-
-        <button
-          type="button"
-          className="the-padlock-control"
-          aria-label={playing ? "Pause the animation and take the shackle" : "Play the animation"}
-          title={playing ? "Pause" : "Play"}
-          onClick={() => setPlaying(!playing)}
-        >
-          <span className="the-padlock-swap" aria-hidden="true">
-            <HugeiconsIcon className="the-padlock-glyph" data-on={playing ? "" : undefined} icon={PauseIcon} size={16} strokeWidth={1.6} />
-            <HugeiconsIcon className="the-padlock-glyph" data-on={playing ? undefined : ""} icon={PlayIcon} size={16} strokeWidth={1.6} />
-          </span>
-        </button>
-      </div>
-    </div>
+      {/* everything of the shackle is above the body, so it is drawn after it */}
+      <g
+        data-paint="steel"
+        {...shackle}
+        onPointerEnter={() => {
+          shackle.onPointerEnter();
+          rattled(26);
+        }}
+        onClick={toggle}
+        style={hold}
+      >
+        {/* the bend first: the legs cover its square ends */}
+        {TUBE.map(({ tone, width, move }, i) => (
+          <path
+            key={i}
+            ref={(el) => {
+              bends.current[i] = el;
+            }}
+            d={bend}
+            transform={move}
+            fill="none"
+            style={{ stroke: tone, strokeWidth: width, pointerEvents: "none" }}
+          />
+        ))}
+        <g ref={inHole} clipPath={`url(#${id}toe)`}>
+          <g ref={toe}>
+            <Leg foot={-TOE} notch />
+          </g>
+        </g>
+        <g clipPath={`url(#${id}heel)`}>
+          <g ref={heel}>
+            <Leg foot={-LIFT - 1} />
+          </g>
+        </g>
+        <path ref={reach} d={bend} fill="none" stroke="transparent" strokeWidth={BAR * K * 1.35} style={{ pointerEvents: "stroke" }} />
+      </g>
+    </Figure>
   );
 }
