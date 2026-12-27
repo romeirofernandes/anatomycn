@@ -25,8 +25,8 @@ import {
 import { extrude, iso, pathOf, ringOf, type Flat, type Plane, type Point3 } from "@/components/anatomy/iso-kit";
 
 export type TheLoomProps = FigureBaseProps & {
-  /** woven into the cloth */
-  word?: string;
+  /** woven into the cloth, one after another */
+  words?: string[];
   /** engraved on the plate */
   maker?: string;
 };
@@ -213,19 +213,21 @@ function weave(word: string, family: string) {
   return { body, light, solid };
 }
 
-function useWoven(word: string, frame: React.RefObject<HTMLDivElement | null>) {
-  const [woven, setWoven] = React.useState({ body: "", light: "", solid: "" });
+function useWoven(text: string, frame: React.RefObject<HTMLDivElement | null>) {
+  const [woven, setWoven] = React.useState<ReturnType<typeof weave>[]>([]);
   React.useLayoutEffect(() => {
     let live = true;
     const set = () => {
-      if (live && frame.current) setWoven(weave(word, getComputedStyle(frame.current).fontFamily));
+      if (!live || !frame.current) return;
+      const { fontFamily } = getComputedStyle(frame.current);
+      setWoven(text.split("\n").map((word) => weave(word, fontFamily)));
     };
     set();
-    document.fonts?.load('800 100px "Mona Sans Variable"', word || "a").then(set, () => {});
+    document.fonts?.load('800 100px "Mona Sans Variable"', text || "a").then(set, () => {});
     return () => {
       live = false;
     };
-  }, [word, frame]);
+  }, [text, frame]);
   return woven;
 }
 
@@ -452,7 +454,8 @@ const PACE = [0.74, 0.62, 0.52, 0.46, 0.44, 0.44, 0.44, 0.47, 0.54, 0.68];
 const STARTS = PACE.map((_, i) => START + PACE.slice(0, i).reduce((sum, one) => sum + one, 0));
 const WOVEN = START + PACE.reduce((sum, one) => sum + one, 0);
 const DONE = WOVEN + 0.3;
-const LOOP = DONE + 3.1;
+/** how long a finished word is left alone; a sentence has to keep moving */
+const HOLD = { one: 3.1, many: 1.5 };
 const HIT = 0.8;
 
 const glide = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -504,7 +507,9 @@ function Strings({ parts, lines }: { parts: Parts; lines: React.RefObject<(SVGPa
   ));
 }
 
-export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86", playing = true, outline = false, ...rest }: TheLoomProps) {
+const WORDS = ["Together", "we ship", "faster"];
+
+export function TheLoom({ words = WORDS, maker = "Acme", accent = "#2f4c86", playing = true, outline = false, ...rest }: TheLoomProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const shafts = React.useRef<(SVGGElement | null)[]>([]);
   const sheets = React.useRef<Record<string, SVGPathElement | null>>({});
@@ -519,16 +524,28 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
   const clock = React.useRef(0);
   const id = React.useId();
   const parts = useParts();
-  const woven = useWoven(word, frame);
+  const filled = words.map((word) => word.trim()).filter(Boolean);
+  const count = Math.max(1, filled.length);
+  const round = DONE + (count > 1 ? HOLD.many : HOLD.one);
+  const woven = useWoven(filled.join("\n"), frame);
+  const lengths = React.useRef<(SVGGElement | null)[][]>([[], [], []]);
 
   const jump = useTimeline({
     frame,
-    duration: LOOP,
+    duration: round * count,
     still: DONE + 0.3,
     playing,
     parts,
-    draw: (now) => {
-      clock.current = now;
+    draw: (time) => {
+      clock.current = time;
+      // each word is one round: the last length is rolled on while the next is woven behind it
+      const turn = Math.floor(time / round) % count;
+      const now = time % round;
+      lengths.current.forEach((length, back) => {
+        length.forEach((el, i) => {
+          if (el && i < count) el.style.display = i === (((turn - back) % count) + count) % count ? "" : "none";
+        });
+      });
       const pose = poseAt(now);
       const swing = SWING * Math.max(pose.swing, 0.55 * parts.at("beater"));
       const reed = BEATER.reed + swing;
@@ -582,7 +599,10 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
   });
   // a loom that is already weaving carries on
   const again = () => {
-    if (clock.current < START || clock.current > DONE) jump(START);
+    const now = clock.current % round;
+    const turn = Math.floor(clock.current / round);
+    if (now < START) jump(turn * round + START);
+    else if (now > DONE) jump(((turn + 1) % count) * round + START);
   };
 
   const blank = (name: string) =>
@@ -606,7 +626,7 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
       fill={outline ? "none" : way > 0 ? "var(--top)" : "var(--right)"}
     />
   );
-  const spoken = [word.trim() ? `weaving the word ${word.trim()} into linen` : "weaving plain linen", maker.trim() ? `Plate: ${maker.trim()}` : ""].filter(Boolean).join(". ");
+  const spoken = [filled.length ? `weaving ${filled.join(", ")} into linen` : "weaving plain linen", maker.trim() ? `Plate: ${maker.trim()}` : ""].filter(Boolean).join(". ");
 
   return (
     <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A table loom ${spoken}`}>
@@ -616,26 +636,34 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
           <g ref={cloth}>
             {/* the outline's own rules do not reach into a <use>, so its lines are drawn here */}
             {outline ? null : <path d={PICK_LINES} stroke="#83775f" strokeWidth={0.03} opacity={0.12} />}
-            {[-1, 0, 1].map((k) => (
+            {[-1, 0, 1].map((k, back) => (
               <g key={k} transform={`translate(0 ${k * PITCH_OF_CLOTH})`} data-paint="accent">
                 <path
                   d={`M0 0.34h${CLOTH.w}M0 3.56h${CLOTH.w}`}
-                  stroke={outline ? "var(--accent-line)" : "var(--left)"}
+                  stroke={outline ? "var(--line)" : "var(--left)"}
                   strokeWidth={outline ? 1 : 0.11}
                   vectorEffect={outline ? "non-scaling-stroke" : undefined}
                 />
-                <g transform={`translate(${(CLOTH.w - ROOM.w) / 2} ${ROOM.from})`}>
-                  {outline ? (
-                    <path d={woven.solid} fill={outline ? "var(--accent-line)" : "var(--accent)"} />
-                  ) : (
-                    <>
-                      {/* the thread stands a little proud of the linen */}
-                      <path d={woven.body} transform="translate(0.025 0.045)" fill="var(--right)" />
-                      <path d={woven.body} fill="var(--left)" />
-                      <path d={woven.light} stroke="var(--rim)" strokeWidth={0.022} opacity={0.34} />
-                    </>
-                  )}
-                </g>
+                {woven.map((word, i) => (
+                  <g
+                    key={i}
+                    ref={(el) => {
+                      lengths.current[back]![i] = el;
+                    }}
+                    transform={`translate(${(CLOTH.w - ROOM.w) / 2} ${ROOM.from})`}
+                  >
+                    {outline ? (
+                      <path d={word.solid} fill="var(--line)" />
+                    ) : (
+                      <>
+                        {/* the thread stands a little proud of the linen */}
+                        <path d={word.body} transform="translate(0.025 0.045)" fill="var(--right)" />
+                        <path d={word.body} fill="var(--left)" />
+                        <path d={word.light} stroke="var(--rim)" strokeWidth={0.022} opacity={0.34} />
+                      </>
+                    )}
+                  </g>
+                ))}
               </g>
             ))}
           </g>

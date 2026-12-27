@@ -394,7 +394,7 @@
       "name": "the-loom",
       "type": "registry:block",
       "title": "The Loom",
-      "description": "Weaves your word into linen, a few threads at a time.",
+      "description": "Weaves your words into linen, one after another.",
       "categories": [
         "svg",
         "isometric",
