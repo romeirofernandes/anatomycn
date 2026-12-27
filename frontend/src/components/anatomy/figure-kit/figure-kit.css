@@ -1,0 +1,253 @@
+/* What things are made of. A figure names a material, never a colour: plastic is
+   the colour of that plastic in both themes, and only the light around it
+   changes. Light comes from the upper left. */
+.figure {
+  --accent: #2f7bff;
+  --figure-font: "Mona Sans Variable", "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+  --shadow: #15161c;
+  --shadow-strength: 0.26;
+
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  font-family: var(--figure-font);
+}
+
+.figure[data-theme="dark"] {
+  --shadow: #000000;
+  --shadow-strength: 0.62;
+}
+
+.figure-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* its own layer: a page of these halves its frame rate when they repaint together */
+  will-change: transform;
+}
+
+.figure-svg text {
+  font-family: inherit;
+  fill: var(--print);
+  font-weight: 600;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ——— materials. top, left and right are the three lit sides; rim is the light
+       caught on an edge, seam the dark where two parts meet, print the ink a
+       maker would use on it ——— */
+[data-paint="white"] {
+  --top: #f3f2ee;
+  --left: #e2e0da;
+  --right: #b9b6ae;
+  --rim: #ffffff;
+  --seam: #7f7c74;
+  --print: #3b3a37;
+}
+
+[data-paint="beige"] {
+  --top: #ebe3d0;
+  --left: #dbd0b8;
+  --right: #b1a48a;
+  --rim: #fbf6e9;
+  --seam: #7a6f58;
+  --print: #564d3d;
+}
+
+[data-paint="grey"] {
+  --top: #b7b9bd;
+  --left: #a0a2a7;
+  --right: #76787e;
+  --rim: #dcdde0;
+  --seam: #45474c;
+  --print: #26272a;
+}
+
+[data-paint="charcoal"] {
+  --top: #505257;
+  --left: #3b3d41;
+  --right: #27282b;
+  --rim: #8d9097;
+  --seam: #121315;
+  --print: #e6e6e4;
+}
+
+[data-paint="black"] {
+  --top: #323337;
+  --left: #232427;
+  --right: #151618;
+  --rim: #63656b;
+  --seam: #050506;
+  --print: #dededc;
+}
+
+[data-paint="rubber"] {
+  --top: #2a2a2c;
+  --left: #1f1f21;
+  --right: #161617;
+  --rim: #434347;
+  --seam: #000000;
+  --print: #b9b9b7;
+}
+
+[data-paint="steel"] {
+  --top: #dfe1e4;
+  --left: #c0c4c9;
+  --right: #858a92;
+  --rim: #ffffff;
+  --seam: #4c5057;
+  --print: #2a2c30;
+}
+
+[data-paint="brass"] {
+  --top: #e6c88a;
+  --left: #cfab63;
+  --right: #927036;
+  --rim: #fff0c9;
+  --seam: #5b431b;
+  --print: #3d2c10;
+}
+
+[data-paint="cardboard"] {
+  --top: #d3b083;
+  --left: #c29a68;
+  --right: #967247;
+  --rim: #e8cda6;
+  --seam: #6a4d2a;
+  --print: #46311a;
+}
+
+[data-paint="paper"] {
+  --top: #ffffff;
+  --left: #fbfaf7;
+  --right: #dddbd5;
+  --rim: #ffffff;
+  --seam: #b9b6ae;
+  --print: #2b2a2c;
+}
+
+[data-paint="glass"] {
+  --top: #17191d;
+  --left: #0e1013;
+  --right: #08090b;
+  --rim: #41454d;
+  --seam: #000000;
+  --print: #f1f3f5;
+}
+
+/* the one colour that belongs to whoever uses the figure: a lamp, a key, a badge */
+[data-paint="accent"] {
+  --top: color-mix(in oklab, var(--accent) 86%, white);
+  --left: var(--accent);
+  --right: color-mix(in oklab, var(--accent) 66%, black);
+  --rim: color-mix(in oklab, var(--accent) 48%, white);
+  --seam: color-mix(in oklab, var(--accent) 34%, black);
+  --print: #ffffff;
+}
+
+/* black ink on a pale accent, white on a deep one */
+@supports (color: oklch(from red l c h)) {
+  [data-paint="accent"] {
+    --print: oklch(from var(--accent) clamp(0.16, (0.68 - l) * 1000, 1) 0 0);
+  }
+}
+
+/* ——— edges and ground ——— */
+.figure-rim,
+.figure-seat,
+.figure-seam {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.figure-rim {
+  stroke: var(--rim);
+  stroke-width: 0.9;
+  opacity: 0.75;
+}
+
+/* the dark a part leaves where it stands on another */
+.figure-seat {
+  stroke: var(--seam);
+  stroke-width: 1.1;
+  opacity: 0.55;
+}
+
+/* a parting line: a cut, and the light on its lower lip */
+.figure-seam {
+  stroke: var(--seam);
+  stroke-width: 1.1;
+}
+
+.figure-seam[data-lip] {
+  stroke: var(--rim);
+  stroke-width: 0.8;
+  opacity: 0.45;
+}
+
+/* a hairline for pale sheets, which would vanish on a pale page */
+.figure-edge {
+  stroke: color-mix(in oklab, var(--shadow) 18%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* two shadows: a tight dark one where it touches, a wide soft one for the room */
+.figure-shadow {
+  fill: var(--shadow);
+  opacity: var(--shadow-strength);
+  filter: blur(16px);
+  pointer-events: none;
+}
+
+.figure-shadow[data-close] {
+  opacity: calc(var(--shadow-strength) * 1.5);
+  filter: blur(4px);
+}
+
+/* the dark one part throws on the part under it */
+.figure-cast {
+  fill: #000000;
+  opacity: 0.28;
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+/* ——— parts that answer the pointer ——— */
+[data-hot] {
+  pointer-events: all;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-hot="press"] {
+  cursor: pointer;
+}
+
+/* ——— live words, lying on a face ——— */
+.figure-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.figure-live {
+  position: absolute;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  color: var(--print);
+  line-height: 1.15;
+  font-weight: 600;
+  white-space: nowrap;
+  transform-origin: 0 0;
+}
+
+/* a lit display: the glyphs give off a little light of their own */
+.figure-live[data-finish="glow"],
+.figure-svg [data-finish="glow"] {
+  filter: drop-shadow(0 0 3px color-mix(in oklab, currentColor 45%, transparent));
+}
