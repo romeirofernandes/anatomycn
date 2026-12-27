@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { AccentPicker } from "@/components/site/accent-picker";
 import { WordControls } from "@/components/site/word-controls";
 import { defaultsOf, type ControlValue, type FigureEntry } from "@/figures";
+import { LOOKS, useLook, type Look } from "@/lib/look";
 import type { Theme } from "@/lib/theme";
 
 type Backdrop = "plain" | "gradient";
@@ -47,6 +48,7 @@ const prop = (name: string, value: ControlValue) =>
   typeof value === "string" && !/["\\&{}]/.test(value) ? `${name}="${value}"` : `${name}={${quote(value)}}`;
 
 type Setup = {
+  look: Look;
   theme: Theme;
   backdrop: Backdrop;
   playing: boolean;
@@ -55,10 +57,11 @@ type Setup = {
 };
 
 /** The code for exactly what is on the stage, with defaults left out. */
-function usage(entry: FigureEntry, { theme, backdrop, playing, accent, words }: Setup) {
+function usage(entry: FigureEntry, { look, theme, backdrop, playing, accent, words }: Setup) {
   const tag = entry.component ?? entry.name.replace(/\s/g, "");
   const defaults = defaultsOf(entry);
   const props = [
+    look === "outline" ? "outline" : "",
     theme === "light" ? "" : `theme="${theme}"`,
     accent && accent !== entry.accent ? `accent="${accent}"` : "",
     playing ? "" : "playing={false}",
@@ -80,12 +83,13 @@ export function Playground({ entry, theme: siteTheme }: { entry: FigureEntry; th
   const [picked, setTheme] = React.useState<Theme | null>(null);
   const [backdrop, setBackdrop] = React.useState<Backdrop>("plain");
   const [playing, setPlaying] = React.useState(true);
+  const [look, setLook] = useLook();
   const [accent, setAccent] = React.useState(entry.accent);
   const [words, setWords] = React.useState(() => defaultsOf(entry));
   const { Figure } = entry;
   // follows the site until the reader says otherwise
   const theme = picked ?? siteTheme;
-  const figure = <Figure {...words} theme={theme} accent={accent} playing={playing} onPlayingChange={setPlaying} />;
+  const figure = <Figure {...words} theme={theme} accent={accent} outline={look === "outline"} playing={playing} onPlayingChange={setPlaying} />;
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -102,7 +106,7 @@ export function Playground({ entry, theme: siteTheme }: { entry: FigureEntry; th
         )}
       </div>
         <CodeBlock
-          code={usage(entry, { theme, backdrop, playing, accent, words })}
+          code={usage(entry, { look, theme, backdrop, playing, accent, words })}
           language="tsx"
           filename="usage"
           wrap
@@ -129,6 +133,7 @@ export function Playground({ entry, theme: siteTheme }: { entry: FigureEntry; th
             <AccentPicker value={accent} natural={entry.accent} onChange={setAccent} />
           </div>
         ) : null}
+        <Choice label="Style" value={look} onChange={setLook} options={LOOKS} />
         <Choice
           label="Theme"
           value={theme}

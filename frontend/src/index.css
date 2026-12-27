@@ -274,8 +274,18 @@ html[data-theme="dark"]::view-transition-new(theme-toggle) {
 }
 
 /* solids are filled with the paper colour, so it has to match the surface */
+@property --figure-paper {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
 .figure-card {
   --figure-paper: var(--ui-card);
+}
+
+:is(.figure-card, .figure-stage[data-backdrop="plain"]) .figure {
+  --figure-ground: var(--figure-paper);
 }
 
 .figure-stage[data-backdrop="plain"] {
@@ -301,12 +311,13 @@ html[data-theme="dark"]::view-transition-new(theme-toggle) {
 }
 
 .figure-card {
-  transition: background-color 160ms ease;
+  background: var(--figure-paper);
+  transition: --figure-paper 160ms ease;
 }
 
 @media (hover: hover) {
   .figure-card:hover {
-    background: var(--ui-raised);
+    --figure-paper: var(--ui-raised);
   }
 }
 

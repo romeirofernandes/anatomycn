@@ -4,6 +4,7 @@ import { FigureCard } from "@/components/site/figure-card";
 import { Hero } from "@/components/site/hero";
 import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { CATEGORIES, FIGURES } from "@/figures";
+import { LOOKS, useLook, type Look } from "@/lib/look";
 import { matchFigures } from "@/lib/match";
 import { requestUrl } from "@/lib/repo";
 import type { Theme } from "@/lib/theme";
@@ -16,6 +17,7 @@ export function Landing({ theme }: { theme: Theme }) {
     () => new URLSearchParams(window.location.search).get("q") ?? "",
   );
   const [shelf, setShelf] = React.useState<string>(ALL);
+  const [look, setLook] = useLook();
   const library = React.useRef<HTMLElement>(null);
 
   const ask = (next: string) => {
@@ -50,21 +52,32 @@ export function Landing({ theme }: { theme: Theme }) {
           <h2 id="library" className="m-0 text-3xl font-medium tracking-[-0.035em] text-foreground">
             <TextMorph as="span">{heading}</TextMorph>
           </h2>
-          <Tabs value={shelf} onValueChange={setShelf} variant="segment">
-            <TabsList aria-label="Filter by category">
-              {[ALL, ...CATEGORIES].map((name) => (
-                <TabsTrigger key={name} value={name}>
-                  {name}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <Tabs value={look} onValueChange={(next) => setLook(next as Look)} variant="segment">
+              <TabsList aria-label="Style">
+                {LOOKS.map(({ value, label }) => (
+                  <TabsTrigger key={value} value={value}>
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <Tabs value={shelf} onValueChange={setShelf} variant="segment">
+              <TabsList aria-label="Filter by category">
+                {[ALL, ...CATEGORIES].map((name) => (
+                  <TabsTrigger key={name} value={name}>
+                    {name}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
         </div>
 
         {shown.length ? (
           <ul className="mt-7 grid grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-4 p-0">
             {shown.map(({ entry, reason }) => (
-              <FigureCard key={entry.slug} entry={entry} theme={theme} reason={reason} />
+              <FigureCard key={entry.slug} entry={entry} theme={theme} outline={look === "outline"} reason={reason} />
             ))}
           </ul>
         ) : (

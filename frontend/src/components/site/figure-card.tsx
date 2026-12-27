@@ -13,10 +13,12 @@ import { defaultsOf, type FigureEntry } from "@/figures";
 export function FigureCard({
   entry,
   theme,
+  outline,
   reason,
 }: {
   entry: FigureEntry;
   theme: Theme;
+  outline: boolean;
   /** what this figure answers in the reader's request; stands in for the tagline */
   reason?: string;
 }) {
@@ -42,7 +44,7 @@ export function FigureCard({
     >
       <div className="figure-bare pointer-events-none relative z-1 [&_[data-interactive]]:pointer-events-auto [&_button]:pointer-events-auto">
         <Resting value={!central && !hovered}>
-          <Figure {...defaultsOf(entry)} theme={theme} accent={entry.accent} />
+          <Figure {...defaultsOf(entry)} theme={theme} accent={entry.accent} outline={outline} />
         </Resting>
       </div>
       <div className="flex flex-1 flex-col gap-1 px-5 pt-1 pb-5">
