@@ -851,6 +851,258 @@
         "isometric",
         "interactive"
       ]
+    },
+    {
+      "name": "laptop",
+      "type": "registry:block",
+      "title": "Laptop",
+      "description": "Your website builds itself on screen, then somebody presses the button.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/laptop/laptop.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/laptop/laptop.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "phone",
+      "type": "registry:block",
+      "title": "Phone",
+      "description": "Your app's notifications landing on a phone, one by one.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/phone/phone.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/phone/phone.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "mailbox",
+      "type": "registry:block",
+      "title": "Mailbox",
+      "description": "The flag goes up, the door drops and your letter slides out.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/mailbox/mailbox.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/mailbox/mailbox.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "desk-calendar",
+      "type": "registry:block",
+      "title": "Desk Calendar",
+      "description": "Flips through its pages and stops on your date.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/desk-calendar/desk-calendar.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/desk-calendar/desk-calendar.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "instant-camera",
+      "type": "registry:block",
+      "title": "Instant Camera",
+      "description": "Prints what a customer said, with their name on the border.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/instant-camera/instant-camera.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/instant-camera/instant-camera.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "keypad",
+      "type": "registry:block",
+      "title": "Keypad",
+      "description": "Presses your features one key at a time and ends on the one that matters.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/keypad/keypad.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/keypad/keypad.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
     }
   ]
 }
