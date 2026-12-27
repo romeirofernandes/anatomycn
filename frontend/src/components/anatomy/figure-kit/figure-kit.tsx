@@ -660,13 +660,14 @@ export function Words({
   React.useLayoutEffect(() => {
     const fit = () => {
       const all = group.current?.querySelectorAll("text");
-      const el = all?.[0];
+      // an echo is hidden in outline, and has no length
+      const el = [...(all ?? [])].find((one) => one.dataset.echo === undefined);
       if (!el) return;
       // measured at 100 and scaled, because browsers round very small type
       el.style.fontSize = "100px";
       const length = el.getComputedTextLength() / 100;
       const set = `${length > 0 ? Math.min(size, width / length) : size}px`;
-      all.forEach((one) => {
+      all?.forEach((one) => {
         one.style.fontSize = set;
       });
     };
@@ -812,6 +813,16 @@ export function place(el: Element | null | undefined, view: Projection, by: Poin
   const text = translateAlong(view, by);
   if (text) el.setAttribute("transform", text);
   else el.removeAttribute("transform");
+}
+
+/**
+ * Fades a whole part. In outline only its lines fade: a see-through part would
+ * show the lines behind it crossing its own.
+ */
+export function fade(el: SVGElement | null | undefined, to: number, outline = false) {
+  if (!el) return;
+  el.style.opacity = String(outline ? Math.ceil(clamp(to)) : to);
+  el.style.setProperty("--fade", String(to));
 }
 
 /* ————————————————————————————— parts that answer ————————————————————————————— */
