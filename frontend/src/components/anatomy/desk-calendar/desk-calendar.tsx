@@ -233,13 +233,12 @@ function dayBefore(by: number, month: string, day: string, weekday: string) {
 
 /* the kit's outline rules stop at a <use>, so a page brings its own */
 const LINES = { stroke: "var(--line)", strokeWidth: "var(--line-width)", vectorEffect: "non-scaling-stroke" } as const;
-const inkOf = (ink: string) => ({ "--print": ink, "--line": ink }) as React.CSSProperties;
 
 function Print({ month, day, weekday, event = "" }: { month: string; day: string; weekday: string; event?: string }) {
   const outline = useOutline();
   return (
     <g style={outline ? ({ "--print": "var(--line)" } as React.CSSProperties) : undefined}>
-      <g data-paint="accent" style={outline ? inkOf("var(--accent-line)") : undefined}>
+      <g data-paint="accent">
         <rect width={PAGE.w} height={BAND} fill="var(--left)" style={outline ? { ...LINES, fill: "var(--ground)" } : undefined} />
         <Words x={3.35} y={1.27} width={8.3} size={1.75} weight={720} stretch={108} align="middle">
           {month}
@@ -254,7 +253,7 @@ function Print({ month, day, weekday, event = "" }: { month: string; day: string
       <Words x={1.5} y={3.22} width={12} size={1.08} weight={560} stretch={106} align="middle" tone={outline ? "ink" : "soft"}>
         {weekday}
       </Words>
-      <Words x={1.5} y={6.3} width={12} size={4.75} weight={740} stretch={104} align="middle">
+      <Words x={1.5} y={6.3} width={12} size={4.4} exact weight={740} stretch={104} align="middle">
         {day}
       </Words>
       <path d="M1.5 8.42H13.5" stroke="var(--print)" strokeWidth={0.05} opacity={outline ? 1 : 0.35} style={outline ? LINES : undefined} />

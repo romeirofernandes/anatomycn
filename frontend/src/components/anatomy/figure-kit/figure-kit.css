@@ -259,7 +259,6 @@
   --ground: var(--figure-ground, #ffffff);
   --line: #1d1e24;
   --line-width: 1.15;
-  --accent-line: var(--accent);
 }
 
 .figure[data-outline][data-theme="dark"] {
@@ -267,23 +266,8 @@
   --line: #e9eaf0;
 }
 
-/* a thin line needs more contrast with the page than a painted part does */
-@supports (color: oklch(from red l c h)) {
-  .figure[data-outline] {
-    --accent-line: oklch(from var(--accent) min(l, 0.64) c h);
-  }
-
-  .figure[data-outline][data-theme="dark"] {
-    --accent-line: oklch(from var(--accent) max(l, 0.7) c h);
-  }
-}
-
 .figure[data-outline] [data-paint] {
   --print: var(--line);
-}
-
-.figure[data-outline] [data-paint="accent"] {
-  --print: var(--accent-line);
 }
 
 /* a figure sets some of its paint inline, so these have to win */
@@ -314,11 +298,6 @@
   stroke: var(--ground);
 }
 
-/* the accent is a colour of line, not of fill */
-.figure[data-outline] .figure-svg [data-paint="accent"] {
-  --line: var(--accent-line);
-}
-
 /* what is printed on a face is lighter than the face itself */
 .figure[data-outline] .figure-svg [transform^="matrix"] {
   --line-width: 0.8;
@@ -331,10 +310,6 @@
 
 .figure[data-outline] .figure-svg .figure-seam.figure-seam {
   fill: none !important;
-}
-
-.figure[data-outline] .figure-svg [data-lit][data-lit] {
-  stroke: var(--lit) !important;
 }
 
 /* light, shade and gloss have no line of their own */
