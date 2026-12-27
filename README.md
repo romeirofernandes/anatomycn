@@ -170,3 +170,8 @@ and the copy are mine.
 
 if you build something with one of these, i'd like to see it -
 [@whotookromeiro](https://twitter.com/whotookromeiro).
+
+## licence
+
+[MIT](LICENSE). use them in anything, paid work included. the notice for the projection
+is in [NOTICE](NOTICE).
