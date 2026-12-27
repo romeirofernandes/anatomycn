@@ -22,7 +22,7 @@ if (load) {
   root.render(
     <React.StrictMode>
       <div style={{ width: 640, height: 480, background: theme === "dark" ? "#13141b" : "#f7f7f8" }}>
-        <entry.Figure {...props} {...(accent ? { accent } : {})} theme={theme} />
+        <entry.Figure {...props} {...(accent ? { accent } : {})} theme={theme} outline={query.has("outline")} />
       </div>
     </React.StrictMode>,
   );

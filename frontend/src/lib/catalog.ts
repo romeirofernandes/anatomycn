@@ -21,6 +21,7 @@ export type ControlValue = Control["value"];
 export type FigureProps = {
   theme?: "dark" | "light";
   accent?: string;
+  outline?: boolean;
   className?: string;
   playing?: boolean;
   onPlayingChange?: (playing: boolean) => void;

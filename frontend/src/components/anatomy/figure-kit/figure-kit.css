@@ -251,3 +251,81 @@
 .figure-svg [data-finish="glow"] {
   filter: drop-shadow(0 0 3px color-mix(in oklab, currentColor 45%, transparent));
 }
+
+/* ——— lines alone. Every face is filled with the page behind it, so a near part
+       hides the lines of the one it stands in front of. Set --figure-ground to
+       the colour of the page ——— */
+.figure[data-outline] {
+  --ground: var(--figure-ground, #ffffff);
+  --line: #1d1e24;
+  --line-width: 1.15;
+}
+
+.figure[data-outline][data-theme="dark"] {
+  --ground: var(--figure-ground, #0f1016);
+  --line: #e9eaf0;
+}
+
+.figure[data-outline] [data-paint] {
+  --print: var(--line);
+}
+
+.figure[data-outline] [data-paint="accent"] {
+  --print: var(--accent);
+}
+
+/* a figure sets some of its paint inline, so these have to win */
+.figure[data-outline] .figure-svg :is(path, rect, circle, ellipse, line, polygon, polyline):not([data-tube]) {
+  stroke: var(--line) !important;
+  stroke-width: var(--line-width) !important;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.figure[data-outline] .figure-svg :is(path, rect, circle, ellipse, line, polygon, polyline):not([fill="none"], [fill="transparent"]) {
+  fill: var(--ground) !important;
+}
+
+.figure[data-outline] .figure-svg [data-tube] {
+  stroke: var(--line);
+  stroke-linejoin: round;
+  stroke-linecap: butt;
+}
+
+.figure[data-outline] .figure-svg [data-tube="core"] {
+  stroke: var(--ground);
+}
+
+/* the accent is a colour of line, not of fill */
+.figure[data-outline] .figure-svg [data-paint="accent"] {
+  --line: var(--accent);
+}
+
+/* what is printed on a face is lighter than the face itself */
+.figure[data-outline] .figure-svg [transform^="matrix"] {
+  --line-width: 0.8;
+}
+
+/* pointer targets are not part of the drawing */
+.figure[data-outline] .figure-svg :is([fill="transparent"]:not([stroke]), [stroke="transparent"]) {
+  stroke: transparent !important;
+}
+
+.figure[data-outline] .figure-svg [data-lit] {
+  stroke: var(--lit) !important;
+}
+
+/* light, shade and gloss have no line of their own */
+.figure[data-outline]
+  :is([data-shade], [data-echo], .figure-rim, .figure-seat, .figure-seam[data-lip], .figure-shadow, .figure-cast) {
+  display: none;
+}
+
+.figure[data-outline] .figure-svg text {
+  fill: var(--print) !important;
+}
+
+.figure[data-outline] [data-finish="glow"] {
+  filter: none;
+}

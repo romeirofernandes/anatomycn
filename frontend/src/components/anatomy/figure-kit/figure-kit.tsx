@@ -50,6 +50,8 @@ export type FigureBaseProps = {
   accent?: string;
   /** false holds the figure where it is */
   playing?: boolean;
+  /** draws it in lines alone, with whatever is behind a part hidden by it */
+  outline?: boolean;
   className?: string;
 };
 
@@ -72,6 +74,10 @@ export function useView() {
   return view;
 }
 
+const Outline = React.createContext(false);
+/** true when the figure is drawn in lines alone, for a part that needs its own line drawing */
+export const useOutline = () => React.useContext(Outline);
+
 /* ————————————————————————————— the figure ————————————————————————————— */
 
 export type FigureProps = FigureBaseProps & {
@@ -84,8 +90,9 @@ export type FigureProps = FigureBaseProps & {
   children: React.ReactNode;
 };
 
-export function Figure({ view, label, theme = "light", accent, className, frame, layer, children }: FigureProps) {
+export function Figure({ view, label, theme = "light", accent, outline = false, className, frame, layer, children }: FigureProps) {
   return (
+    <Outline.Provider value={outline}>
     <View.Provider value={view}>
       <div
         ref={frame}
@@ -93,6 +100,7 @@ export function Figure({ view, label, theme = "light", accent, className, frame,
         aria-label={label}
         className={className ? `figure ${className}` : "figure"}
         data-theme={theme}
+        data-outline={outline ? "" : undefined}
         style={accent ? ({ "--accent": accent } as React.CSSProperties) : undefined}
       >
         <svg className="figure-svg" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" focusable="false">
@@ -105,6 +113,7 @@ export function Figure({ view, label, theme = "light", accent, className, frame,
         ) : null}
       </div>
     </View.Provider>
+    </Outline.Provider>
   );
 }
 
@@ -190,7 +199,33 @@ const ROLL = [0.18, 0.36, 0.54, 0.7, 0.86, 1];
  * top edge rolls over in thin bands, which is what stops it looking like a
  * cut-out: real parts have no perfectly sharp edges.
  */
-export function Block({ x, y, w, d, r = 0.3, z = 0, h, bevel = 0.14, paint = "white", seat = false }: SolidProps) {
+export function Block(props: SolidProps) {
+  return useOutline() ? <LineBlock {...props} /> : <SolidBlock {...props} />;
+}
+
+/** The same block in lines: its silhouette, its top, and the corner nearest the reader. */
+function LineBlock({ x, y, w, d, r = 0.3, z = 0, h, paint = "white" }: SolidProps) {
+  const view = useView();
+  const { body, corner } = React.useMemo(() => {
+    const round = Math.min(r, w / 2, d / 2);
+    const in_ = round * (1 - Math.SQRT1_2);
+    const near = (at: number) => iso([x + w - in_, y + d - in_, at], view);
+    return {
+      body: extrude(ringOf({ x, y, w, d, r }, r > 1.5 ? 14 : 8), z, h, view),
+      // a wide curve has no corner to draw
+      corner: round < Math.min(w, d) * 0.3 && round < 1 ? pathOf([near(z), near(z + h)]) : "",
+    };
+  }, [x, y, w, d, r, z, h, view]);
+  return (
+    <g data-paint={paint}>
+      <path d={body.fill} fill="var(--left)" />
+      <path d={body.top} fill="var(--top)" />
+      {corner ? <path d={corner} fill="none" stroke="var(--seam)" /> : null}
+    </g>
+  );
+}
+
+function SolidBlock({ x, y, w, d, r = 0.3, z = 0, h, bevel = 0.14, paint = "white", seat = false }: SolidProps) {
   const view = useView();
   const id = React.useId();
   const { walls, bands, top, rim, base, tones } = React.useMemo(() => {
@@ -258,17 +293,52 @@ export function Seam({ x, y, w, d, r = 0.3, z, paint = "white" }: Omit<SolidProp
  * clock. `x`, `z`, `w`, `h` and `r` are the face, `front` and `back` are where
  * it starts and ends in depth, and `bevel` is the lip round the face.
  */
-export function Upright({
-  x,
-  z,
-  w,
-  h,
-  r = 0.8,
-  front,
-  back,
-  bevel = 0.16,
-  paint = "white",
-}: {
+export function Upright(props: UprightProps) {
+  return useOutline() ? <LineUpright {...props} /> : <SolidUpright {...props} />;
+}
+
+function LineUpright({ x, z, w, h, r = 0.8, front, back, paint = "white" }: UprightProps) {
+  const view = useView();
+  const { walls, face, corner } = React.useMemo(() => {
+    const ring = ringOf({ x, y: z, w, d: h, r }, 12);
+    const at = (y: number) => ring.map(([px, pz]) => iso([px, y, pz], view));
+    const round = Math.min(r, w / 2, h / 2);
+    const in_ = round * (1 - Math.SQRT1_2);
+    const edge = (y: number) => iso([x + w - in_, y, z + h - in_], view);
+    return {
+      walls: hullOf([...at(front), ...at(back)]),
+      face: pathOf(at(front), true),
+      corner: round < Math.min(w, h) * 0.3 ? pathOf([edge(front), edge(back)]) : "",
+    };
+  }, [x, z, w, h, r, back, front, view]);
+  return (
+    <g data-paint={paint}>
+      <path d={walls} fill="var(--top)" />
+      {corner ? <path d={corner} fill="none" stroke="var(--seam)" /> : null}
+      <path d={face} fill="var(--left)" />
+    </g>
+  );
+}
+
+/** The outline round a set of points. */
+function hullOf(points: Flat[]) {
+  const all = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (from: Flat[]) => {
+    const line: Flat[] = [];
+    for (const p of from) {
+      while (line.length > 1) {
+        const [a, b] = [line.at(-2)!, line.at(-1)!];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        line.pop();
+      }
+      line.push(p);
+    }
+    return line.slice(0, -1);
+  };
+  return pathOf([...half(all), ...half(all.reverse())], true);
+}
+
+type UprightProps = {
   x: number;
   z: number;
   w: number;
@@ -278,7 +348,19 @@ export function Upright({
   back: number;
   bevel?: number;
   paint?: Paint;
-}) {
+};
+
+function SolidUpright({
+  x,
+  z,
+  w,
+  h,
+  r = 0.8,
+  front,
+  back,
+  bevel = 0.16,
+  paint = "white",
+}: UprightProps) {
   const view = useView();
   const id = React.useId();
   const { walls, face, inner, rim, from, to, stops } = React.useMemo(() => {
@@ -430,6 +512,11 @@ export function Recess({
   children?: React.ReactNode;
 }) {
   const id = React.useId();
+  const view = useView();
+  const outline = useOutline();
+  const unit = Math.hypot(...(iso([1, 0, 0], view).map((v, i) => v - iso([0, 0, 0], view)[i]!) as [number, number]));
+  // in lines, a shallow hole is its opening: its far edge would run right along the near one
+  if (outline && depth * unit < 5) depth = 0;
   const [dx, dy] = [INWARD[face][0] * depth, INWARD[face][1] * depth];
   // the upright wall you can see: on the side the floor moved away from
   const wall = dx > 0 ? `M0 0L${dx} ${dy}V${h + dy}L0 ${h}Z` : `M${w} 0L${w + dx} ${dy}V${h + dy}L${w} ${h}Z`;
@@ -451,8 +538,29 @@ export function Recess({
   );
 }
 
+/**
+ * A cable, hose or bar in lines: its two edges, with whatever is behind it hidden.
+ * `width` is on screen, in the drawing's 640 units. For the outline only; use it
+ * outside <OnFace>, in place of the thick strokes the solid drawing is made of.
+ */
+export function Tube({ d, width, ref, core }: { d?: string; width: number; ref?: React.Ref<SVGPathElement>; core?: React.Ref<SVGPathElement> }) {
+  return (
+    <g>
+      <path ref={ref} d={d} data-tube="edge" fill="none" style={{ strokeWidth: width }} />
+      <path ref={core} d={d} data-tube="core" fill="none" style={{ strokeWidth: Math.max(0.4, width - 2.2) }} />
+    </g>
+  );
+}
+
 /** A countersunk screw, inside <OnFace>. `turn` in degrees, so no two sit the same. */
 export function Screw({ x, y, r = 0.2, turn = 20 }: { x: number; y: number; r?: number; turn?: number }) {
+  if (useOutline())
+    return (
+      <g transform={`translate(${x} ${y})`} data-paint="steel">
+        <circle r={r} fill="var(--left)" />
+        <path d={`M${-r * 0.55} 0H${r * 0.55}`} transform={`rotate(${turn})`} fill="none" stroke="var(--seam)" />
+      </g>
+    );
   return (
     <g transform={`translate(${x} ${y})`}>
       <circle r={r * 1.22} fill="var(--seam)" opacity={0.55} />
@@ -479,7 +587,7 @@ export function Lamp({ x, y, r = 0.16, color = "var(--accent)", ref }: { x: numb
   const id = React.useId();
   return (
     <g transform={`translate(${x} ${y})`}>
-      <circle r={r * 1.45} fill="var(--seam)" />
+      <circle r={r * 1.45} fill="var(--seam)" data-shade="" />
       <circle r={r} fill={`color-mix(in oklab, ${color} 26%, #0b0b0c)`} />
       <g ref={ref}>
         {/* a gradient, not a blur: a blur here is measured in world units and would tint the whole panel */}
@@ -487,9 +595,9 @@ export function Lamp({ x, y, r = 0.16, color = "var(--accent)", ref }: { x: numb
           <stop offset="0.3" style={{ stopColor: color, stopOpacity: 0.5 }} />
           <stop offset="1" style={{ stopColor: color, stopOpacity: 0 }} />
         </radialGradient>
-        <circle r={r * 2.8} fill={`url(#${id})`} />
-        <circle r={r} fill={color} />
-        <circle r={r * 0.42} cx={-r * 0.2} cy={-r * 0.24} fill="#ffffff" opacity={0.85} />
+        <circle r={r * 2.8} fill={`url(#${id})`} data-shade="" />
+        <circle r={r} fill={color} data-lit="" style={{ "--lit": color } as React.CSSProperties} />
+        <circle r={r * 0.42} data-shade="" cx={-r * 0.2} cy={-r * 0.24} fill="#ffffff" opacity={0.85} />
       </g>
     </g>
   );
@@ -499,7 +607,7 @@ export function Lamp({ x, y, r = 0.16, color = "var(--accent)", ref }: { x: numb
 export function Glare({ w, h, from = 0.52, ref }: { w: number; h: number; from?: number; ref?: React.Ref<SVGGElement> }) {
   const id = React.useId();
   return (
-    <g ref={ref} style={{ pointerEvents: "none" }}>
+    <g ref={ref} data-shade="" style={{ pointerEvents: "none" }}>
       <linearGradient id={id} x1="0" y1="0" x2="1" y2="0.4">
         <stop offset="0" stopColor="#ffffff" stopOpacity={0.02} />
         <stop offset="1" stopColor="#ffffff" stopOpacity={0.13} />
