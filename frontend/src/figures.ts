@@ -9,12 +9,18 @@ const DRAWN = Object.values(
 
 /* the order the library opens in: the ones that say the most, first */
 const LEAD = [
+  "laptop",
   "receipt-printer",
+  "phone",
   "flap-board",
   "chat-machine",
   "card-terminal",
+  "desk-calendar",
+  "instant-camera",
   "the-scanner",
   "switchboard",
+  "mailbox",
+  "keypad",
   "the-lighthouse",
   "odometer",
   "the-claw-machine",
