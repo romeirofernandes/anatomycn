@@ -1,0 +1,42 @@
+.gradient-backdrop {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--gb-0);
+}
+
+/* oversized, so the drift never brings an edge into view */
+.gradient-backdrop-light {
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    135% 150% at 6% -34% in oklab,
+    var(--gb-0) 58%,
+    var(--gb-1) 69%,
+    var(--gb-2) 77%,
+    var(--gb-3) 85%,
+    var(--gb-4) 95%,
+    color-mix(in oklab, var(--gb-4) 45%, var(--gb-0)) 108%
+  );
+}
+
+.gradient-backdrop-light[data-animated] {
+  animation: gradient-backdrop-drift 16s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+@keyframes gradient-backdrop-drift {
+  from {
+    transform: translate3d(-2.5%, 2%, 0) rotate(-1.5deg);
+  }
+  to {
+    transform: translate3d(2.5%, -4%, 0) rotate(2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient-backdrop-light[data-animated] {
+    animation: none;
+  }
+}
