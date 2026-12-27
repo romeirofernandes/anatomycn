@@ -1,16 +1,15 @@
 ![anatomycn](docs/the-film.jpg)
 
-isometric svg components that actually move. every figure is a hand-built drawing
-animated off a single number, and it drops into any react project with the shadcn
-cli.
+isometric illustrations that actually move, with your own words on them. type what
+you want on the thing, pick an accent, and drop it into any react project with the
+shadcn cli.
 
 live at [anatomycn.vercel.app](https://anatomycn.vercel.app).
 
-![the film](docs/the-film.gif)
-
-tldr; ten figures - a zip, a turntable, a padlock, a safe, an escalator, a
-scanner, a combination dial, a loom, a lighthouse and a claw machine. no svg
-files to hunt down, no animation library, no runtime dependency on this site.
+tldr; eighteen figures - a receipt printer, a flap board, a card terminal, an x-ray
+scanner, a lighthouse and thirteen more. real objects in their real colours, all of
+them react to the pointer, and every word on them is a prop. no svg files to hunt
+down and no runtime dependency on this site.
 
 ## why
 
@@ -24,43 +23,51 @@ only one that came back with something decent - every other model wasn't close.
 which is funny, because the anthropic models are supposedly the good ones at
 exactly this. hehe maybe deepseek is just distilled anthropic models :p
 
-all of this is what came out of that run, so the look of it belongs to
+the first ten came out of that run, as dark line drawings. i didn't end up liking
+them much, so all ten have been redrawn from scratch and eight new ones sit next to
+them. the projection underneath still comes from
 [wheresryan22](https://github.com/wheresryan22/anatomy) and the skill he wrote.
 
 ## the idea
 
-every figure is one drawing running off a single number between 0 and 1, looping
-on it. that's why it moves like the object moves instead of like a css
-transition - the whole loop is written. drop one in and it plays itself; `playing`
-starts and stops it, `theme` picks the plate, and there is no number of yours to
-feed it.
+every figure starts from a real product, at its real proportions, in the colours it
+actually comes in. the padlock is brass, the card terminal is charcoal, and your
+accent goes on the one part that would carry it - the card, the sticker, the start
+button.
 
-so the zip opens while the settings panel opens, the escalator climbs while a
-build runs, the lighthouse keeps beaming while your status page stays green. you
-wire that up from your side - one flag can drive as many figures as you like - and
-the geometry is already written, so you rarely have to touch it.
+the words are made the way the object makes them. ink on the receipt, engraving on
+the brass, thread in the loom's cloth. long text shrinks to fit the space it has, so
+you can't break the drawing by typing too much into it.
 
-none of them are cutaway diagrams either. it's the outside of a real object,
-doing the thing you built it for, and nothing is drawn opened up to explain how
-it works. that was the one rule i didn't break.
-
-each figure also has its own page - what it's for, and a few places it earns its
-keep.
+then there's the pointer. keys dip, paper leans, curtain strips sway, and every
+figure has something you can press to make it go again.
 
 ## the figures
 
 | figure | it's for |
 | --- | --- |
-| `the-zip` | a settings panel that opens as options are switched on |
-| `the-turntable` | a now playing panel in an audio product |
-| `the-padlock` | a locked feature, gated behind a plan |
-| `the-safe` | a vault, backup or data residency feature |
-| `the-escalator` | an onboarding flow that looks like progress instead of a progress bar |
-| `the-scanner` | a security, compliance or scanning section |
-| `the-safe-dial` | a sign in, PIN or passkey section, where the code is the point |
-| `the-loom` | an integrations or data pipeline section, many sources into one fabric |
-| `the-lighthouse` | an uptime, status or monitoring page |
-| `the-claw-machine` | a search or discovery product, where the pick is the point |
+| `receipt-printer` | pricing, line items and a total |
+| `card-terminal` | checkout and payments |
+| `flap-board` | a hero headline that changes |
+| `the-zip` | a launch, an invite, early access |
+| `chat-machine` | an AI product, a prompt and its answer |
+| `switchboard` | integrations |
+| `the-claw-machine` | search, discovery, picking a plan |
+| `the-padlock` | a locked feature, privacy |
+| `the-safe` | backups, vaults, where the data lives |
+| `the-safe-dial` | sign in, passcodes, passkeys |
+| `the-turntable` | anything with audio in it |
+| `odometer` | the big number you're proud of |
+| `server-rack` | regions and infrastructure |
+| `the-lighthouse` | uptime, status, support |
+| `conveyor` | how it works, step by step |
+| `the-escalator` | milestones, a roadmap, onboarding |
+| `the-loom` | many things made into one |
+| `the-scanner` | security, reviews, checks |
+
+not sure which one you need? type what you're building into the box on the site and
+it picks one for you. it matches words and not meaning, so be a little literal with
+it.
 
 ## install
 
@@ -68,14 +75,20 @@ keep.
 npx shadcn@latest add https://anatomycn.vercel.app/r/the-zip.json
 ```
 
-swap the slug for whichever one you want. the item carries the figure, the kit it
-needs and the stylesheet, so it lands as a working component with nothing else to
-wire up.
+swap the slug for whichever one you want. the item carries the figure and the kit it
+needs, so it lands as a working component:
+
+```tsx
+<TheZip title="You're in" note="Early access opens today" brand="Fieldwork" />
+```
+
+every figure also takes `accent`, `theme` (light or dark) and `playing`. the page for
+each one has live controls, and the code under it updates as you type.
 
 two things worth knowing before you run it:
 
-- the only outside packages are the two Hugeicons ones behind the play/pause
-  button.
+- two outside packages come with it: `torph`, which morphs the text on the screens,
+  and Mona Sans, the font on everything.
 - the files write to `@/components/anatomy/...`, so your project needs the `@/*`
   alias in **three** places: `tsconfig.json`, `tsconfig.app.json` and
   `vite.config.ts`. miss the third one and the cli quietly drops a literal `@/`
@@ -84,35 +97,30 @@ two things worth knowing before you run it:
 if you'd rather build your own figure on the primitives, there's a kit item too:
 
 ```bash
-npx shadcn@latest add https://anatomycn.vercel.app/r/anatomy-kit.json
+npx shadcn@latest add https://anatomycn.vercel.app/r/figure-kit.json
 ```
+
+the gradient behind the hero is its own item as well, `gradient-backdrop`.
 
 ## how it's put together
 
-each figure is a folder with three files in it. `the-zip.ts` is pure geometry -
-hand it the number, it hands back paths. `the-zip.tsx` owns one
-`requestAnimationFrame` loop, writes those paths straight onto the svg elements
-through refs, and never re-renders per frame. `the-zip.css` is the frame and the
-control.
-
-the pieces they share:
+a figure is one file. it asks the kit for its materials and faces, and hands
+`useTimeline` a function of time. that runs one `requestAnimationFrame` loop, writes
+straight onto the svg elements through refs, and never re-renders per frame.
 
 ```
 src/components/anatomy/
-  iso-kit.ts        the 2:1 projection, extrusion, depth sort and the shading
-  axis-parts.ts     frames and prisms along an axis, and reading a pointer
-                    back onto a plane
-  react/draw.tsx    <IsoFigure> <Solid> <Line> <Wire> <Dots> <Plate>
-  react/live.tsx    useInView, useLoop, spring, reduced-motion helpers
-  live-solid.tsx    parts that get redrawn every frame
-  iso.css           the kit's tokens
+  figure-kit/        paints, blocks, screws, lamps, lettering, the springs
+                     behind the pointer, and the timeline
+  iso-kit.ts         the 2:1 projection under all of it
+  react/live.tsx     in view, reduced motion, following a value
+  <figure>/          one file each
+src/catalog/         what the site says about each figure, and its controls
 ```
 
-a figure stops its own loop once it scrolls out of view, which is what makes a
-grid of ten of them cheap. every one of them checks `prefers-reduced-motion`
-before it moves. pausing is a real pause too - the pointer takes over, and on the
-turntable and the loom the tour picks up from wherever you left it instead of
-snapping home.
+a figure stops its own loop once it scrolls out of view, which is what makes a grid
+of eighteen of them bearable. every one of them checks `prefers-reduced-motion`
+before it moves.
 
 ## running it
 
@@ -126,14 +134,15 @@ npm run dev
 registry:build` writes `public/r` on its own.
 
 `frontend/README.md` is the long version of all this - the two routes, the
-thirty-line router, the registry spec, the vendored beUI components and the four
-local edits i've made to them.
+thirty-line router, how to add a figure, the registry spec, and the vendored beUI
+components with the local edits i've made to them.
 
 ## credits
 
-the isometric kit and the drawing style come from
-[the anatomy skill](https://github.com/wheresryan22/anatomy) by wheresryan22,
-which is the only reason any of this looks like anything. the figures, the site
+the isometric projection comes from
+[the anatomy skill](https://github.com/wheresryan22/anatomy) by wheresryan22, which
+is where all of this started. the site's controls are [beUI](https://beui.dev) and
+the text morphing is [torph](https://github.com/lochie/torph). the figures, the site
 and the copy are mine.
 
 if you build something with one of these, i'd like to see it -
