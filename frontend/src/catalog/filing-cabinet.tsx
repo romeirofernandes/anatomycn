@@ -6,12 +6,12 @@ export default {
   name: "Filing Cabinet",
   category: "Product",
   keywords:
-    "documents document files file folder folders search find storage store records archive knowledge base wiki docs help center library drive organise organize paperwork contracts invoices legal hr office admin retrieval index database cabinet drawer",
+    "documents document files file folder folders search find storage store records archive drive organise organize paperwork contracts invoices legal hr office admin retrieval index database cabinet drawer",
   tagline: "A drawer rolls out and the right folder comes up.",
   summary:
     "The drawer runs out on its rollers, the folders in front are flicked forward one after another, and the one you were looking for rises with its first sheet clipped on. It holds there to be read, drops back, and the drawer shuts. Hover a drawer and it eases out on its rail; press it and that one opens. The folders, the key and the raised file answer the pointer too.",
   uses: [
-    "A document storage or search product",
+    "A product that stores or searches files",
     "A knowledge base or help centre",
     "A records, contracts or paperwork section",
     "An archive or resources page",

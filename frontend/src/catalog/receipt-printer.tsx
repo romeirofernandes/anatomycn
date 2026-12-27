@@ -5,7 +5,7 @@ export default {
   slug: "receipt-printer",
   name: "Receipt Printer",
   category: "Pricing",
-  keywords: "pricing price cost invoice billing checkout payment bill order ecommerce shop store savings discount plan subscription refund expense accounting",
+  keywords: "pricing price cost invoice billing payment bill order ecommerce shop store savings discount plan subscription refund expense accounting",
   tagline: "Prints your line items one at a time, then the total.",
   summary:
     "The feed button goes down and the paper comes out a line at a time, the way a till does it: a short push, a pause, the next line. The total lands last and holds long enough to read. Lean on the paper and it bends toward you; press the button and it prints again.",

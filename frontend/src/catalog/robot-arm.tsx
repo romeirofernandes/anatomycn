@@ -6,7 +6,7 @@ export default {
   name: "Robot Arm",
   category: "Process",
   keywords:
-    "automation automate workflow robot robotics ai agent agents assistant bot integration integrations pipeline steps process how it works onboarding task tasks pick place assemble build deploy orchestration operations ops no-code api manufacturing",
+    "automation automate workflow robot robotics ai agent agents assistant bot pipeline steps process how it works onboarding task tasks pick place assemble build deploy orchestration operations ops no-code api manufacturing",
   tagline: "Picks up your words one at a time and sets them in a row.",
   summary:
     "A small six-axis arm takes three printed blocks off a stack and sets them side by side until the line reads complete. Every joint is solved for real, so it slows down, closes its grip, waits a beat and lets go the way a bench robot does. Move the pointer and the arm leans after it, brush a block and it gives a little, press anywhere on it to run the job again.",
