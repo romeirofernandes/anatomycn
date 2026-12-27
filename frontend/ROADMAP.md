@@ -7,8 +7,9 @@ glance.
 
 ## Built
 
-All ten are on the sheet, and every one shipped with its own page and its own
-registry item:
+Eighteen are in the library. Eight came with the realistic kit: receipt-printer,
+flap-board, card-terminal, chat-machine, switchboard, odometer, conveyor and
+server-rack. The first ten were redrawn on it from scratch:
 
 - the-zip
 - the-turntable
@@ -21,8 +22,8 @@ registry item:
 - the-lighthouse
 - the-claw-machine
 
-The briefs that the last four were built from, kept because the reasoning still
-holds:
+The briefs that the last four of those were first built from, kept because the
+reasoning still holds:
 
 **the-safe-dial.** A dial, not a door. The safe already covers the door swinging
 open, so this one is the lock face on its own: one number is the dial's angle,
