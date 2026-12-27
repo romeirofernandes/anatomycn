@@ -814,7 +814,7 @@
       "name": "server-rack",
       "type": "registry:block",
       "title": "Server Rack",
-      "description": "One service drops out, gets fixed and slides back in.",
+      "description": "A server slides out for a drive repair and comes back online.",
       "dependencies": [
         "torph",
         "@fontsource-variable/mona-sans"
