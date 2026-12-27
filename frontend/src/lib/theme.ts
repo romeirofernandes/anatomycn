@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 export type Theme = "dark" | "light";
@@ -56,6 +56,19 @@ export function useTheme() {
       transitionInProgress.current = false;
     }
   }, [theme]);
+
+  // d, unless it is being typed or is part of a shortcut
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "d" || event.repeat) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
+      const at = event.target as HTMLElement | null;
+      if (at?.closest?.("input, textarea, select, [contenteditable]")) return;
+      void toggle();
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [toggle]);
 
   return { theme, toggle };
 }

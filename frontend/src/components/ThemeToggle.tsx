@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/motion/tooltip";
 import type { Theme } from "../lib/theme";
 
 type ThemeToggleProps = {
@@ -14,11 +15,13 @@ export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
   const label = isDark ? "Switch to light theme" : "Switch to dark theme";
 
   return (
+    <Tooltip>
+      <TooltipTrigger asChild>
     <button
       type="button"
       onClick={onToggle}
       aria-label={label}
-      title={label}
+      aria-keyshortcuts="d"
       className="press grid size-10 flex-none place-items-center rounded-full text-foreground [view-transition-name:theme-toggle]"
     >
       <svg
@@ -34,5 +37,13 @@ export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
         <path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor" />
       </svg>
     </button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">
+        <span className="flex items-center gap-2">
+          {isDark ? "Light theme" : "Dark theme"}
+          <kbd className="grid h-5 min-w-5 place-items-center rounded-md border border-current/25 px-1 font-sans text-xs leading-none">D</kbd>
+        </span>
+      </TooltipContent>
+    </Tooltip>
   );
 }
