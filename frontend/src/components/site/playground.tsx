@@ -4,6 +4,7 @@ import { GradientBackdrop } from "@/components/anatomy/gradient-backdrop/gradien
 import { Switch } from "@/components/motion/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { AccentPicker } from "@/components/site/accent-picker";
+import { Frame } from "@/components/site/frame";
 import { WordControls } from "@/components/site/word-controls";
 import { defaultsOf, type ControlValue, type FigureEntry } from "@/figures";
 import { LOOKS, useLook, type Look } from "@/lib/look";
@@ -26,7 +27,7 @@ function Choice<T extends string>({
     <div className="flex items-center justify-between gap-4">
       <span className="text-sm text-muted-foreground">{label}</span>
       <Tabs value={value} onValueChange={(next) => onChange(next as T)} variant="segment">
-        <TabsList aria-label={label} className="bg-background">
+        <TabsList aria-label={label} className="bg-card">
           {options.map((option) => (
             <TabsTrigger key={option.value} value={option.value}>
               {option.label}
@@ -63,7 +64,7 @@ function usage(entry: FigureEntry, { look, theme, backdrop, playing, accent, wor
   const props = [
     look === "outline" ? "outline" : "",
     theme === "light" ? "" : `theme="${theme}"`,
-    accent && accent !== entry.accent ? `accent="${accent}"` : "",
+    accent && accent !== entry.accent && look === "solid" ? `accent="${accent}"` : "",
     playing ? "" : "playing={false}",
     ...Object.entries(words)
       .filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(defaults[name]))
@@ -94,17 +95,15 @@ export function Playground({ entry, theme: siteTheme }: { entry: FigureEntry; th
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="grid min-w-0 gap-4">
-      <div
-        className="figure-stage iso grid overflow-hidden rounded-2xl"
-        data-theme={theme}
-        data-backdrop={backdrop}
-      >
+      <Frame>
+      <div className="figure-stage iso grid" data-theme={theme} data-backdrop={backdrop}>
         {backdrop === "gradient" ? (
           <GradientBackdrop className="grid items-center">{figure}</GradientBackdrop>
         ) : (
           <div className="grid items-center">{figure}</div>
         )}
       </div>
+      </Frame>
         <CodeBlock
           code={usage(entry, { look, theme, backdrop, playing, accent, words })}
           language="tsx"
@@ -116,7 +115,15 @@ export function Playground({ entry, theme: siteTheme }: { entry: FigureEntry; th
         />
       </div>
 
-      <div className="flex min-w-0 flex-col gap-5 rounded-2xl bg-card p-5">
+      <Frame
+        panelClassName="flex flex-col gap-5 p-5"
+        label={
+          <>
+            <span className="text-base font-medium tracking-[-0.01em] text-foreground">Play</span>
+            <Switch checked={playing} onCheckedChange={setPlaying} ariaLabel="Play" />
+          </>
+        }
+      >
         <h2 className="m-0 text-base font-medium text-foreground">Make it yours</h2>
         {entry.controls ? (
           <WordControls
@@ -127,7 +134,7 @@ export function Playground({ entry, theme: siteTheme }: { entry: FigureEntry; th
         ) : null}
         {entry.controls ? <hr className="m-0 border-0 border-t border-border" /> : null}
         <div className="grid gap-3">
-        {entry.accent && accent ? (
+        {entry.accent && accent && look === "solid" ? (
           <div className="flex items-center justify-between gap-4">
             <span className="text-sm text-muted-foreground">Accent</span>
             <AccentPicker value={accent} natural={entry.accent} onChange={setAccent} />
@@ -152,12 +159,8 @@ export function Playground({ entry, theme: siteTheme }: { entry: FigureEntry; th
             { value: "gradient", label: "Gradient" },
           ]}
         />
-        <div className="flex h-10 items-center justify-between gap-4">
-          <span className="text-sm text-muted-foreground">Play</span>
-          <Switch checked={playing} onCheckedChange={setPlaying} ariaLabel="Play" />
         </div>
-        </div>
-      </div>
+      </Frame>
     </div>
   );
 }

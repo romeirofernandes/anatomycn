@@ -15,7 +15,7 @@ function Field({ name, value, max, onChange }: { name: string; value: string; ma
       value={value}
       onChange={onChange}
       className="w-full min-w-0"
-      classNames={{ field: "h-10 rounded-xl bg-background", input: "px-3 text-sm pointer-coarse:text-base" }}
+      classNames={{ field: "h-10 rounded-xl bg-card", input: "px-3 text-sm pointer-coarse:text-base" }}
     />
   );
 }
