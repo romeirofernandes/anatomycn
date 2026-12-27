@@ -6,8 +6,8 @@ shadcn cli.
 
 live at [anatomycn.vercel.app](https://anatomycn.vercel.app).
 
-tldr; eighteen figures - a receipt printer, a flap board, a card terminal, an x-ray
-scanner, a lighthouse and thirteen more. real objects in their real colours, all of
+tldr; twenty-four figures - a laptop, a phone, a receipt printer, a card terminal, an
+x-ray scanner, a lighthouse and eighteen more. real objects in their real colours, all of
 them react to the pointer, and every word on them is a prop. no svg files to hunt
 down and no runtime dependency on this site.
 
@@ -24,8 +24,8 @@ which is funny, because the anthropic models are supposedly the good ones at
 exactly this. hehe maybe deepseek is just distilled anthropic models :p
 
 the first ten came out of that run, as dark line drawings. i didn't end up liking
-them much, so all ten have been redrawn from scratch and eight new ones sit next to
-them. the projection underneath still comes from
+them much, so all ten have been redrawn from scratch and fourteen new ones sit next
+to them. the projection underneath still comes from
 [wheresryan22](https://github.com/wheresryan22/anatomy) and the skill he wrote.
 
 ## the idea
@@ -46,8 +46,14 @@ figure has something you can press to make it go again.
 
 | figure | it's for |
 | --- | --- |
+| `laptop` | a website or web app, your headline on the screen |
+| `phone` | a mobile app, notifications, sales coming in |
 | `receipt-printer` | pricing, line items and a total |
 | `card-terminal` | checkout and payments |
+| `desk-calendar` | a launch date, an event, booking a call |
+| `instant-camera` | a testimonial, a team, a community |
+| `mailbox` | a newsletter, a waitlist, contact |
+| `keypad` | features, shortcuts, one key each |
 | `flap-board` | a hero headline that changes |
 | `the-zip` | a launch, an invite, early access |
 | `chat-machine` | an AI product, a prompt and its answer |
@@ -119,7 +125,7 @@ src/catalog/         what the site says about each figure, and its controls
 ```
 
 a figure stops its own loop once it scrolls out of view, which is what makes a grid
-of eighteen of them bearable. every one of them checks `prefers-reduced-motion`
+of twenty-four of them bearable. every one of them checks `prefers-reduced-motion`
 before it moves.
 
 ## running it

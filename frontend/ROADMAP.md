@@ -7,9 +7,11 @@ glance.
 
 ## Built
 
-Eighteen are in the library. Eight came with the realistic kit: receipt-printer,
-flap-board, card-terminal, chat-machine, switchboard, odometer, conveyor and
-server-rack. The first ten were redrawn on it from scratch:
+Twenty-four are in the library. Eight came with the realistic kit:
+receipt-printer, flap-board, card-terminal, chat-machine, switchboard, odometer,
+conveyor and server-rack. Six more followed for the sections every site has:
+laptop, phone, mailbox, desk-calendar, instant-camera and keypad. The first ten
+were redrawn on the kit from scratch:
 
 - the-zip
 - the-turntable
