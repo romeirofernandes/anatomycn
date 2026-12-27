@@ -523,7 +523,7 @@ export function Phone({
               <Words x={0.5} y={1.66} width={SCREEN.w - 1} size={0.56} weight={600} stretch={100} align="middle">
                 {date}
               </Words>
-              <Words x={0.7} y={3.28} width={SCREEN.w - 1.4} size={2.4} weight={620} stretch={100} align="middle">
+              <Words x={0.7} y={3.28} width={SCREEN.w - 1.4} size={2.15} exact weight={620} stretch={100} align="middle">
                 {time}
               </Words>
             </g>

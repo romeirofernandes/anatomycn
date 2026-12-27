@@ -617,6 +617,17 @@ export function Glare({ w, h, from = 0.52, ref }: { w: number; h: number; from?:
   );
 }
 
+/**
+ * Lettering is set from the size a figure asks for, then brought down the bigger
+ * it is on screen: a maker's name is a mark on the object, not a headline. Small
+ * print is left alone, it is already as small as it can be read.
+ */
+const lettering = (size: number, view: Projection) => {
+  const [[ax, ay], [bx, by]] = [iso([0, 0, 0], view), iso([1, 0, 0], view)];
+  const px = size * Math.hypot(bx - ax, by - ay);
+  return size * (1 - 0.22 * clamp((px - 11) / 13));
+};
+
 export type WordsProps = {
   children: string;
   /** the box the words may use, in the plane's units; they shrink to fit it */
@@ -636,6 +647,8 @@ export type WordsProps = {
    * and catch light on their lower edge; embossed ones stand up and throw shade.
    */
   finish?: Finish;
+  /** for lettering that is the size it is on the real thing: a calendar's day, a clock */
+  exact?: boolean;
 } & Omit<React.ComponentPropsWithoutRef<"text">, "children" | "x" | "y" | "width">;
 
 /**
@@ -647,15 +660,18 @@ export function Words({
   x = 0,
   y = 0,
   width,
-  size,
+  size: asked,
   align = "start",
   weight = 600,
   stretch = 100,
   tone = "ink",
   finish = "print",
+  exact = false,
   style,
   ...rest
 }: WordsProps) {
+  const view = useView();
+  const size = exact ? asked : lettering(asked, view);
   const group = React.useRef<SVGGElement>(null);
   React.useLayoutEffect(() => {
     const fit = () => {
@@ -717,7 +733,7 @@ export function LiveText({
   at,
   width,
   height,
-  size,
+  size: asked,
   align = "start",
   weight = 600,
   stretch = 100,
@@ -737,6 +753,7 @@ export function LiveText({
   finish?: "glow" | "print";
 }) {
   const view = useView();
+  const size = lettering(asked, view);
   const box = React.useRef<HTMLDivElement>(null);
   const probe = React.useRef<HTMLSpanElement>(null);
   const [a, b, c, d, e, f] = faceMatrix(face, at, view).slice(7, -1).split(" ").map(Number) as [number, number, number, number, number, number];
