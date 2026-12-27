@@ -20,8 +20,12 @@ Two routes:
 
 `src/lib/router.ts` is a thirty-line history router (`pushState` plus a
 `popstate` listener) and `src/lib/link.tsx` is the anchor that drives it, so the
-site carries no router dependency. A host serving the built site has to send
-unknown paths to `index.html`; `vite dev` and `vite preview` already do.
+site carries no router dependency. The build writes a real `<slug>/index.html` for
+every component (`scripts/pages.ts`), with its own title, description, share picture
+and plain text, so nothing has to be rewritten on the host. The same script writes
+`404.html`, `robots.txt`, `sitemap.xml`, `llms.txt` and the list in
+`skills/anatomycn`. After adding or redrawing a figure, run
+`node scripts/shoot-previews.mjs <slug>` with the dev server on 5199 for its picture.
 
 The finder is `src/lib/match.ts`: a weighted word match over each figure's name,
 `keywords`, uses and tagline, run in the browser on every key. The top result

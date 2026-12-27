@@ -68,7 +68,7 @@ figure has something you can press to make it go again.
 | `the-lighthouse` | uptime, status, support |
 | `conveyor` | how it works, step by step |
 | `the-escalator` | milestones, a roadmap, onboarding |
-| `the-loom` | many things made into one |
+| `the-loom` | many things made into one, several words woven in a row |
 | `the-scanner` | security, reviews, checks |
 
 not sure which one you need? type what you're building into the box on the site and
@@ -89,8 +89,8 @@ needs, so it lands as a working component:
 ```
 
 every figure also takes `accent`, `theme` (light or dark), `playing` and `outline`,
-which draws the same thing in lines only - same words, same motion. in outline the
-faces are filled with the page colour so nothing shows through, so if your page isn't
+which draws the same thing in lines only, one ink and no accent - same words, same
+motion. in outline the faces are filled with the page colour so nothing shows through, so if your page isn't
 white set `--figure-ground` to whatever it is. the page for
 each one has live controls, and the code under it updates as you type.
 
@@ -110,6 +110,18 @@ npx shadcn@latest add https://anatomycn.vercel.app/r/figure-kit.json
 ```
 
 the gradient behind the hero is its own item as well, `gradient-backdrop`.
+
+## the skill
+
+there's a skill for coding agents too, so yours can pick a figure and wire it up
+without you reading any of this:
+
+```bash
+npx skills add romeirofernandes/anatomycn
+```
+
+it knows all twenty-four, what each prop takes and how much text fits, plus the
+setup bits people trip on.
 
 ## how it's put together
 
@@ -139,7 +151,9 @@ npm install
 npm run dev
 ```
 
-`npm run build` runs `tsc -b`, then the registry, then vite. `npm run
+`npm run build` runs `tsc -b`, then the registry, then vite. it also writes a real page
+per figure for search engines, `llms.txt`, the sitemap and the list the skill reads,
+all from `src/catalog`. `npm run
 registry:build` writes `public/r` on its own.
 
 `frontend/README.md` is the long version of all this - the two routes, the
