@@ -1103,6 +1103,594 @@
         "isometric",
         "interactive"
       ]
+    },
+    {
+      "name": "trophy",
+      "type": "registry:block",
+      "title": "Trophy",
+      "description": "Engraves your win on the plate, one letter at a time.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/trophy/trophy.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/trophy/trophy.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "shop-front",
+      "type": "registry:block",
+      "title": "Shop Front",
+      "description": "Rolls out the awning, turns on the lights and opens for the day.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/shop-front/shop-front.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/shop-front/shop-front.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "parcel",
+      "type": "registry:block",
+      "title": "Parcel",
+      "description": "The tape peels, the flaps swing open and your card comes up.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/parcel/parcel.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/parcel/parcel.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "microphone",
+      "type": "registry:block",
+      "title": "Microphone",
+      "description": "The light comes on, somebody speaks, and the words appear.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/microphone/microphone.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/microphone/microphone.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "card-stack",
+      "type": "registry:block",
+      "title": "Card Stack",
+      "description": "Three metal cards in a stand, each taking its turn at the front.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/card-stack/card-stack.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/card-stack/card-stack.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "robot-arm",
+      "type": "registry:block",
+      "title": "Robot Arm",
+      "description": "Picks up your words one at a time and sets them in a row.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/robot-arm/robot-arm.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/robot-arm/robot-arm.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "vending-machine",
+      "type": "registry:block",
+      "title": "Vending Machine",
+      "description": "Key in a code and your pick drops into the tray.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/vending-machine/vending-machine.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/vending-machine/vending-machine.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "whiteboard",
+      "type": "registry:block",
+      "title": "Whiteboard",
+      "description": "Sticky notes peel off, cross the board and get ticked off.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/whiteboard/whiteboard.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/whiteboard/whiteboard.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "thermostat",
+      "type": "registry:block",
+      "title": "Thermostat",
+      "description": "The ring turns, and the number climbs to yours.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/thermostat/thermostat.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/thermostat/thermostat.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "passport",
+      "type": "registry:block",
+      "title": "Passport",
+      "description": "Stamps your word across a member's page.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/passport/passport.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/passport/passport.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "filing-cabinet",
+      "type": "registry:block",
+      "title": "Filing Cabinet",
+      "description": "A drawer rolls out and the right folder comes up.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/filing-cabinet/filing-cabinet.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/filing-cabinet/filing-cabinet.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "bookshelf",
+      "type": "registry:block",
+      "title": "Bookshelf",
+      "description": "Pulls one book off the shelf and shows its cover.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/bookshelf/bookshelf.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/bookshelf/bookshelf.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "desk-bell",
+      "type": "registry:block",
+      "title": "Desk Bell",
+      "description": "Somebody rings, and your answer comes up.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/desk-bell/desk-bell.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/desk-bell/desk-bell.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
+    },
+    {
+      "name": "ticket-machine",
+      "type": "registry:block",
+      "title": "Ticket Machine",
+      "description": "Press the button and it prints your ticket.",
+      "dependencies": [
+        "torph",
+        "@fontsource-variable/mona-sans"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/ticket-machine/ticket-machine.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/ticket-machine/ticket-machine.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/figure-kit/figure-kit.tsx"
+        },
+        {
+          "path": "src/components/anatomy/figure-kit/figure-kit.css",
+          "type": "registry:file",
+          "target": "@components/anatomy/figure-kit/figure-kit.css"
+        },
+        {
+          "path": "src/components/anatomy/iso-kit.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/iso-kit.ts"
+        },
+        {
+          "path": "src/components/anatomy/react/live.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/react/live.tsx"
+        }
+      ],
+      "categories": [
+        "svg",
+        "isometric",
+        "interactive"
+      ]
     }
   ]
 }
