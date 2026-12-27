@@ -1,295 +1,465 @@
 "use client";
 
 import * as React from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { PauseIcon, PlayIcon } from "@hugeicons/core-free-icons";
-import { IsoFigure, Solid } from "@/components/anatomy/react/draw";
-import { asksForStillness, follow, useInView } from "@/components/anatomy/react/live";
-import { LiveSolid, type SolidHandle } from "@/components/anatomy/live-solid";
-import { iso } from "@/components/anatomy/iso-kit";
 import {
-  BASE_LINES,
-  BASE_PARTS,
-  BEZEL,
-  COLLAR_PART,
-  DIAL,
-  DIAL_BODY,
-  DIAL_FACE,
-  FACE_Y,
-  HALO,
-  HUB,
-  HUB_DOT,
-  INDEX,
-  KEEPER_PARTS,
-  P,
-  STAND_LINES,
-  STAND_PARTS,
-  STOPS,
-  HEIGHT,
-  WIDTH,
-  boltRingShape,
-  boltShape,
-  enteredFor,
-  graduationPaths,
-  openFor,
-  rimPaths,
-  stateText,
-  tourAt,
-  witnessAt,
-} from "./safe-dial";
-import "./the-safe-dial.css";
+  Block,
+  cornersOf,
+  during,
+  ease,
+  FEEL,
+  Figure,
+  type FigureBaseProps,
+  mix,
+  OnFace,
+  type Paint,
+  place,
+  Recess,
+  Screw,
+  Shadow,
+  useParts,
+  useTimeline,
+  viewOf,
+  Words,
+} from "@/components/anatomy/figure-kit/figure-kit";
+import { iso, pathOf, type Flat, type Point3 } from "@/components/anatomy/iso-kit";
 
-const MOST_DT = 1 / 30;
-const FOLLOW = 0.11;
-const GEAR = 2; // the dial turns twice as far as the hand
-const TAU = Math.PI * 2;
-const CENTRE = iso([DIAL.x, FACE_Y, DIAL.z], P);
+export type TheSafeDialProps = FigureBaseProps & {
+  /** three numbers from 0 to 99, however you like to separate them */
+  combination?: string;
+  /** engraved in the steel */
+  brand?: string;
+  /** the flag in the window while the bolt is out */
+  locked?: string;
+  /** and once it has drawn back */
+  unlocked?: string;
+};
 
-const clampSpin = (value: number) => Math.max(-0.3 * TAU, Math.min(STOPS[2]! + 0.4 * TAU, value));
+/*
+  A Sargent and Greenleaf group 2 lock, front-reading dial in its ring: 92 mm
+  over the ring, 80 mm over the dial. It is mounted on a block sawn out of a safe
+  door, 159 mm wide, 110 tall and 40 thick. One unit is 10 mm.
+*/
+const W = 15.9;
+const FOOT = 0.36;
+const H = 11;
+const TOP = FOOT + H;
+const MID = FOOT + H / 2;
 
-export interface TheSafeDialProps {
-  /** Dark or light drawing. The figure carries its own theme scope. */
-  theme?: "dark" | "light";
-  className?: string;
-  /** Controlled play state. Leave undefined to let the figure own it. */
-  playing?: boolean;
-  /** Where an uncontrolled figure starts. Defaults to playing. */
-  defaultPlaying?: boolean;
-  onPlayingChange?: (playing: boolean) => void;
+/** the door from the back: inner sheet, fire filling, hard plate, face plate */
+const SHEET = 0.35;
+const FILL = { y: SHEET, d: 2.42, in: 0.1 };
+const HARD = { y: FILL.y + FILL.d, d: 0.2, in: 0.04 };
+const FACE = { y: HARD.y + HARD.d, d: 0.98 };
+const D = FACE.y + FACE.d;
+
+const RING = { x: 5.62, r: 4.6, front: D + 0.5 };
+const DIAL = 4;
+const SKIRT = { r: 1.56, front: RING.front + 0.12 };
+const KNOB = { r: 1.34, front: SKIRT.front + 0.86, bevel: 0.12 };
+const PUSH = 0.16;
+
+const COLUMN = { x: 10.95, w: 4.2 };
+const SCREW = 0.82;
+const WINDOW = { w: 3.8, h: 1.5, depth: 0.16 };
+const FLAG_GAP = 0.14;
+
+const BOLT = { y: FILL.y + FILL.d / 2, r: 0.82, wall: W - FILL.in, drawn: 0.3, thrown: 2.5 };
+
+const VIEW = viewOf([...cornersOf(0, 0, 0, W, D, TOP), ...cornersOf(W, BOLT.y - BOLT.r, MID - BOLT.r, BOLT.thrown, BOLT.r * 2, BOLT.r * 2)], 26);
+
+const f2 = (value: number) => value.toFixed(2);
+const degrees = (value: number) => (value * Math.PI) / 180;
+
+/* ————— round bars lying on their side: along x is the bolt, along y the knob ————— */
+
+function barOf(axis: "x" | "y", [x, y, z]: Point3, r: number, long: number) {
+  const at = (t: number, far: boolean) => {
+    const [c, s] = [Math.cos(t) * r, Math.sin(t) * r];
+    const on = far ? long : 0;
+    return iso(axis === "x" ? [x + on, y + c, z + s] : [x + c, y + on, z + s], VIEW);
+  };
+  const centre = iso([x, y, z], VIEW);
+  const end = iso(axis === "x" ? [x + long, y, z] : [x, y + long, z], VIEW);
+  const way: Flat = [end[0] - centre[0], end[1] - centre[1]];
+  const cross = (p: Flat) => (p[0] - centre[0]) * way[1] - (p[1] - centre[1]) * way[0];
+  // the two lines where the round turns away from the reader
+  const edge = Math.atan2(cross(at(Math.PI / 2, false)), cross(at(0, false)));
+  const middle = at(edge + Math.PI / 2, false);
+  const ahead = (middle[0] - centre[0]) * way[0] + (middle[1] - centre[1]) * way[1] > 0;
+  const half = (from: number, far: boolean) => Array.from({ length: 33 }, (_, i) => at(from + (i / 32) * Math.PI, far));
+  const [one, two] = [at(edge, false), at(edge + Math.PI, false)];
+  const [high, low] = one[1] < two[1] ? [one, two] : [two, one];
+  const length = Math.hypot(...way);
+  const across: Flat = [-way[1] / length, way[0] / length];
+  const span = (low[0] - high[0]) * across[0] + (low[1] - high[1]) * across[1];
+  return {
+    d: pathOf([...half(edge, ahead), ...half(edge + Math.PI, !ahead)], true),
+    shade: { x1: high[0], y1: high[1], x2: high[0] + across[0] * span, y2: high[1] + across[1] * span },
+  };
 }
 
+const BOLT_BAR = barOf("x", [BOLT.wall - 1, BOLT.y, MID], BOLT.r - 0.001, 1);
+/** where a bolt can be seen at all: from the wall it comes out of, onward */
+const BOLT_CLIP = barOf("x", [BOLT.wall, BOLT.y, MID], BOLT.r, 4).d;
+const BOLT_BODY = barOf("x", [BOLT.wall - 3, BOLT.y, MID], BOLT.r, 2.88);
+const BOLT_NOSE = barOf("x", [BOLT.wall - 0.12, BOLT.y, MID], BOLT.r - 0.1, 0.12);
+const KNOB_CLIP = barOf("y", [RING.x, SKIRT.front, MID], KNOB.r + 0.02, KNOB.front - SKIRT.front + 0.4).d;
+
+/** a round part standing out of the plate; its front is drawn by whoever uses it */
+function Drum({ r, back, front, paint = "black" }: { r: number; back: number; front: number; paint?: Paint }) {
+  const id = React.useId();
+  const { d, shade } = React.useMemo(() => barOf("y", [RING.x, back, MID], r, front - back), [r, back, front]);
+  return (
+    <g data-paint={paint}>
+      <linearGradient id={id} gradientUnits="userSpaceOnUse" {...shade}>
+        <stop offset="0" style={{ stopColor: "var(--left)" }} />
+        <stop offset="0.24" style={{ stopColor: "color-mix(in oklab, var(--top) 70%, var(--rim))" }} />
+        <stop offset="0.55" style={{ stopColor: "var(--left)" }} />
+        <stop offset="1" style={{ stopColor: "var(--right)" }} />
+      </linearGradient>
+      <path d={d} fill={`url(#${id})`} />
+    </g>
+  );
+}
+
+const POLISHED = [
+  ["0", "var(--left)"],
+  ["0.2", "var(--rim)"],
+  ["0.44", "var(--top)"],
+  ["0.78", "var(--right)"],
+  ["1", "color-mix(in oklab, var(--right) 60%, var(--seam))"],
+] as const;
+
+/* ————— the dial's face ————— */
+
+const marks = (keep: (n: number) => boolean, from: number, to: number) =>
+  Array.from({ length: 100 }, (_, n) => {
+    if (!keep(n)) return "";
+    const [s, c] = [Math.sin(degrees(n * 3.6)), -Math.cos(degrees(n * 3.6))];
+    return `M${(s * from).toFixed(3)} ${(c * from).toFixed(3)}L${(s * to).toFixed(3)} ${(c * to).toFixed(3)}`;
+  }).join("");
+const EDGE = DIAL - 0.12;
+const ONES = marks((n) => n % 5 !== 0, EDGE, EDGE - 0.24);
+const FIVES = marks((n) => n % 10 === 5, EDGE, EDGE - 0.36);
+const TENS = marks((n) => n % 10 === 0, EDGE, EDGE - 0.44);
+
+/* ————— the knob's grip: flutes milled along its side ————— */
+
+const FLUTES = 36;
+const CAP = (() => {
+  const points = Array.from({ length: FLUTES * 4 }, (_, i) => {
+    const r = i % 4 < 2 ? KNOB.r - 0.02 : KNOB.r - 0.11;
+    const a = ((i - 0.5) / (FLUTES * 4)) * Math.PI * 2;
+    return `${(Math.cos(a) * r).toFixed(3)} ${(Math.sin(a) * r).toFixed(3)}`;
+  });
+  return `M${points.join("L")}Z`;
+})();
+/** the flutes a reader can see with the knob at `turned`, `shift` flutes along */
+const flutesAt = (turned: number, shift: number) => {
+  let d = "";
+  for (let i = 0; i < FLUTES; i++) {
+    const a = degrees(-turned) - ((i + shift) / FLUTES) * Math.PI * 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    if (c * 0.612 + s * 0.5 < 0.06) continue;
+    const from = iso([RING.x + c * KNOB.r, SKIRT.front + 0.06, MID + s * KNOB.r], VIEW);
+    const to = iso([RING.x + c * KNOB.r, KNOB.front, MID + s * KNOB.r], VIEW);
+    d += `M${f2(from[0])} ${f2(from[1])}L${f2(to[0])} ${f2(to[1])}`;
+  }
+  return d;
+};
+
+/* ————— the loop, in seconds ————— */
+
+const SHUT = 0.6;
+const THROW = 0.42;
+const SCRAMBLE = 0.95;
+const FIRST = SHUT + SCRAMBLE + 0.3;
+const PAUSE = 0.24;
+const HOLD = 2.7;
+/** a weighted disc: leans into the turn, then is brought to a stop on the mark */
+const heavy = (t: number) => (t < 0.4 ? (t / 0.4) ** 2 * 0.34 : 1 - ((1 - t) / 0.6) ** 2.6 * 0.66);
+
+const FALLBACK = [32, 68, 14];
+const numbersOf = (combination: string) => {
+  const found = (combination.match(/\d{1,2}/g) ?? []).map(Number);
+  return FALLBACK.map((number, i) => found[i] ?? number);
+};
+/** clockwise degrees from one number to the next, and at least `least` of them */
+const turnTo = (from: number, to: number, least: number) => {
+  let turn = (((from - to) * 3.6) % 360 + 360) % 360;
+  while (turn < least) turn += 360;
+  return turn;
+};
+const secondsFor = (turn: number) => 0.5 + turn / 640;
+
 export function TheSafeDial({
-  theme = "dark",
-  className,
-  playing: controlled,
-  defaultPlaying = true,
-  onPlayingChange,
+  combination = "32-68-14",
+  brand = "Acme",
+  locked = "Locked",
+  unlocked = "Unlocked",
+  accent = "#1f8a5b",
+  playing = true,
+  ...rest
 }: TheSafeDialProps) {
-  const [own, setOwn] = React.useState(defaultPlaying);
-  const playing = controlled ?? own;
-  const setPlaying = React.useCallback(
-    (next: boolean) => {
-      if (controlled === undefined) setOwn(next);
-      onPlayingChange?.(next);
-    },
-    [controlled, onPlayingChange],
-  );
+  const frame = React.useRef<HTMLDivElement>(null);
+  const face = React.useRef<SVGGElement>(null);
+  const cap = React.useRef<SVGGElement>(null);
+  const knob = React.useRef<SVGGElement>(null);
+  const cuts = React.useRef<SVGPathElement>(null);
+  const lights = React.useRef<SVGPathElement>(null);
+  const bolt = React.useRef<SVGGElement>(null);
+  const flag = React.useRef<SVGGElement>(null);
+  const clock = React.useRef(0);
+  const shown = React.useRef(NaN);
+  const flipped = React.useRef(false);
+  const id = React.useId();
+  const parts = useParts();
 
-  const root = React.useRef<HTMLDivElement | null>(null);
-  const inView = useInView(root);
-  const state = React.useRef({ spin: 0, target: 0, clock: 0 });
-  const drag = React.useRef<{ angle: number } | null>(null);
-  const playRef = React.useRef(playing);
-  const frame = React.useRef(0);
-  const last = React.useRef(0);
+  const [a, b, c] = numbersOf(combination) as [number, number, number];
+  // it is spun off to 0 when the bolt goes home, then right, left, right
+  const away = turnTo(0, c, 200);
+  const right = turnTo(0, a, 300);
+  const left = turnTo(b, a, 200);
+  const last = turnTo(b, c, 100);
+  const second = FIRST + secondsFor(right) + PAUSE;
+  const third = second + secondsFor(left) + PAUSE;
+  const free = third + secondsFor(last) + 0.22;
+  const duration = free + THROW + HOLD;
 
-  const minor = React.useRef<SVGPathElement | null>(null);
-  const major = React.useRef<SVGPathElement | null>(null);
-  const flutes = React.useRef<SVGPathElement | null>(null);
-  const rings = React.useRef<SVGPathElement | null>(null);
-  const witness = React.useRef<SVGCircleElement | null>(null);
-  const bolt = React.useRef<SolidHandle | null>(null);
-  const boltRing = React.useRef<SolidHandle | null>(null);
-  const put = (node: SVGPathElement | null, d: string) => {
-    if (node && node.getAttribute("d") !== d) node.setAttribute("d", d);
-  };
+  const jump = useTimeline({
+    frame,
+    duration,
+    still: free + THROW + 0.5,
+    playing,
+    parts,
+    draw: (now) => {
+      clock.current = now;
+      const flip = parts.at("flip");
+      const out = during(now, SHUT, THROW, ease.out) * (1 - during(now, free, THROW, ease.inOut));
+      const thrown = Math.min(1.03, Math.max(-0.03, mix(out, 1 - out, flip)));
 
-  const draw = React.useCallback((spin: number) => {
-    const grades = graduationPaths(spin);
-    put(minor.current, grades.minor);
-    put(major.current, grades.major);
-    const rim = rimPaths(spin);
-    put(flutes.current, rim.flutes);
-    put(rings.current, rim.rings);
-
-    const [wx, wy] = iso(witnessAt(spin), P);
-    if (witness.current) {
-      witness.current.setAttribute("cx", wx.toFixed(2));
-      witness.current.setAttribute("cy", wy.toFixed(2));
-    }
-
-    const open = openFor(spin);
-    bolt.current?.apply(boltShape(open));
-    boltRing.current?.apply(boltRingShape(open));
-
-    const host = root.current;
-    if (host) {
-      const entered = enteredFor(spin);
-      if (host.getAttribute("aria-valuenow") !== String(entered)) host.setAttribute("aria-valuenow", String(entered));
-      const text = stateText(spin);
-      if (host.getAttribute("aria-valuetext") !== text) host.setAttribute("aria-valuetext", text);
-    }
-  }, []);
-
-  const stop = React.useCallback(() => {
-    cancelAnimationFrame(frame.current);
-    frame.current = 0;
-  }, []);
-
-  const run = React.useCallback(() => {
-    if (frame.current) return;
-    last.current = 0;
-    const step = (now: number) => {
-      const dt = last.current ? Math.min((now - last.current) / 1000, MOST_DT) : 1 / 60;
-      last.current = now;
-      const calm = asksForStillness();
-      const current = state.current;
-      const alive = playRef.current && !calm;
-      if (alive) {
-        current.clock += dt;
-        current.target = clampSpin(tourAt(current.clock));
+      const hand = parts.at("dial");
+      const turned =
+        -c * 3.6 -
+        away * during(now, SHUT, SCRAMBLE, heavy) +
+        right * during(now, FIRST, secondsFor(right), heavy) -
+        left * during(now, second, secondsFor(left), heavy) +
+        last * during(now, third, secondsFor(last), heavy) +
+        flip * 360 +
+        hand * 8;
+      if (turned !== shown.current) {
+        shown.current = turned;
+        const spin = `rotate(${f2(turned % 360)})`;
+        face.current?.setAttribute("transform", spin);
+        cap.current?.setAttribute("transform", spin);
+        cuts.current?.setAttribute("d", flutesAt(turned, 0));
+        lights.current?.setAttribute("d", flutesAt(turned, 0.24));
       }
-      if (calm) current.spin = current.target;
-      else {
-        current.spin = follow(current.spin, current.target, dt, FOLLOW);
-        if (Math.abs(current.target - current.spin) < 0.0015) current.spin = current.target;
-      }
-      draw(current.spin);
-      frame.current = alive || current.spin !== current.target ? requestAnimationFrame(step) : 0;
-    };
-    frame.current = requestAnimationFrame(step);
-  }, [draw]);
+      place(knob.current, VIEW, [0, -PUSH * hand, 0]);
 
-  const setTarget = React.useCallback(
-    (value: number) => {
-      state.current.target = clampSpin(value);
-      run();
+      // a finger on the bolt pushes it against its spring, or coaxes it out
+      const give = parts.at("bolt") * mix(0.3, -0.34, Math.min(1, Math.max(0, thrown)));
+      place(bolt.current, VIEW, [mix(BOLT.drawn, BOLT.thrown, thrown) + give, 0, 0]);
+      const peek = parts.at("flag") * mix(0.34, -0.34, Math.min(1, Math.max(0, thrown)));
+      flag.current?.setAttribute("transform", `translate(0 ${((thrown - 1) * (WINDOW.h + FLAG_GAP) + peek).toFixed(3)})`);
     },
-    [run],
-  );
+  });
 
   React.useEffect(() => {
-    if (inView) run();
-    else stop();
-  }, [inView, run, stop]);
+    if (!playing || !flipped.current) return;
+    flipped.current = false;
+    parts.to("flip", 0, FEEL.heavy);
+  }, [playing, parts]);
 
-  React.useEffect(() => {
-    playRef.current = playing;
-    if (playing && inView) run();
-  }, [playing, inView, run]);
-
-  React.useEffect(() => () => stop(), [stop]);
-  React.useEffect(() => draw(state.current.spin), [draw]);
-
-  /* the angle of a pointer about the dial, in the drawing's own units */
-  const pointerAngle = (clientX: number, clientY: number) => {
-    const box = root.current?.getBoundingClientRect();
-    if (!box || !box.width || !box.height) return null;
-    const x = ((clientX - box.left) / box.width) * WIDTH;
-    const y = ((clientY - box.top) / box.height) * HEIGHT;
-    return Math.atan2(y - CENTRE[1], x - CENTRE[0]);
+  const again = () => {
+    if (!playing) {
+      flipped.current = !flipped.current;
+      parts.to("flip", flipped.current ? 1 : 0, [46, 13]);
+      return;
+    }
+    // while it is being dialled the knob only gives; open, it locks and starts over
+    if (clock.current > free + THROW || clock.current < SHUT) jump(SHUT);
   };
+
+  const spoken = `A combination dial${brand.trim() ? ` by ${brand}` : ""} turning to ${a}, ${b}, ${c}: ${locked}, then ${unlocked}`;
 
   return (
-    <div className={className ? `iso the-safe-dial ${className}` : "iso the-safe-dial"} data-theme={theme}>
-      <div className="the-safe-dial-plate">
-        <div
-          ref={root}
-          className="the-safe-dial-stage"
-          role="slider"
-          tabIndex={playing ? -1 : 0}
-          data-interactive={playing ? undefined : ""}
-          aria-label="A combination safe dial: pause it, then turn the dial or use the arrow keys"
-          aria-readonly={playing}
-          aria-valuemin={0}
-          aria-valuemax={3}
-          aria-valuenow={0}
-          aria-valuetext="00 under the index · 0 of 3"
-          style={{ touchAction: "pan-y" }}
-          onPointerDown={(event) => {
-            if (playing) return;
-            const angle = pointerAngle(event.clientX, event.clientY);
-            if (angle === null) return;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            drag.current = { angle };
-          }}
-          onPointerMove={(event) => {
-            if (playing || !drag.current) return;
-            const angle = pointerAngle(event.clientX, event.clientY);
-            if (angle === null) return;
-            let delta = angle - drag.current.angle;
-            if (delta > Math.PI) delta -= TAU;
-            if (delta < -Math.PI) delta += TAU;
-            drag.current.angle = angle;
-            setTarget(state.current.target + delta * GEAR);
-          }}
-          onPointerUp={(event) => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-            drag.current = null;
-          }}
-          onPointerCancel={() => {
-            drag.current = null;
-          }}
-          onKeyDown={(event) => {
-            if (playing) return;
-            const step = (event.shiftKey ? 25 : 5) * (TAU / 100);
-            let next: number | null = null;
-            if (event.key === "ArrowLeft" || event.key === "ArrowDown") next = state.current.target - step;
-            else if (event.key === "ArrowRight" || event.key === "ArrowUp") next = state.current.target + step;
-            else if (event.key === "Home") next = 0;
-            else if (event.key === "End") next = STOPS[2]!;
-            if (next === null) return;
-            event.preventDefault();
-            setTarget(next);
-          }}
-        >
-          <IsoFigure
-            width={WIDTH}
-            height={HEIGHT}
-            className="the-safe-dial-figure"
-            label="A combination safe dial on a bench plate: its graduations turn under a fixed index, and a bolt runs back into the plate on the last number"
-          >
-            <path className="iso-halo" d={HALO} />
-            {BASE_PARTS.map((piece, index) => (
-              <Solid key={`base-${index}`} paths={piece.paths} tone={piece.tone} crease={piece.crease} lit={piece.lit} />
-            ))}
-            {BASE_LINES.map((line, index) => (
-              <path key={`base-line-${index}`} className="iso-line" data-tone={line.tone} d={line.d} />
-            ))}
+    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={spoken}>
+      <defs>
+        <clipPath id={`${id}bolt`}>
+          <path d={BOLT_CLIP} />
+        </clipPath>
+        <clipPath id={`${id}knob`}>
+          <path d={KNOB_CLIP} />
+        </clipPath>
+        {/* brushed steel: the grain runs across, so the light gathers in upright bands */}
+        <linearGradient id={`${id}brush`} x1="0" y1="0" x2="1" y2="0.12">
+          <stop offset="0" stopColor="#fff" stopOpacity={0.1} />
+          <stop offset="0.2" stopColor="#fff" stopOpacity={0.42} />
+          <stop offset="0.42" stopColor="#fff" stopOpacity={0.04} />
+          <stop offset="0.66" stopColor="#20242c" stopOpacity={0.05} />
+          <stop offset="0.82" stopColor="#fff" stopOpacity={0.34} />
+          <stop offset="1" stopColor="#20242c" stopOpacity={0.09} />
+        </linearGradient>
+        <radialGradient id={`${id}cast`}>
+          <stop offset="0.8" stopColor="#0c0e12" stopOpacity={0.5} />
+          <stop offset="0.9" stopColor="#0c0e12" stopOpacity={0.2} />
+          <stop offset="1" stopColor="#0c0e12" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id={`${id}satin`} x1="0.1" y1="0" x2="0.9" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity={0.15} />
+          <stop offset="0.5" stopColor="#fff" stopOpacity={0.03} />
+          <stop offset="1" stopColor="#000" stopOpacity={0.24} />
+        </linearGradient>
+        <linearGradient id={`${id}dish`} x1="0.1" y1="0" x2="0.9" y2="1">
+          <stop offset="0" stopColor="#0c0d0e" />
+          <stop offset="1" stopColor="#4a4c52" />
+        </linearGradient>
+        <linearGradient id={`${id}lip`} x1="0.1" y1="0" x2="0.9" y2="1">
+          <stop offset="0" stopColor="#8d9097" />
+          <stop offset="0.5" stopColor="#3a3c41" />
+          <stop offset="1" stopColor="#17181a" />
+        </linearGradient>
+      </defs>
 
-            {STAND_PARTS.map((piece, index) => (
-              <Solid key={`stand-${index}`} paths={piece.paths} tone={piece.tone} crease={piece.crease} lit={piece.lit} />
-            ))}
-            {STAND_LINES.map((line, index) => (
-              <path key={`stand-line-${index}`} className="iso-line" data-tone={line.tone} d={line.d} />
-            ))}
+      <Shadow x={0} y={0} w={W} d={D} r={0.2} />
+      {[1.3, W - 3.1].map((x) => (
+        <Block key={x} x={x} y={0.25} w={1.8} d={D - 0.4} r={0.12} h={FOOT + 0.05} bevel={0.04} paint="rubber" />
+      ))}
 
-            {/* the bolt leaves the collar and runs into the post: three parts,
-                painted in this order, so it is seen to do both */}
-            <LiveSolid paths={boltShape(0)} handle={bolt} tone="hi" crease="none" />
-            <LiveSolid paths={boltRingShape(0)} handle={boltRing} tone="mid" crease="none" />
-            <Solid paths={COLLAR_PART} tone="mid" crease="faint" />
-            {KEEPER_PARTS.map((piece, index) => (
-              <Solid key={`keeper-${index}`} paths={piece.paths} tone={piece.tone} crease={piece.crease} lit={piece.lit} />
+      {/* the door, sawn through: each layer in its own material */}
+      <Block x={0} y={0} w={W} d={SHEET} r={0.03} z={FOOT} h={H} bevel={0.03} paint="steel" />
+      <Block x={FILL.in} y={FILL.y} w={W - FILL.in * 2} d={FILL.d} r={0.02} z={FOOT + FILL.in} h={H - FILL.in * 2} bevel={0.02} paint="charcoal" />
+      <Block x={HARD.in} y={HARD.y} w={W - HARD.in * 2} d={HARD.d} r={0.02} z={FOOT + HARD.in} h={H - HARD.in * 2} bevel={0.02} paint="brass" />
+      <Block x={0} y={FACE.y} w={W} d={FACE.d} r={0.06} z={FOOT} h={H} bevel={0.06} paint="steel" />
+
+      {/* the bolt, through its sleeve */}
+      <g {...parts.hover("bolt", FEEL.heavy)} onClick={again} style={{ cursor: "pointer" }}>
+        <OnFace face="right" at={[BOLT.wall, BOLT.y, MID]} data-paint="steel">
+          <circle r={BOLT.r + 0.27} fill="var(--seam)" opacity={0.6} />
+          <circle r={BOLT.r + 0.22} fill="var(--left)" />
+          <circle r={BOLT.r + 0.05} fill="#08090a" />
+        </OnFace>
+        <g clipPath={`url(#${id}bolt)`}>
+          <g ref={bolt} data-paint="steel">
+            <linearGradient id={`${id}bar`} gradientUnits="userSpaceOnUse" {...BOLT_BAR.shade}>
+              {POLISHED.map(([offset, stopColor]) => (
+                <stop key={offset} offset={offset} style={{ stopColor }} />
+              ))}
+            </linearGradient>
+            <path d={BOLT_BODY.d} fill={`url(#${id}bar)`} />
+            <path d={BOLT_NOSE.d} fill={`url(#${id}bar)`} />
+            <OnFace face="right" at={[BOLT.wall - 0.12, BOLT.y, MID]}>
+              <circle r={BOLT.r} fill="var(--top)" />
+            </OnFace>
+            <OnFace face="right" at={[BOLT.wall, BOLT.y, MID]}>
+              <circle r={BOLT.r - 0.1} fill="var(--left)" />
+              <circle r={0.13} fill="var(--seam)" opacity={0.7} />
+            </OnFace>
+          </g>
+        </g>
+        <path d={BOLT_CLIP} fill="transparent" />
+      </g>
+
+      {/* the face plate */}
+      <OnFace face="left" at={[0, D, TOP]} data-paint="steel">
+        <rect x={0.06} y={0.06} width={W - 0.12} height={H - 0.12} fill={`url(#${id}brush)`} />
+        {[24, 71, 112, 50].map((turn, i) => (
+          <Screw key={turn} x={i % 2 ? W - SCREW : SCREW} y={i > 1 ? H - SCREW : SCREW} r={0.24} turn={turn} />
+        ))}
+        <circle cx={RING.x + 0.42} cy={H / 2 + 0.42} r={RING.r * 1.1} fill={`url(#${id}cast)`} />
+        <Words x={COLUMN.x} y={2.25} width={COLUMN.w} size={1.16} weight={720} stretch={104} finish="engrave">
+          {brand}
+        </Words>
+        <g {...parts.hover("flag", FEEL.loose)}>
+          <rect x={COLUMN.x} y={H / 2 - WINDOW.h / 2 - 0.2} width={COLUMN.w} height={WINDOW.h + 0.4} rx={0.3} data-paint="black" fill="var(--left)" />
+          <rect
+            x={COLUMN.x + 0.03}
+            y={H / 2 - WINDOW.h / 2 - 0.17}
+            width={COLUMN.w - 0.06}
+            height={WINDOW.h + 0.34}
+            rx={0.27}
+            data-paint="black"
+            fill="none"
+            stroke="var(--rim)"
+            strokeWidth={0.05}
+          />
+          <Recess face="left" x={COLUMN.x + 0.2} y={H / 2 - WINDOW.h / 2} w={WINDOW.w} h={WINDOW.h} r={0.12} depth={WINDOW.depth} paint="black" floor="black">
+            {/* one plate behind the window, two words on it; the bolt carries it up and down */}
+            <g ref={flag}>
+              <g data-paint="paper">
+                <rect x={-0.4} width={WINDOW.w + 0.8} height={WINDOW.h + FLAG_GAP} fill="var(--left)" />
+                <Words x={0.42} y={WINDOW.h / 2 + 0.1} width={WINDOW.w - WINDOW.depth - 0.84} size={0.88} weight={700} stretch={92} align="middle">
+                  {locked}
+                </Words>
+              </g>
+              <g data-paint="accent" transform={`translate(0 ${WINDOW.h + FLAG_GAP})`}>
+                <rect x={-0.4} width={WINDOW.w + 0.8} height={WINDOW.h + 0.6} fill="var(--left)" />
+                <Words x={0.42} y={WINDOW.h / 2 + 0.1} width={WINDOW.w - WINDOW.depth - 0.84} size={0.88} weight={700} stretch={92} align="middle">
+                  {unlocked}
+                </Words>
+              </g>
+            </g>
+          </Recess>
+          <rect x={COLUMN.x} y={H / 2 - WINDOW.h / 2 - 0.2} width={COLUMN.w} height={WINDOW.h + 0.4} fill="transparent" />
+        </g>
+      </OnFace>
+
+      {/* the ring, and the dial turning flush inside it */}
+      <g {...parts.press("dial", again, FEEL.solid)}>
+        <Drum r={RING.r} back={D} front={RING.front} />
+        <OnFace face="left" at={[RING.x, RING.front, MID]} data-paint="black">
+          <circle r={RING.r} fill={`url(#${id}lip)`} />
+          <circle r={RING.r - 0.1} fill="var(--left)" />
+          <circle r={RING.r - 0.1} fill={`url(#${id}satin)`} />
+          <path d={`M0 ${-DIAL - 0.1}L-0.17 ${-DIAL - 0.44}H0.17Z`} fill="var(--print)" />
+          <circle r={DIAL + 0.05} fill="var(--seam)" />
+          <circle r={DIAL} fill="var(--right)" />
+          <circle r={DIAL} fill={`url(#${id}satin)`} />
+          <circle r={DIAL - 0.03} fill="none" stroke={`url(#${id}lip)`} strokeWidth={0.05} />
+          <circle cx={0.3} cy={0.3} r={SKIRT.r * 1.3} fill={`url(#${id}cast)`} />
+          <g ref={face}>
+            <path d={ONES} stroke="var(--print)" strokeWidth={0.045} />
+            <path d={FIVES} stroke="var(--print)" strokeWidth={0.06} />
+            <path d={TENS} stroke="var(--print)" strokeWidth={0.09} />
+            {Array.from({ length: 10 }, (_, i) => (
+              <text
+                key={i}
+                transform={`rotate(${i * 36}) translate(0 ${-DIAL + 0.98})`}
+                dy="0.35em"
+                textAnchor="middle"
+                style={{ fontSize: 0.76, fontWeight: 640, fontStretch: "104%" }}
+              >
+                {i * 10}
+              </text>
             ))}
+          </g>
+        </OnFace>
 
-            <Solid paths={BEZEL} tone="mid" crease="faint" />
-            <Solid paths={INDEX} tone="hi" crease="faint" lit />
-            <Solid paths={DIAL_BODY} tone="hi" crease="faint" lit />
-            <Solid paths={DIAL_FACE} tone="mid" crease="none" />
-            <path ref={rings} className="iso-line" data-tone="faint" d="" />
-            <path ref={flutes} className="iso-line" data-tone="lo" d="" />
-            <path ref={minor} className="iso-line" data-tone="faint" d="" />
-            <path ref={major} className="iso-line" data-tone="mid" d="" />
-            <circle ref={witness} r={2.4} fill="var(--anatomy-lit)" />
-            <Solid paths={HUB} tone="mid" crease="faint" />
-            <Solid paths={HUB_DOT} tone="lo" crease="none" />
-          </IsoFigure>
-        </div>
-
-        <button
-          type="button"
-          className="the-safe-dial-control"
-          aria-label={playing ? "Pause the animation and take control" : "Play the animation"}
-          title={playing ? "Pause" : "Play"}
-          onClick={() => setPlaying(!playing)}
-        >
-          <span className="the-safe-dial-swap" aria-hidden="true">
-            <HugeiconsIcon className="the-safe-dial-glyph" data-on={playing ? "" : undefined} icon={PauseIcon} size={16} strokeWidth={1.6} />
-            <HugeiconsIcon className="the-safe-dial-glyph" data-on={playing ? undefined : ""} icon={PlayIcon} size={16} strokeWidth={1.6} />
-          </span>
-        </button>
-      </div>
-    </div>
+        <Drum r={SKIRT.r} back={RING.front} front={SKIRT.front} />
+        <OnFace face="left" at={[RING.x, SKIRT.front, MID]} data-paint="black">
+          <circle r={SKIRT.r} fill={`url(#${id}lip)`} />
+          <circle r={SKIRT.r - 0.06} fill="var(--right)" />
+        </OnFace>
+        <g clipPath={`url(#${id}knob)`}>
+          <g ref={knob}>
+            <Drum r={KNOB.r} back={SKIRT.front} front={KNOB.front} paint="charcoal" />
+            <g data-paint="black" fill="none">
+              <path ref={cuts} stroke="var(--seam)" strokeWidth={2} />
+              <path ref={lights} stroke="var(--rim)" strokeWidth={0.8} opacity={0.7} />
+            </g>
+            <OnFace face="left" at={[RING.x, KNOB.front, MID]} data-paint="black">
+              <circle r={KNOB.r} fill="var(--seam)" />
+              <g ref={cap}>
+                <path d={CAP} fill="var(--top)" />
+              </g>
+              <circle r={KNOB.r - KNOB.bevel} fill={`url(#${id}lip)`} />
+              <circle r={KNOB.r - KNOB.bevel - 0.09} fill="var(--left)" />
+              <circle r={KNOB.r - 0.52} fill={`url(#${id}dish)`} />
+            </OnFace>
+          </g>
+        </g>
+      </g>
+    </Figure>
   );
 }
