@@ -32,6 +32,12 @@ export function Landing({ theme }: { theme: Theme }) {
   const matches = React.useMemo(() => matchFigures(settled), [settled]);
   const rows = matches ?? FIGURES.map((entry) => ({ entry, reason: undefined }));
   const shown = rows.filter((row) => shelf === ALL || row.entry.category === shelf);
+  // every card stays mounted, the ones that don't fit are only hidden: drawing
+  // figures again is what made a filter slow
+  const cards = [...rows, ...FIGURES.filter((entry) => !rows.some((row) => row.entry === entry)).map((entry) => ({ entry, reason: undefined }))];
+  const visible = new Set(shown.map((row) => row.entry));
+  // the switch moves at once, the drawings follow
+  const drawn = React.useDeferredValue(look);
   const heading = matches
     ? shown.length === 1
       ? "1 that fits"
@@ -74,13 +80,22 @@ export function Landing({ theme }: { theme: Theme }) {
           </div>
         </div>
 
-        {shown.length ? (
-          <ul className="mt-7 grid grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-4 p-0">
-            {shown.map(({ entry, reason }) => (
-              <FigureCard key={entry.slug} entry={entry} theme={theme} outline={look === "outline"} reason={reason} />
-            ))}
-          </ul>
-        ) : (
+        <ul
+          hidden={!shown.length}
+          className="mt-7 grid grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-4 p-0 [&[hidden]]:hidden"
+        >
+          {cards.map(({ entry, reason }) => (
+            <FigureCard
+              key={entry.slug}
+              entry={entry}
+              theme={theme}
+              outline={drawn === "outline"}
+              hidden={!visible.has(entry)}
+              reason={reason}
+            />
+          ))}
+        </ul>
+        {shown.length ? null : (
           <div className="mt-7 rounded-2xl bg-card px-6 py-16 text-center">
             <p className="m-0 text-lg text-foreground">
               {matches?.length ? `Nothing in ${shelf} fits that.` : "We don\u2019t have that one yet."}
