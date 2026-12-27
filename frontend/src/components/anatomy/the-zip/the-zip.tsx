@@ -13,6 +13,7 @@ import {
   place,
   Shadow,
   Upright,
+  useOutline,
   useParts,
   useTimeline,
   useView,
@@ -91,6 +92,13 @@ const blend = (a: string, share: number, b: string) => `color-mix(in oklab, ${a}
 /** `turn` is where the wall goes from facing left to facing right, across the screen */
 function Levels({ levels, turn, dim = 0 }: { levels: Level[]; turn: readonly [number, number, number, number]; dim?: number }) {
   const id = React.useId();
+  // in lines the pile has one edge: all of it stroked, then all of it covered but for the outside half
+  if (useOutline())
+    return [true, false].map((edge) =>
+      levels.map(({ d }, i) => (
+        <path key={`${edge}${i}`} d={d} data-tube="edge" fill={edge ? "none" : "var(--top)"} style={edge ? { strokeWidth: 2.3 } : { stroke: "none" }} />
+      )),
+    );
   const [a, b, c, d] = turn;
   return levels.map(({ d: path, lift }, i) => (
     <React.Fragment key={i}>
@@ -126,11 +134,18 @@ const POUCH = (() => {
     return lay(ring(ROUND * (1 - Math.cos(angle)), 0.17 * (1 - part * 0.7)), WELT + (TOP - WELT) * Math.sin(angle));
   };
   const side = (x: number, y: number) => iso([x, y, 0], VIEW)[0];
+  // the near half of the stitching: along the back it would run into the edge
+  const seen = (part: number) => {
+    const angle = (part * Math.PI) / 2;
+    const points = ring(ROUND * (1 - Math.cos(angle)), 0.17 * (1 - part * 0.7)).filter(([x, y]) => x / W + y / D > 0.96);
+    return pathOf(points.map(([x, y]) => iso([x, y, WELT + (TOP - WELT) * Math.sin(angle)], VIEW)));
+  };
   return {
     under: Array.from({ length: 12 }, (_, i) => ({ d: lay(ring(0.55 * (1 - i / 11) ** 2, 0.17), (WELT * i) / 11), lift: 0 })),
     over: Array.from({ length: 22 }, (_, i) => ({ d: roll(i / 21), lift: Math.sin(((i / 21) * Math.PI) / 2) ** 1.5 })),
     welt: lay(ring(0, 0.17), WELT),
     stitch: roll(0.36),
+    sewn: seen(0.36),
     face: roll(0.7),
     turn: [side(0, D), side(W - 1.4, D), side(W, D - 1.4), side(W, 0)] as const,
   };
@@ -160,6 +175,8 @@ const SLIDER = (() => {
       }),
     ],
     rim: extrude(sized(0.09), TOP + 0.4599, 0.0001, VIEW).crease,
+    // for the line drawing
+    lid: extrude(sized(0.09), TOP + 0.46, 0, VIEW).top,
     turn: [side(-0.8, 0.6), side(0.45, 0.5), side(0.8, 0.2), side(0.5, -0.5)] as const,
   };
 })();
@@ -168,12 +185,14 @@ const SLIDER = (() => {
 
 const partAt = (x: number, nose: number) => PART * smooth((x - TRACK.from - 0.1) / 1.9) * smooth((nose - x) / 2.5);
 const slopeAt = (x: number, nose: number) => (partAt(x + 0.02, nose) - partAt(x - 0.02, nose)) / 0.04;
-const STEPS = 44;
-const ALONG = Array.from({ length: STEPS + 1 }, (_, i) => mix(TRACK.from, TRACK.to, i / STEPS));
+const alongIn = (steps: number) => Array.from({ length: steps + 1 }, (_, i) => mix(TRACK.from, TRACK.to, i / steps));
+const ALONG = alongIn(44);
+/* a thin line shows its corners where a cloth edge does not */
+const FINE = alongIn(110);
 
 /** a line that runs `off` outside the edge of one tape; side is 1 for the near one */
-const beside = (nose: number, side: 1 | -1, off: number): Flat[] =>
-  ALONG.map((x) => {
+const beside = (nose: number, side: 1 | -1, off: number, along = ALONG): Flat[] =>
+  along.map((x) => {
     const slope = slopeAt(x, nose);
     const size = Math.hypot(1, slope);
     return [x - (slope * off) / size, LINE + side * (partAt(x, nose) + off / size)];
@@ -183,18 +202,24 @@ const line = (points: Flat[]) => points.map(([x, y], i) => `${i ? "L" : "M"}${at
 const EDGE = 0.2;
 const TAPE = 0.72;
 const HEM = EDGE + TAPE;
-const STRIPS = { tape: EDGE + TAPE / 2, cord: EDGE + 0.05, shade: HEM - 0.02, hem: HEM + 0.24, fold: HEM + 0.01, stitch: HEM + 0.24, fall: HEM + 0.5 };
+const STRIPS = { lip: EDGE, tape: EDGE + TAPE / 2, cord: EDGE + 0.05, shade: HEM - 0.02, hem: HEM + 0.24, fold: HEM + 0.01, stitch: HEM + 0.24, fall: HEM + 0.5 };
 type Strip = keyof typeof STRIPS;
 
 const TOOTH =
   "M-.07 -.07Q-.07 -.13 -.02 -.13H.02Q.07 -.13 .07 -.07V.07L.098 .14V.36Q.098 .41 .05 .41H-.05Q-.098 .41 -.098 .36V.14L-.07 .07Z";
 const TEETH = Array.from({ length: Math.floor((TRACK.to - TRACK.from - 0.9) / PITCH) }, (_, i) => TRACK.from + 0.5 + i * PITCH);
+/* half as many in lines, each a little wider, so two rows can mesh without closing up */
+const FEWER = TEETH.filter((_, i) => i % 2 === 0);
+const BROAD = "M-.11 -.07Q-.11 -.14 -.04 -.14H.04Q.11 -.14 .11 -.07V.07L.15 .14V.36Q.15 .42 .09 .42H-.09Q-.15 .42 -.15 .36V.14L-.11 .07Z";
+/* on a line that keeps its width whatever the face does, dashes are in screen units */
+const DASH = "4.5 3";
 const RISE = [0, 0.04, 0.08, 0.12];
 const lifted = (z: number) => `translate(${at3(-1.2247 * z)} ${at3(-1.2247 * z)})`;
 
 /** One tape, its hem, its stitching and its row of teeth, on the plane of the pouch's face. */
 function Side({ side, strip, tooth }: { side: "far" | "near"; strip: (name: Strip) => (el: SVGPathElement | null) => void; tooth: (i: number, k: number) => (el: SVGGElement | null) => void }) {
   const id = React.useId();
+  const outline = useOutline();
   return (
     <>
     <g clipPath={`url(#${id})`}>
@@ -202,27 +227,28 @@ function Side({ side, strip, tooth }: { side: "far" | "near"; strip: (name: Stri
         <path d={POUCH.face} />
       </clipPath>
       <OnFace face="top" at={[0, 0, TOP]} fill="none" strokeLinejoin="round">
-        <path ref={strip("fall")} stroke="#3a2f1c" strokeWidth={0.34} opacity={0.1} />
+        <path ref={strip("fall")} data-shade="" fill="none" stroke="#3a2f1c" strokeWidth={0.34} opacity={0.1} />
       </OnFace>
     </g>
     <OnFace face="top" at={[0, 0, TOP]} fill="none" strokeLinejoin="round">
       <g data-paint="charcoal">
-        <path ref={strip("tape")} stroke={side === "far" ? "var(--left)" : "color-mix(in oklab, var(--left) 70%, var(--top))"} strokeWidth={TAPE} />
-        <path ref={strip("cord")} stroke="var(--top)" strokeWidth={0.12} />
+        <path ref={strip("tape")} data-shade="" fill="none" stroke={side === "far" ? "var(--left)" : "color-mix(in oklab, var(--left) 70%, var(--top))"} strokeWidth={TAPE} />
+        {outline ? <path ref={strip("lip")} fill="none" /> : null}
+        <path ref={strip("cord")} data-shade="" fill="none" stroke="var(--top)" strokeWidth={0.12} />
       </g>
-      <path ref={strip("shade")} stroke="#000000" strokeWidth={0.2} opacity={0.32} />
+      <path ref={strip("shade")} data-shade="" fill="none" stroke="#000000" strokeWidth={0.2} opacity={0.32} />
       <g data-paint="beige">
-        <path ref={strip("hem")} stroke="color-mix(in oklab, var(--top) 82%, var(--rim))" strokeWidth={0.48} />
-        <path ref={strip("fold")} stroke={side === "far" ? "var(--right)" : "var(--rim)"} strokeWidth={0.05} />
-        <path ref={strip("stitch")} stroke="var(--seam)" strokeWidth={0.055} strokeDasharray="0.2 0.12" opacity={0.85} />
+        <path ref={strip("hem")} data-shade="" fill="none" stroke="color-mix(in oklab, var(--top) 82%, var(--rim))" strokeWidth={0.48} />
+        <path ref={strip("fold")} fill="none" stroke={side === "far" ? "var(--right)" : "var(--rim)"} strokeWidth={0.05} />
+        <path ref={strip("stitch")} fill="none" stroke="var(--seam)" strokeWidth={0.055} strokeDasharray={outline ? DASH : "0.2 0.12"} opacity={outline ? 1 : 0.85} />
       </g>
       <g data-paint="brass">
-        {RISE.map((z, k) => (
+        {RISE.map((z, k) => outline && k < 3 ? null : (
           <g key={z} transform={lifted(z)}>
-            {TEETH.map((_, i) => (
+            {(outline ? FEWER : TEETH).map((_, i) => (
               <g key={i} ref={tooth(i, k)}>
-                <path d={TOOTH} fill={k === 3 ? "var(--top)" : k ? "color-mix(in oklab, var(--right) 82%, var(--left))" : "var(--seam)"} />
-                {k === 3 ? <path d="M-.045 .1V-.06M-.065 .2V.35" stroke="var(--rim)" strokeWidth={0.035} strokeLinecap="round" /> : null}
+                <path d={outline ? BROAD : TOOTH} fill={k === 3 ? "var(--top)" : k ? "color-mix(in oklab, var(--right) 82%, var(--left))" : "var(--seam)"} />
+                {k === 3 ? <path data-shade="" d="M-.045 .1V-.06M-.065 .2V.35" stroke="var(--rim)" strokeWidth={0.035} strokeLinecap="round" /> : null}
               </g>
             ))}
           </g>
@@ -239,6 +265,8 @@ const HINGE: Point3 = [0.14, LINE, TOP + 0.6];
 const LINK = "M-.13 -.2Q-.13 -.34 .02 -.34H.86V.34H.02Q-.13 .34 -.13 .2ZM.04 -.19V.19H.6V-.19Z";
 const TONGUE = "M.62 -.33Q.62 -.4 .7 -.41L2.3 -.47Q2.76 -.47 2.76 0Q2.76 .47 2.3 .47L.7 .41Q.62 .4 .62 .33ZM2.28 -.14A.14 .14 0 1 0 2.28 .14A.14 .14 0 1 0 2.28 -.14Z";
 const SEWN = "M.76 -.29L2.28 -.34Q2.62 -.34 2.62 0Q2.62 .34 2.28 .34L.76 .29Z";
+/* further in from the edge, for the line drawing */
+const SEWN_IN = "M.84 -.2L1.98 -.24V.24L.84 .2Z";
 const THICK = [0, 0.045, 0.09, 0.135];
 const LYING = -0.17;
 const BACK = 2.2;
@@ -286,6 +314,7 @@ export function TheZip({
   brand = "Fieldwork",
   accent = "#a9672f",
   playing = true,
+  outline = false,
   ...rest
 }: TheZipProps) {
   const id = React.useId();
@@ -323,6 +352,7 @@ export function TheZip({
     },
   }));
 
+  const along = outline ? FINE : ALONG;
   const jump = useTimeline({
     frame,
     duration: DURATION,
@@ -346,12 +376,12 @@ export function TheZip({
 
       if (drawn.current !== nose) {
         drawn.current = nose;
-        const [far, near] = [beside(nose, -1, EDGE), beside(nose, 1, EDGE)];
+        const [far, near] = [beside(nose, -1, EDGE, along), beside(nose, 1, EDGE, along)];
         hole.current?.setAttribute("d", `${line(far)}${line(near.reverse()).replace("M", "L")}Z`);
         for (const [side, sign] of [["far", -1], ["near", 1]] as const) {
-          for (const name of Object.keys(STRIPS) as Strip[]) strips.current[side + name]?.setAttribute("d", line(beside(nose, sign, STRIPS[name])));
-          TEETH.forEach((tx, i) => {
-            const cx = tx + (sign > 0 ? PITCH / 2 : 0);
+          for (const name of Object.keys(STRIPS) as Strip[]) strips.current[side + name]?.setAttribute("d", line(beside(nose, sign, STRIPS[name], along)));
+          (outline ? FEWER : TEETH).forEach((tx, i) => {
+            const cx = tx + (sign > 0 ? PITCH / (outline ? 1 : 2) : 0);
             const angle = Math.atan(slopeAt(cx, nose));
             const [cos, sin] = [at3(Math.cos(angle)), at3(Math.sin(angle))];
             const text = `matrix(${cos} ${sign * sin} ${-sin} ${sign * cos} ${at3(cx)} ${at3(LINE + sign * partAt(cx, nose))})`;
@@ -455,7 +485,7 @@ export function TheZip({
   };
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A zipped pouch${brand.trim() ? ` by ${brand}` : ""}, opening on a card${words ? ` that says: ${words}` : ""}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A zipped pouch${brand.trim() ? ` by ${brand}` : ""}, opening on a card${words ? ` that says: ${words}` : ""}`}>
       <defs>
         <clipPath id={`${id}w`}>
           <path ref={window_} />
@@ -477,19 +507,19 @@ export function TheZip({
       <g data-paint="beige">
         <Levels levels={POUCH.under} turn={POUCH.turn} dim={0.16} />
         {/* the two halves are sewn together round a cord */}
-        <path d={POUCH.welt} fill="none" stroke="var(--seam)" strokeWidth={6.4} opacity={0.75} />
-        <path d={POUCH.welt} fill="none" stroke="color-mix(in oklab, var(--left) 72%, var(--right))" strokeWidth={4.8} />
-        <path d={POUCH.welt} fill="none" stroke="var(--top)" strokeWidth={1.4} transform="translate(-0.4 -1)" />
+        <path data-shade="" d={POUCH.welt} fill="none" stroke="var(--seam)" strokeWidth={6.4} opacity={0.75} />
+        <path data-shade="" d={POUCH.welt} fill="none" stroke="color-mix(in oklab, var(--left) 72%, var(--right))" strokeWidth={4.8} />
+        <path data-shade="" d={POUCH.welt} fill="none" stroke="var(--top)" strokeWidth={1.4} transform="translate(-0.4 -1)" />
         <Levels levels={POUCH.over} turn={POUCH.turn} />
-        <path d={POUCH.stitch} fill="none" stroke="var(--rim)" strokeWidth={1.4} strokeDasharray="6 3.6" transform="translate(0 1)" opacity={0.6} />
-        <path d={POUCH.stitch} fill="none" stroke="var(--seam)" strokeWidth={1.4} strokeDasharray="6 3.6" opacity={0.75} />
+        <path data-shade="" d={POUCH.stitch} fill="none" stroke="var(--rim)" strokeWidth={1.4} strokeDasharray="6 3.6" transform="translate(0 1)" opacity={0.6} />
+        <path d={outline ? POUCH.sewn : POUCH.stitch} fill="none" stroke="var(--seam)" strokeWidth={1.4} strokeDasharray="6 3.6" opacity={outline ? 1 : 0.75} />
       </g>
 
       {/* the label is sewn along its top edge only */}
       {brand.trim() ? (
         <>
           <OnFace face="top" at={[LABEL.x, LABEL.y, TOP]}>
-            <path ref={labelCast} d={`M0 0H${LABEL.w + 0.07}V${LABEL.d + 0.09}H0.05Z`} fill="#000000" opacity={0.3} />
+            <path ref={labelCast} d={`M0 0H${LABEL.w + 0.07}V${LABEL.d + 0.09}H0.05Z`} data-shade="" fill="#000000" opacity={0.3} />
           </OnFace>
           <g {...parts.hover("label", FEEL.loose)}>
             <OnFace face="top" at={[LABEL.x, LABEL.y, TOP]}>
@@ -497,7 +527,7 @@ export function TheZip({
             </OnFace>
             <g ref={label} data-paint="charcoal">
               <rect width={LABEL.w} height={LABEL.d} rx={0.05} fill="var(--left)" />
-              <path d={`M0.14 0.14H${LABEL.w - 0.14}`} stroke="var(--print)" strokeWidth={0.05} strokeDasharray="0.15 0.1" opacity={0.75} />
+              <path d={`M0.14 0.14H${LABEL.w - 0.14}`} data-shade="" stroke="var(--print)" strokeWidth={0.05} strokeDasharray="0.15 0.1" opacity={0.75} />
               <Words x={0.28} y={0.62} width={LABEL.w - 0.56} size={0.56} weight={680} stretch={108} align="middle">
                 {brand}
               </Words>
@@ -518,7 +548,7 @@ export function TheZip({
       <g clipPath={`url(#${id}w)`}>
         <g {...parts.hover("card", FEEL.loose)} onPointerDown={() => parts.to("push", 1, FEEL.solid)} onPointerUp={() => parts.to("push", 0)} onPointerOut={() => parts.to("push", 0)}>
           <g ref={card} data-paint="paper">
-            <path ref={cardEdge} d={`M0 0H${CARD.w}V${CARD.d}H0Z`} fill="var(--seam)" />
+            <path ref={cardEdge} data-shade="" d={`M0 0H${CARD.w}V${CARD.d}H0Z`} fill="var(--seam)" />
             <rect className="figure-edge" width={CARD.w} height={CARD.d} rx={CARD.r} fill="var(--left)" />
             <Words x={0.5} y={1.06} width={CARD.w - 1} size={1.12} weight={740} stretch={108}>
               {title}
@@ -526,7 +556,7 @@ export function TheZip({
             <Words x={0.5} y={2.06} width={CARD.w - 1} size={0.56} weight={540} stretch={102}>
               {note}
             </Words>
-            <rect width={CARD.w} height={CARD.d} rx={CARD.r} fill={`url(#${id}c)`} style={{ pointerEvents: "none" }} />
+            <rect width={CARD.w} height={CARD.d} rx={CARD.r} fill={`url(#${id}c)`} data-shade="" style={{ pointerEvents: "none" }} />
           </g>
         </g>
       </g>
@@ -552,15 +582,16 @@ export function TheZip({
         <path d={REACH} fill="transparent" />
         <Cast x={-0.75} y={LINE - 0.5} w={1.75} d={1.3} z={TOP} />
         <g ref={tabCast}>
-          <path d={TONGUE} fill="#000000" opacity={0.26} />
+          <path d={TONGUE} fill="#000000" opacity={0.26} data-shade="" />
         </g>
         <g data-paint="brass">
           <Levels levels={SLIDER.lower} turn={SLIDER.turn} dim={0.15} />
-          <path d={SLIDER.channel} fill="var(--seam)" />
+          <path d={SLIDER.channel} fill="var(--seam)" data-shade="" />
           <Levels levels={SLIDER.upper} turn={SLIDER.turn} />
+          {outline ? <path d={SLIDER.lid} /> : null}
           <path className="figure-rim" d={SLIDER.rim} />
         </g>
-        {THICK.map((_, k) => (
+        {THICK.map((_, k) => outline && k < 2 ? null : (
           <g
             key={k}
             ref={(el) => {
@@ -569,11 +600,12 @@ export function TheZip({
           >
             {k === 1 || k === 2 ? <path data-paint="brass" d={LINK} fillRule="evenodd" fill={k === 2 ? "var(--top)" : "var(--right)"} /> : null}
             <g data-paint="accent">
-              <path d={TONGUE} fillRule="evenodd" fill={k === 3 ? "var(--left)" : k ? "var(--right)" : "var(--seam)"} />
+              <path data-shade={k < 3 ? "" : undefined} d={TONGUE} fillRule="evenodd" fill={k === 3 ? "var(--left)" : k ? "var(--right)" : "var(--seam)"} />
               {k === 3 ? (
                 <>
-                  <path d={TONGUE} fill="none" stroke="var(--rim)" strokeWidth={0.025} opacity={0.6} />
-                  <path d={SEWN} fill="none" stroke="var(--rim)" strokeWidth={0.05} strokeDasharray="0.15 0.09" opacity={0.85} />
+                  <path d={TONGUE} data-shade="" fill="none" stroke="var(--rim)" strokeWidth={0.025} opacity={0.6} />
+                  {outline ? <circle cx={2.28} r={0.14} fill="var(--left)" /> : null}
+                  <path d={outline ? SEWN_IN : SEWN} fill="none" stroke="var(--rim)" strokeWidth={0.05} strokeDasharray={outline ? DASH : "0.15 0.09"} opacity={outline ? 1 : 0.85} />
                 </>
               ) : null}
             </g>
@@ -588,17 +620,21 @@ export function TheZip({
 /** What holds the chain at one end: a stop pinched on the tape, and a folded tab of cloth sewn over it. */
 function End({ x, stop: [from, w] }: { x: number; stop: readonly [number, number] }) {
   const view = useView();
+  const outline = useOutline();
+  // the far tab is a little narrower in lines, to stay off the edge of the pouch, and hides its stop
+  const first = outline && x < TRACK.from;
+  const slim = first ? 0.18 : 0;
   const ring = ringOf({ x: from, y: LINE - 0.36, w, d: 0.72, r: 0.06 });
   return (
     <>
-      <g data-paint="brass">
+      <g data-paint="brass" data-shade={first ? "" : undefined}>
         <path d={extrude(ring, TOP, 0.16, view).fill} fill="var(--right)" />
         <path d={extrude(ring, TOP + 0.16, 0, view).top} fill="var(--top)" />
       </g>
       <OnFace face="top" at={[x, LINE - HEM - 0.5, TOP]} data-paint="beige">
-        <rect x={0.05} y={0.05} width={0.56} height={HEM * 2 + 1} rx={0.06} fill="#000000" opacity={0.25} />
-        <rect width={0.54} height={HEM * 2 + 1} rx={0.06} fill="color-mix(in oklab, var(--top) 82%, var(--rim))" stroke="var(--right)" strokeWidth={0.03} />
-        <path d={`M0.27 0.14V${HEM * 2 + 0.86}`} stroke="var(--seam)" strokeWidth={0.055} strokeDasharray="0.2 0.12" opacity={0.85} />
+        <rect x={0.05} y={0.05} width={0.56} height={HEM * 2 + 1} rx={0.06} fill="#000000" opacity={0.25} data-shade="" />
+        <rect x={slim} width={0.54 - slim} height={HEM * 2 + 1} rx={0.06} fill="color-mix(in oklab, var(--top) 82%, var(--rim))" stroke="var(--right)" strokeWidth={0.03} />
+        <path d={`M${0.27 + slim / 2} 0.14V${HEM * 2 + 0.86}`} stroke="var(--seam)" strokeWidth={0.055} strokeDasharray={outline ? DASH : "0.2 0.12"} opacity={outline ? 1 : 0.85} />
       </OnFace>
     </>
   );

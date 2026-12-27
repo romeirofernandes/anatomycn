@@ -18,6 +18,7 @@ import {
   place,
   Recess,
   Shadow,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
@@ -74,8 +75,8 @@ const lidMatrix = (lean: number) => {
 };
 
 /* the lid's edge: the strips of it that face the reader, in the lid's own plane */
-const EDGE = (() => {
-  const [o, a, b, c] = [onLid(0, 0), onLid(1, 0), onLid(0, 1), onLid(0, 0, LID.t)].map((point) => iso(point, VIEW)) as [Flat, Flat, Flat, Flat];
+const edgeOf = (thick: number) => {
+  const [o, a, b, c] = [onLid(0, 0), onLid(1, 0), onLid(0, 1), onLid(0, 0, thick)].map((point) => iso(point, VIEW)) as [Flat, Flat, Flat, Flat];
   const [ax, ay, bx, by, cx, cy] = [a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1], c[0] - o[0], c[1] - o[1]];
   const det = ax * by - ay * bx;
   const back: Flat = [(cx * by - cy * bx) / det, (ax * cy - ay * cx) / det];
@@ -94,7 +95,10 @@ const EDGE = (() => {
       tone: `color-mix(in oklab, color-mix(in oklab, var(--top) 72%, var(--left)) ${share}%, var(--right))`,
     }];
   });
-})();
+};
+const EDGE = edgeOf(LID.t);
+/* a little thicker in lines, so its two edges stay apart */
+const EDGE_LINES = edgeOf(0.42);
 const LID_AT_REST = pathOf(([[0, 0], [W, 0], [W, LID.h], [0, LID.h]] as Plane[]).map(([u, v]) => iso(onLid(u, v), VIEW)), true);
 
 /* ——— the keyboard: 14.5 keys across, six rows, in one black well ——— */
@@ -139,7 +143,13 @@ const KEYS: Key[] = LAYOUT.flatMap((keys, row) => {
 
 /** A low cap standing clear of the floor of the well: it sinks its own travel and no further. */
 const Keycap = React.memo(function Keycap({ cap, parts, act, hold }: { cap: Key; parts: Parts; act: () => void; hold: (id: string, el: SVGGElement | null) => void }) {
-  const { fill, top, crease } = React.useMemo(() => extrude(ringOf({ ...cap, r: 0.11 }, 3), TOP - CAP, CAP, VIEW), [cap]);
+  const outline = useOutline();
+  const { fill, top, crease } = React.useMemo(() => {
+    // in lines a key is its top alone, drawn in from its neighbours
+    const by = outline ? 0.045 : 0;
+    const plan = { x: cap.x + by, y: cap.y + by, w: cap.w - by * 2, d: cap.d - by * 2, r: 0.11 };
+    return extrude(ringOf(plan, 3), TOP - CAP, CAP, VIEW);
+  }, [cap, outline]);
   const face = faceMatrix("top", [cap.x, cap.y, TOP], VIEW);
   const word = cap.legend.length > 1 && !/^F\d/.test(cap.legend);
   const end = cap.id === "delete" || cap.id === "return" || cap.id === "shift ";
@@ -148,12 +158,12 @@ const Keycap = React.memo(function Keycap({ cap, parts, act, hold }: { cap: Key;
       {/* stays put, so the key never dips out from under the pointer */}
       <path d={top} fill="transparent" />
       <g ref={(el) => hold(cap.id, el)}>
-        <path d={fill} fill="var(--right)" />
+        <path d={fill} fill="var(--right)" data-shade="" />
         <path d={top} fill="var(--top)" />
-        <path d={crease} fill="none" stroke="var(--rim)" strokeWidth={0.5} opacity={0.6} />
+        <path data-shade="" d={crease} fill="none" stroke="var(--rim)" strokeWidth={0.5} opacity={0.6} />
         {cap.arrow ? (
-          <path d={cap.arrow} transform={`${face} translate(${cap.w / 2} ${cap.d / 2})`} fill="var(--print)" opacity={0.85} />
-        ) : cap.legend ? (
+          <path data-shade="" d={cap.arrow} transform={`${face} translate(${cap.w / 2} ${cap.d / 2})`} fill="var(--print)" opacity={0.85} />
+        ) : cap.legend && !outline ? (
           <text
             transform={face}
             x={end ? cap.w - 0.1 : word && cap.w > 1 ? 0.1 : cap.w / 2}
@@ -172,9 +182,11 @@ const Keycap = React.memo(function Keycap({ cap, parts, act, hold }: { cap: Key;
 
 /** Everything under the lid that never moves. */
 const Base = React.memo(function Base() {
+  const outline = useOutline();
   return (
     <>
-      {([[0.86, D - 0.72], [W - 0.72, 0.86], [W - 0.8, D - 0.8]] as Plane[]).map(([x, y]) => (
+      {/* what shows of the feet is thinner than two lines */}
+      {outline ? null : ([[0.86, D - 0.72], [W - 0.72, 0.86], [W - 0.8, D - 0.8]] as Plane[]).map(([x, y]) => (
         <Cylinder key={`${x}${y}`} x={x} y={y} radius={0.6} h={FEET + 0.04} bevel={0.03} paint="rubber" />
       ))}
       <Block x={0} y={0} w={W} d={D} r={R} z={FEET} h={BASE} bevel={0.06} paint="steel" />
@@ -183,28 +195,28 @@ const Base = React.memo(function Base() {
       <OnFace face="right" at={[W, D, DECK]}>
         <Recess face="right" x={5.9} y={0.24} w={1.24} h={0.13} r={0.06} depth={0.08} paint="steel" floor="black" />
         <Recess face="right" x={7.75} y={0.21} w={0.47} h={0.19} r={0.095} depth={0.08} paint="steel" floor="black">
-          <rect x={0.12} y={0.085} width={0.3} height={0.045} fill="var(--rim)" />
+          <rect data-shade="" x={0.12} y={0.085} width={0.3} height={0.045} fill="var(--rim)" />
         </Recess>
         <Recess face="right" x={8.8} y={0.19} w={0.76} h={0.24} r={0.05} depth={0.08} paint="steel" floor="black">
-          <rect x={0.18} y={0.13} width={0.5} height={0.05} fill="var(--rim)" />
+          <rect data-shade="" x={0.18} y={0.13} width={0.5} height={0.05} fill="var(--rim)" />
         </Recess>
       </OnFace>
       {/* the scoop a thumb opens the lid with */}
       <OnFace face="left" at={[0, D, DECK]}>
-        <Recess face="left" x={W / 2 - 1.3} y={0.05} w={2.6} h={0.15} r={0.075} depth={0.1} paint="steel" floor="steel" />
+        <Recess face="left" x={W / 2 - 1.3} y={outline ? 0.2 : 0.05} w={2.6} h={0.15} r={0.075} depth={0.1} paint="steel" floor="steel" />
       </OnFace>
 
       <OnFace face="top" at={[0, 0, DECK]}>
         {/* the channel the hinge turns in */}
         <Recess face="top" x={1.5} y={0.2} w={W - 3} h={0.42} r={0.08} depth={0.12} paint="steel" floor="black" />
         {/* a speaker either side: rows of drilled holes */}
-        <g data-paint="steel" stroke="var(--seam)" strokeWidth={0.062} strokeLinecap="round" strokeDasharray="0 0.15" opacity={0.75}>
-          {[0.3, 0.45, 0.6, W - 0.6, W - 0.45, W - 0.3].map((x) => (
-            <path key={x} d={`M${x} ${WELL.y + 0.12}V${WELL.y + WELL.d - 0.1}`} />
+        <g data-paint="steel" stroke="var(--seam)" strokeWidth={0.062} strokeLinecap="round" strokeDasharray={outline ? "0 3.4" : "0 0.15"} opacity={outline ? 1 : 0.75}>
+          {(outline ? [0.34, 0.56, W - 0.56, W - 0.34] : [0.3, 0.45, 0.6, W - 0.6, W - 0.45, W - 0.3]).map((x) => (
+            <path key={x} fill="none" d={`M${x} ${WELL.y + 0.12}V${WELL.y + WELL.d - 0.1}`} />
           ))}
         </g>
         <Recess face="top" x={WELL.x} y={WELL.y} w={WELL.w} h={WELL.d} r={0.18} depth={WELL.sunk} paint="steel" floor="rubber">
-          <rect width={WELL.w} height={WELL.d} fill="#0c0c0d" />
+          <rect data-shade="" width={WELL.w} height={WELL.d} fill="#0c0c0d" />
         </Recess>
       </OnFace>
     </>
@@ -277,6 +289,7 @@ export function Laptop({
   button = "Get started",
   accent = "#2f6bff",
   playing = true,
+  outline = false,
   ...rest
 }: LaptopProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -344,6 +357,8 @@ export function Laptop({
         const open = during(now, at + 0.26, 0.5) * row.w;
         covers.current[i]?.setAttribute("x", String(open));
         covers.current[i]?.setAttribute("width", String(Math.max(0, laid - open)));
+        // an empty one would still leave a line
+        if (outline && covers.current[i]) covers.current[i]!.style.display = laid - open > 0.3 ? "" : "none";
         shown.current[i]?.setAttribute("width", String(open >= row.w ? ROOM + 1 : open));
       });
 
@@ -396,7 +411,7 @@ export function Laptop({
   const box = PUSH.icon / 2;
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A laptop showing the website ${url}. ${spoken}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A laptop showing the website ${url}. ${spoken}`}>
       <defs>
         <clipPath id={`${id}glass`}>
           <rect width={GLASS.w} height={GLASS.h} rx={GLASS.r} />
@@ -427,30 +442,42 @@ export function Laptop({
 
       <g {...parts.hover("lid", FEEL.heavy)}>
         <path d={LID_AT_REST} fill="transparent" />
-        <g ref={lid} transform={lidMatrix(LEAN)}>
+        <g ref={lid} transform={lidMatrix(LEAN)} style={outline ? ({ "--line-width": 1.15 } as React.CSSProperties) : undefined}>
           <g data-paint="steel">
-            {EDGE.map(({ d, tone }, i) => (
+            {/* the edge in lines: all its strips stroked as one, then covered but for the outside */}
+            {outline ? (
+              <>
+                {EDGE_LINES.map(({ d }, i) => (
+                  <path key={i} d={d} data-tube="edge" fill="none" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 2.3 }} />
+                ))}
+                {EDGE_LINES.map(({ d }, i) => (
+                  <path key={i} d={d} data-tube="edge" fill="var(--top)" style={{ stroke: "none" }} />
+                ))}
+              </>
+            ) : null}
+            {outline ? null : EDGE.map(({ d, tone }, i) => (
               <path key={i} d={d} strokeWidth={0.02} strokeLinejoin="round" style={{ fill: tone, stroke: tone }} />
             ))}
             <rect width={W} height={LID.h} rx={LID.r} fill="var(--left)" />
-            <rect x={0.03} y={0.03} width={W - 0.06} height={LID.h - 0.06} rx={LID.r - 0.03} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.8} />
+            <rect data-shade="" x={0.03} y={0.03} width={W - 0.06} height={LID.h - 0.06} rx={LID.r - 0.03} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.8} />
           </g>
           <g data-paint="glass">
-            <rect x={0.08} y={0.08} width={W - 0.16} height={LID.h - 0.16} rx={LID.r - 0.08} fill="var(--right)" />
-            <circle cx={W / 2} cy={0.22} r={0.065} fill="var(--rim)" />
-            <circle cx={W / 2} cy={0.22} r={0.035} fill="#0a1422" />
+            <rect data-shade="" x={0.08} y={0.08} width={W - 0.16} height={LID.h - 0.16} rx={LID.r - 0.08} fill="var(--right)" />
+            <circle cx={W / 2} cy={0.22} r={0.065} fill="var(--rim)" data-shade="" />
+            {outline ? <rect x={GLASS.x} y={GLASS.y} width={GLASS.w} height={GLASS.h} rx={GLASS.r} /> : null}
+            <circle cx={W / 2} cy={0.22} r={0.035} fill="#0a1422" data-shade="" />
           </g>
 
-          <g transform={`translate(${GLASS.x} ${GLASS.y})`} clipPath={`url(#${id}glass)`} data-paint="paper">
-            <rect width={GLASS.w} height={GLASS.h} fill={`url(#${id}paper)`} />
+          <g transform={`translate(${GLASS.x} ${GLASS.y})`} clipPath={`url(#${id}glass)`} data-paint="paper" style={outline ? ({ "--line-width": 0.8 } as React.CSSProperties) : undefined}>
+            <rect width={GLASS.w} height={GLASS.h} fill={`url(#${id}paper)`} data-shade="" />
 
             <g clipPath={`url(#${id}page)`}>
               <g ref={page}>
-                <circle ref={wash} r={1} style={{ fill: "color-mix(in oklab, var(--accent) 11%, white)" }} />
+                <circle ref={wash} data-shade="" r={1} style={{ fill: "color-mix(in oklab, var(--accent) 11%, white)" }} />
                 <g ref={nav} fill="var(--print)">
                   <circle cx={SIDE + 0.3} cy={NAV} r={0.2} fill="none" stroke="var(--print)" strokeWidth={0.17} />
                   {[1.15, 0.9, 1.3].map((w, i) => (
-                    <rect key={i} x={GLASS.w - SIDE - [4.35, 2.7, 1.3][i]!} y={NAV - 0.09} width={w} height={0.18} rx={0.09} opacity={0.26} />
+                    <rect key={i} x={GLASS.w - SIDE - [4.35, 2.7, 1.3][i]!} y={NAV - 0.09} width={w} height={0.18} rx={0.09} opacity={outline ? 1 : 0.26} />
                   ))}
                 </g>
                 {rows.map((row, i) => (
@@ -460,7 +487,7 @@ export function Laptop({
                         width={ROOM}
                         size={row.head ? plan.size : SMALL}
                         weight={row.head ? 740 : 500}
-                        tone={row.head ? "ink" : "soft"}
+                        tone={row.head || outline ? "ink" : "soft"}
                         style={row.head ? { letterSpacing: "-0.022em", fill: "#16171b", opacity: 1 } : { fill: "#2b2d33" }}
                       >
                         {row.text}
@@ -480,7 +507,7 @@ export function Laptop({
                 {label ? (
                   <g ref={push} data-paint="accent" {...parts.press("push", again)}>
                     <rect x={SIDE} y={plan.push.y} width={plan.push.w} height={PUSH.h} rx={0.34} fill="var(--left)" />
-                    <rect ref={lit} x={SIDE} y={plan.push.y} width={plan.push.w} height={PUSH.h} rx={0.34} fill="#000" />
+                    <rect ref={lit} data-shade="" x={SIDE} y={plan.push.y} width={plan.push.w} height={PUSH.h} rx={0.34} fill="#000" />
                     <Words
                       x={SIDE + PUSH.pad}
                       y={plan.push.y + PUSH.h / 2}
@@ -499,9 +526,9 @@ export function Laptop({
                       strokeLinejoin="round"
                     >
                       <g ref={arrow}>
-                        <path d={`M${-box} 0H${box}M${box - 0.2} -0.2L${box} 0L${box - 0.2} 0.2`} />
+                        <path d={`M${-box} 0H${box}M${box - 0.2} -0.2L${box} 0L${box - 0.2} 0.2`} fill="none" />
                       </g>
-                      <path ref={check} d="M-0.25 0.02L-0.07 0.2L0.27 -0.18" pathLength={1} strokeDasharray="1 1" strokeWidth={0.12} />
+                      <path ref={check} fill="none" d="M-0.25 0.02L-0.07 0.2L0.27 -0.18" pathLength={1} strokeDasharray={outline ? undefined : "1 1"} strokeWidth={0.12} />
                     </g>
                   </g>
                 ) : null}
@@ -512,23 +539,23 @@ export function Laptop({
             </g>
 
             {/* the browser */}
-            <rect width={GLASS.w} height={BAR} fill="#e9ebee" />
+            <rect width={GLASS.w} height={BAR} fill="#e9ebee" data-shade="" />
             <path d={`M0 ${BAR}H${GLASS.w}`} stroke="#c9ccd2" strokeWidth={0.04} />
-            <rect ref={loading} y={BAR - 0.04} height={0.09} fill="#5b5f68" />
+            <rect ref={loading} data-shade="" y={BAR - 0.04} height={0.09} fill="#5b5f68" />
             {[0, 1, 2].map((i) => (
               <circle key={i} cx={0.68 + i * 0.44} cy={BAR / 2} r={0.13} fill="#b7bbc2" />
             ))}
             <rect x={3.3} y={0.15} width={GLASS.w - 6.6} height={BAR - 0.3} rx={0.28} fill="#ffffff" />
             <g transform={`translate(3.78 ${BAR / 2})`} fill="none" stroke="#7b7f88" strokeWidth={0.07}>
               <rect x={-0.15} y={-0.04} width={0.3} height={0.24} rx={0.05} fill="#7b7f88" />
-              <path d="M-0.095 -0.04V-0.12a0.095 0.095 0 0 1 0.19 0V-0.04" />
+              <path fill="none" d="M-0.095 -0.04V-0.12a0.095 0.095 0 0 1 0.19 0V-0.04" />
             </g>
             <Words x={4.2} y={BAR / 2} width={GLASS.w - 8.4} size={0.64} weight={560} align="middle">
               {url}
             </Words>
             <g transform={`translate(${GLASS.w - 0.86} ${BAR / 2})`} stroke="#6b6f78" fill="none" strokeWidth={0.075} strokeLinecap="round" strokeLinejoin="round">
               <g ref={reload}>
-                <path d="M0.2 -0.09A0.22 0.22 0 1 0 0.22 0.04M0.22 -0.24V-0.08H0.06" />
+                <path fill="none" d="M0.2 -0.09A0.22 0.22 0 1 0 0.22 0.04M0.22 -0.24V-0.08H0.06" />
               </g>
             </g>
             <g opacity={0.4}>
@@ -545,9 +572,9 @@ export function Laptop({
       </g>
 
       <OnFace face="top" at={[(W - PAD.w) / 2, PAD.y, DECK]} data-paint="steel" {...parts.press("pad", clickAgain)}>
-        <rect width={PAD.w} height={PAD.d} rx={0.2} fill="color-mix(in oklab, var(--top) 84%, var(--left))" stroke="var(--seam)" strokeWidth={0.035} strokeOpacity={0.55} />
-        <path d={`M0.2 ${PAD.d + 0.035}H${PAD.w - 0.2}M${PAD.w + 0.035} 0.2V${PAD.d - 0.2}`} stroke="var(--rim)" strokeWidth={0.035} />
-        <rect ref={pad} width={PAD.w} height={PAD.d} rx={0.2} fill="#000" />
+        <rect width={PAD.w} height={PAD.d} rx={0.2} fill="color-mix(in oklab, var(--top) 84%, var(--left))" stroke="var(--seam)" strokeWidth={0.035} strokeOpacity={outline ? 1 : 0.55} />
+        <path data-shade="" d={`M0.2 ${PAD.d + 0.035}H${PAD.w - 0.2}M${PAD.w + 0.035} 0.2V${PAD.d - 0.2}`} stroke="var(--rim)" strokeWidth={0.035} />
+        <rect ref={pad} data-shade="" width={PAD.w} height={PAD.d} rx={0.2} fill="#000" />
       </OnFace>
     </Figure>
   );

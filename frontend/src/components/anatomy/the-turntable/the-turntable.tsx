@@ -19,6 +19,7 @@ import {
   Recess,
   Seam,
   Shadow,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
@@ -239,6 +240,19 @@ const FACING = (() => {
   return `M${Math.cos(from) * PLATTER} ${Math.sin(from) * PLATTER}A${PLATTER} ${PLATTER} 0 0 1 ${Math.cos(to) * PLATTER} ${Math.sin(to) * PLATTER}`;
 })();
 
+/** a round bar in the outline, with its ends closed */
+function Bar({ width, ref, core }: { width: number; ref: React.Ref<SVGPathElement>; core: React.Ref<SVGPathElement> }) {
+  return (
+    <g>
+      <path ref={ref} data-tube="edge" fill="none" style={{ strokeWidth: width, strokeLinecap: "round" }} />
+      <path ref={core} data-tube="core" fill="none" style={{ strokeWidth: width - 2.2, strokeLinecap: "round" }} />
+    </g>
+  );
+}
+
+/* a sheet this thin is one edge in the outline, not two */
+const THIN = 0.001;
+
 /* ————— a key in the deck ————— */
 
 function Key({ x, y, w, d, name, act, parts, cap, children }: {
@@ -253,7 +267,9 @@ function Key({ x, y, w, d, name, act, parts, cap, children }: {
   children?: React.ReactNode;
 }) {
   const id = React.useId();
-  const well = ringOf({ x: x - 0.05, y: y - 0.05, w: w + 0.1, d: d + 0.1, r: 0.13 });
+  // in the outline the well is the foot of the key, so the two never run side by side
+  const room = useOutline() ? 0 : 0.05;
+  const well = ringOf({ x: x - room, y: y - room, w: w + room * 2, d: d + room * 2, r: 0.09 + room * 0.8 });
   return (
     <g>
       <path d={extrude(well, DECK, 0, VIEW).top} fill="#1b1b1d" />
@@ -288,10 +304,13 @@ export function TheTurntable({
   brand = "Alder Audio",
   accent = "#d9582b",
   playing = true,
+  outline = false,
   ...rest
 }: TheTurntableProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const bits = React.useRef<Partial<Record<Bit, SVGPathElement | null>>>({});
+  const cores = React.useRef<Partial<Record<Bit, SVGPathElement | null>>>({});
+  const leverCore = React.useRef<SVGPathElement>(null);
   const disc = React.useRef<SVGGElement>(null);
   const dots = React.useRef<SVGGElement>(null);
   const smear = React.useRef<SVGPathElement>(null);
@@ -348,7 +367,7 @@ export function TheTurntable({
       // a finger drags the record on its mat; the platter under it keeps going
       disc.current?.setAttribute("transform", `rotate(${(turn - parts.at("vinyl") * 34).toFixed(2)})`);
       dots.current?.setAttribute("stroke-dashoffset", (-(((turn % 360) * Math.PI) / 180) * PLATTER).toFixed(4));
-      if (dots.current) dots.current.style.opacity = String(1 - 0.62 * Math.min(1, speed));
+      if (dots.current) dots.current.style.opacity = outline ? "1" : String(1 - 0.62 * Math.min(1, speed));
       if (smear.current) smear.current.style.opacity = String(0.34 * Math.min(1, speed));
 
       const { swing, lift } = pose(now);
@@ -356,11 +375,13 @@ export function TheTurntable({
       const paths = armPaths({ swing, lift: held });
       const still = armPaths({ swing, lift }).hit;
       for (const [name, el] of Object.entries(bits.current)) el?.setAttribute("d", name === "hit" ? still : paths[name as Bit]);
+      for (const [name, el] of Object.entries(cores.current)) el?.setAttribute("d", paths[name as Bit]);
 
       const tip = iso([10.98, 4.02, DECK + 0.42 + 0.34 * Math.min(1, held)], VIEW);
       const root = iso([10.98, 3.3, DECK + 0.3], VIEW);
       const near: Flat = [mix(root[0], tip[0], 0.62), mix(root[1], tip[1], 0.62)];
       lever.current?.setAttribute("d", pathOf([root, tip]));
+      leverCore.current?.setAttribute("d", pathOf([root, tip]));
       leverTip.current?.setAttribute("d", pathOf([near, tip]));
 
       const tap = (at: number) => during(now, at - 0.1, 0.1, ease.out) - during(now, at + 0.08, 0.2, ease.out);
@@ -411,6 +432,12 @@ export function TheTurntable({
       bits.current[name] = el;
     },
   });
+  const bar = (name: Bit) => ({
+    ...bit(name),
+    core: (el: SVGPathElement | null) => {
+      cores.current[name] = el;
+    },
+  });
   const words = [title, artist].map((word) => word.trim()).filter(Boolean).join(" by ");
   const lines = inTwo(title.trim());
   // both lines the same size, whatever each would have fitted at
@@ -418,7 +445,7 @@ export function TheTurntable({
   const round = { strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A record${words ? `, ${words},` : ""} playing on a turntable${brand.trim() ? ` by ${brand}` : ""}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A record${words ? `, ${words},` : ""} playing on a turntable${brand.trim() ? ` by ${brand}` : ""}`}>
       <defs>
         <clipPath id={`${id}disc`}>
           <circle r={DISC} />
@@ -446,11 +473,11 @@ export function TheTurntable({
 
       {/* the sleeve, stood up behind the deck */}
       <g ref={sleeve} {...parts.hover("sleeve", FEEL.loose)}>
-        <Block x={SLEEVE.x} y={SLEEVE.y} w={SLEEVE.w} d={SLEEVE.d} r={0.02} h={SLEEVE.h} bevel={0} paint="beige" />
+        <Block x={SLEEVE.x} y={outline ? SLEEVE.y + SLEEVE.d - THIN : SLEEVE.y} w={SLEEVE.w} d={outline ? THIN : SLEEVE.d} r={0.02} h={SLEEVE.h} bevel={0} paint="beige" />
         <OnFace face="left" at={[SLEEVE.x, SLEEVE.y + SLEEVE.d, SLEEVE.h]} data-paint="beige">
           <g clipPath={`url(#${id}cover)`} fill="none" stroke="var(--print)">
             {Array.from({ length: 9 }, (_, i) => (
-              <circle key={i} cx={SLEEVE.w / 2} cy={6.55} r={0.55 + i * 0.36} strokeWidth={0.2 - i * 0.018} />
+              <circle key={i} fill="none" cx={SLEEVE.w / 2} cy={6.55} r={0.55 + i * 0.36} strokeWidth={0.2 - i * 0.018} />
             ))}
           </g>
           <Words x={0.6} y={1.12} width={SLEEVE.w - 1.2} size={1.16} weight={760} stretch={104}>
@@ -467,7 +494,7 @@ export function TheTurntable({
       ))}
       <Block {...BASE} z={0.34} h={SPLIT - 0.34} bevel={0} paint="charcoal" />
       <Block {...BASE} z={SPLIT} h={DECK - SPLIT} bevel={0.15} paint="white" seat />
-      <Seam {...BASE} z={SPLIT + 0.03} />
+      {outline ? null : <Seam {...BASE} z={SPLIT + 0.03} />}
       <OnFace face="left" at={[0, D, DECK]} data-paint="white">
         <Words x={0.75} y={0.72} width={5.4} size={0.68} weight={700} stretch={112}>
           {brand}
@@ -478,10 +505,10 @@ export function TheTurntable({
       <OnFace face="top" at={[0, 0, DECK]} data-paint="white">
         <Recess face="top" x={0.75} y={0.22} w={0.95} h={0.26} r={0.05} depth={0.12} floor="black" />
         <Recess face="top" x={7.9} y={0.22} w={0.95} h={0.26} r={0.05} depth={0.12} floor="black" />
-        <circle cx={0.98} cy={1.5} r={0.55} fill="var(--right)" />
-        <circle cx={0.98} cy={1.5} r={0.55} fill="none" stroke="var(--seam)" strokeWidth={0.035} opacity={0.6} />
+        <circle data-shade="" cx={0.98} cy={1.5} r={0.55} fill="var(--right)" />
+        <circle data-shade="" cx={0.98} cy={1.5} r={0.55} fill="none" stroke="var(--seam)" strokeWidth={0.035} opacity={0.6} />
         {Array.from({ length: 9 }, (_, i) => (
-          <path key={i} d={`M${i % 4 ? 10.42 : 10.3} ${5.1 + i * 0.36}H10.56`} stroke="var(--print)" strokeWidth={0.035} opacity={0.75} />
+          <path key={i} d={`M${i % 4 ? 10.42 : 10.3} ${5.1 + i * 0.36}H10.56`} stroke="var(--print)" strokeWidth={0.035} opacity={outline ? 1 : 0.75} />
         ))}
         <Recess face="top" x={10.72} y={4.9} w={0.2} h={3.28} r={0.1} depth={0.14} floor="black" />
       </OnFace>
@@ -493,7 +520,7 @@ export function TheTurntable({
       {/* shadows on the deck, then the platter that stands over them */}
       <g clipPath={`url(#${id}deck)`}>
         <Cast x={HUB.x - PLATTER + 0.2} y={HUB.y - PLATTER + 0.12} w={PLATTER * 2} d={PLATTER * 2} r={PLATTER} z={DECK} />
-        <g stroke="#000" fill="none" style={{ pointerEvents: "none" }}>
+        <g data-shade="" stroke="#000" fill="none" style={{ pointerEvents: "none" }}>
           <path {...bit("shadeDeck")} {...round} strokeWidth={BAR * UNIT * 1.5} opacity={0.15} />
           <path {...bit("shadeWeight")} fill="#000" strokeLinejoin="round" strokeWidth={3} opacity={0.15} />
         </g>
@@ -501,34 +528,34 @@ export function TheTurntable({
       <Cylinder x={HUB.x} y={HUB.y} radius={PLATTER} z={DECK + 0.05} h={RIM - DECK - 0.05} bevel={0.08} paint="steel" />
       {[0.17, 0.31, 0.45].map((z, i) => (
         <OnFace key={z} face="top" at={[HUB.x, HUB.y, DECK + z]} data-paint="steel" style={{ pointerEvents: "none" }}>
-          {i === 0 ? <path ref={smear} d={FACING} fill="none" stroke="var(--seam)" strokeWidth={0} /> : null}
+          {i === 0 ? <path data-shade="" ref={smear} d={FACING} fill="none" stroke="var(--seam)" strokeWidth={0} /> : null}
         </OnFace>
       ))}
-      <g ref={dots} fill="none" stroke="#3a3d43" strokeLinecap="round" strokeWidth={0.085} strokeDasharray={`0 ${PITCH}`} style={{ pointerEvents: "none" }}>
-        {[0.17, 0.31, 0.45].map((z) => (
+      <g ref={dots} fill="none" stroke="#3a3d43" strokeLinecap="round" strokeWidth={outline ? 0.075 : 0.085} strokeDasharray={`0 ${outline ? PITCH * 3 : PITCH}`} style={{ pointerEvents: "none" }}>
+        {(outline ? [0.31] : [0.17, 0.31, 0.45]).map((z) => (
           <OnFace key={z} face="top" at={[HUB.x, HUB.y, DECK + z]}>
-            <path d={FACING} />
+            <path d={FACING} fill="none" data-tube="dots" style={outline ? { strokeLinecap: "round" } : undefined} />
           </OnFace>
         ))}
       </g>
 
       {/* the record. The light on it belongs to the room, so only the label turns */}
       <g {...parts.hover("vinyl", FEEL.loose)}>
-        <Cylinder x={HUB.x} y={HUB.y} radius={DISC - 0.1} z={RIM} h={0.06} bevel={0} paint="rubber" />
-        <Cylinder x={HUB.x} y={HUB.y} radius={DISC} z={VINYL - 0.05} h={0.05} bevel={0} paint="black" />
+        {outline ? null : <Cylinder x={HUB.x} y={HUB.y} radius={DISC - 0.1} z={RIM} h={0.06} bevel={0} paint="rubber" />}
+        <Cylinder x={HUB.x} y={HUB.y} radius={DISC} z={outline ? VINYL - THIN : VINYL - 0.05} h={outline ? THIN : 0.05} bevel={0} paint="black" />
         <OnFace face="top" at={[HUB.x, HUB.y, VINYL]}>
-          <circle r={DISC - 0.02} fill="#161719" />
-          <g fill="none" stroke="#3b3d42" strokeWidth={0.016}>
+          <circle data-shade="" r={DISC - 0.02} fill="#161719" />
+          <g data-shade="" fill="none" stroke="#3b3d42" strokeWidth={0.016}>
             {GROOVES.map((r, i) => (
               <circle key={r} r={r} opacity={0.5 + ((i * 7) % 5) * 0.1} />
             ))}
           </g>
           <g fill="none" stroke="#0c0c0e" strokeWidth={0.06}>
-            {GAPS.map((r) => (
-              <circle key={r} r={r} />
+            {(outline ? GAPS.slice(1) : GAPS).map((r) => (
+              <circle key={r} r={r} fill="none" />
             ))}
           </g>
-          <g clipPath={`url(#${id}disc)`} fill="#fff" style={{ pointerEvents: "none" }}>
+          <g data-shade="" clipPath={`url(#${id}disc)`} fill="#fff" style={{ pointerEvents: "none" }}>
             {SHEEN.map((d) => (
               <path key={d} d={d} opacity={0.026} />
             ))}
@@ -536,11 +563,11 @@ export function TheTurntable({
               <path key={d} d={d} opacity={0.014} />
             ))}
           </g>
-          <circle r={DISC - 0.03} fill="none" stroke="#5a5c63" strokeWidth={0.03} />
-          <circle r={LABEL + 0.06} fill="#0e0e10" />
+          <circle data-shade="" r={DISC - 0.03} fill="none" stroke="#5a5c63" strokeWidth={0.03} />
+          <circle data-shade="" r={LABEL + 0.06} fill="#0e0e10" />
           <g ref={disc} data-paint="accent">
             <circle r={LABEL} fill="var(--left)" />
-            <circle r={LABEL - 0.09} fill="none" stroke="var(--print)" strokeWidth={0.025} opacity={0.6} />
+            <circle data-shade="" r={LABEL - 0.09} fill="none" stroke="var(--print)" strokeWidth={0.025} opacity={0.6} />
             {lines.map((line, i) => (
               <Words key={i} x={-0.84} y={lines.length > 1 ? -0.8 + i * 0.31 : -0.6} width={1.68} size={setting} weight={760} stretch={92} align="middle">
                 {line}
@@ -559,7 +586,7 @@ export function TheTurntable({
         </OnFace>
       </g>
       <Cylinder x={HUB.x} y={HUB.y} radius={0.09} z={VINYL} h={0.18} bevel={0} paint="steel" />
-      <g clipPath={`url(#${id}top)`} stroke="#000" style={{ pointerEvents: "none" }}>
+      <g data-shade="" clipPath={`url(#${id}top)`} stroke="#000" style={{ pointerEvents: "none" }}>
         <path {...bit("shadeDisc")} {...round} strokeWidth={BAR * UNIT * 1.3} opacity={0.42} />
         <path {...bit("shadeShell")} strokeWidth={2} strokeLinejoin="round" opacity={0.45} />
       </g>
@@ -575,7 +602,7 @@ export function TheTurntable({
         <Words x={0.1} y={0.4} width={0.88} size={0.26} weight={650} align="middle">
           Start
         </Words>
-        <path d="M0.3 0.6H0.78" stroke="var(--print)" strokeWidth={0.03} opacity={0.6} />
+        <path d="M0.3 0.6H0.78" stroke="var(--print)" strokeWidth={0.03} opacity={outline ? 1 : 0.6} />
         <Words x={0.1} y={0.8} width={0.88} size={0.26} weight={650} align="middle">
           Stop
         </Words>
@@ -599,13 +626,13 @@ export function TheTurntable({
       <Cylinder x={PIVOT.x} y={PIVOT.y} radius={0.5} z={DECK + 0.5} h={0.42} bevel={0} paint="steel" seat />
       <Cylinder x={10.98} y={3.3} radius={0.17} z={DECK} h={0.34} bevel={0} paint="charcoal" seat />
       <g data-paint="steel" {...round}>
-        <path ref={lever} stroke="var(--left)" strokeWidth={0.09 * UNIT} />
-        <path ref={leverTip} stroke="#232427" strokeWidth={0.15 * UNIT} />
+        {outline ? <Bar width={4} ref={lever} core={leverCore} /> : <path ref={lever} stroke="var(--left)" strokeWidth={0.09 * UNIT} />}
+        <path data-shade="" ref={leverTip} stroke="#232427" strokeWidth={0.15 * UNIT} />
       </g>
       <Cylinder x={POST.x} y={POST.y} radius={0.24} z={DECK} h={0.14} bevel={0} paint="charcoal" seat />
       <Cylinder x={POST.x} y={POST.y} radius={0.1} z={DECK + 0.14} h={0.86} bevel={0} paint="steel" />
       <Block x={POST.x - 0.24} y={POST.y - 0.1} w={0.48} d={0.2} r={0.04} z={DECK + 0.94} h={0.17} bevel={0} paint="charcoal" />
-      <Block x={POST.x - 0.24} y={POST.y - 0.1} w={0.09} d={0.2} r={0.03} z={DECK + 1.1} h={0.17} bevel={0} paint="charcoal" />
+      {outline ? null : <Block x={POST.x - 0.24} y={POST.y - 0.1} w={0.09} d={0.2} r={0.03} z={DECK + 1.1} h={0.17} bevel={0} paint="charcoal" />}
 
       <g {...parts.hover("pitch", FEEL.solid)}>
         <path d={extrude(ringOf({ x: 10.5, y: 5.4, w: 0.64, d: 2.1, r: 0.1 }), DECK, 0.3, VIEW).fill} fill="transparent" />
@@ -628,8 +655,9 @@ export function TheTurntable({
             <path {...bit("dialCap")} fill="var(--left)" stroke="var(--rim)" strokeWidth={0.6} />
           </g>
           <g data-paint="steel" {...round}>
-            <path {...bit("stub")} stroke="var(--right)" strokeWidth={0.24 * UNIT} />
-            <path {...bit("stubLit")} stroke="var(--top)" strokeWidth={0.1 * UNIT} />
+            {outline ? <Bar width={0.24 * UNIT} {...bar("stub")} /> : null}
+            <path data-shade="" {...(outline ? {} : bit("stub"))} stroke="var(--right)" strokeWidth={0.24 * UNIT} />
+            <path data-shade="" {...bit("stubLit")} stroke="var(--top)" strokeWidth={0.1 * UNIT} />
           </g>
           <Cylinder x={PIVOT.x} y={PIVOT.y} radius={0.4} z={DECK + 0.92} h={0.62} bevel={0.08} paint="charcoal" />
           <OnFace face="top" at={[PIVOT.x, PIVOT.y, DECK + 1.54]} data-paint="steel">
@@ -645,21 +673,22 @@ export function TheTurntable({
           </g>
           <g data-paint="steel">
             <g {...round}>
-              <path {...bit("tubeEdge")} stroke="var(--seam)" strokeWidth={BAR * UNIT + 1} />
-              <path {...bit("tube")} stroke="var(--left)" strokeWidth={BAR * UNIT} />
-              <path {...bit("tubeLit")} stroke="var(--rim)" strokeWidth={BAR * UNIT * 0.36} />
-              <path {...bit("finger")} stroke="var(--left)" strokeWidth={0.07 * UNIT} />
+              {outline ? <Bar width={BAR * UNIT + 1} {...bar("tube")} /> : null}
+              <path data-shade="" {...bit("tubeEdge")} stroke="var(--seam)" strokeWidth={BAR * UNIT + 1} />
+              <path data-shade="" {...(outline ? {} : bit("tube"))} stroke="var(--left)" strokeWidth={BAR * UNIT} />
+              <path data-shade="" {...bit("tubeLit")} stroke="var(--rim)" strokeWidth={BAR * UNIT * 0.36} />
+              <path {...bit("finger")} fill="none" stroke="var(--left)" strokeWidth={0.07 * UNIT} />
             </g>
-            <path {...bit("collar")} stroke="#2a2b2e" strokeWidth={0.27 * UNIT} />
-            <path {...bit("shellLeft")} fill="var(--left)" />
-            <path {...bit("shellRight")} fill="var(--right)" />
+            <path data-shade="" {...bit("collar")} stroke="#2a2b2e" strokeWidth={0.27 * UNIT} />
+            <path data-shade="" {...bit("shellLeft")} fill="var(--left)" />
+            <path data-shade="" {...bit("shellRight")} fill="var(--right)" />
             <path {...bit("shell")} fill="var(--top)" stroke="var(--rim)" strokeWidth={0.6} />
-            <path {...bit("slots")} {...round} stroke="var(--seam)" strokeWidth={0.06 * UNIT} />
+            <path data-shade="" {...bit("slots")} {...round} stroke="var(--seam)" strokeWidth={0.06 * UNIT} />
           </g>
         </g>
-        <path {...bit("hit")} {...round} stroke="transparent" strokeWidth={0.8 * UNIT} style={{ pointerEvents: "stroke" }} />
+        <path data-tube="hit" {...bit("hit")} {...round} stroke="transparent" strokeWidth={0.8 * UNIT} style={{ pointerEvents: "stroke" }} />
       </g>
-      <Block x={POST.x + 0.15} y={POST.y - 0.1} w={0.09} d={0.2} r={0.03} z={DECK + 1.1} h={0.17} bevel={0} paint="charcoal" />
+      {outline ? null : <Block x={POST.x + 0.15} y={POST.y - 0.1} w={0.09} d={0.2} r={0.03} z={DECK + 1.1} h={0.17} bevel={0} paint="charcoal" />}
     </Figure>
   );
 }

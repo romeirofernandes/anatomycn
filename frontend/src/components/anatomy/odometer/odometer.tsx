@@ -125,12 +125,13 @@ const runUp = (now: number, distance: number) => {
 /* ————— the knob, drawn in the plane of the end of the case ————— */
 
 const RIDGES = 44;
+const LINE_RIDGES = 26;
 const AWAY = Math.atan2(-SINK, -1);
-function ridges(turn: number, out: number) {
+function ridges(turn: number, out: number, count = RIDGES, rim = 0.06) {
   let d = "";
-  for (let i = 0; i < RIDGES; i++) {
-    const angle = (i / RIDGES) * Math.PI * 2 + turn;
-    if (Math.cos(angle - AWAY) < 0.06) continue;
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + turn;
+    if (Math.cos(angle - AWAY) < rim) continue;
     const [x, y] = [Math.cos(angle) * KNOB.r, Math.sin(angle) * KNOB.r];
     d += `M${x.toFixed(3)} ${y.toFixed(3)}l${(-out).toFixed(3)} ${(-SINK * out).toFixed(3)}`;
   }
@@ -156,6 +157,7 @@ export function Odometer({
   label = "Teams on board",
   accent = "#c93a28",
   playing = true,
+  outline = false,
   ...rest
 }: OdometerProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -241,9 +243,11 @@ export function Odometer({
           const [x, y] = onWheel(angle);
           const tall = Math.max(0.02, Math.cos(angle) + SINK * Math.sin(angle));
           face.style.display = "";
+          // in lines a figure at rest stands alone, without the edges of the ones above and below
+          if (outline) face.style.opacity = String(Math.min(1, Math.max(0, (1 - Math.abs(off)) * 4)));
           face.setAttribute("transform", `matrix(1 0 ${(-Math.sin(angle)).toFixed(4)} ${tall.toFixed(4)} ${x.toFixed(4)} ${y.toFixed(4)})`);
         }
-        digits.style.opacity = String(1 - blur * 0.8);
+        digits.style.opacity = String(outline ? 1 : 1 - blur * 0.8);
         const smear = blurs.current[i];
         if (smear) smear.style.opacity = String(blur);
       });
@@ -257,7 +261,7 @@ export function Odometer({
 
       const turn = during(now, RESET, ZEROED - RESET, sine) * Math.PI * 2 + parts.at("knob") * 0.3;
       dial.current?.setAttribute("transform", `rotate(${((turn * 180) / Math.PI).toFixed(2)})`);
-      grip.current?.setAttribute("d", ridges(turn, KNOB.out - 0.14));
+      grip.current?.setAttribute("d", outline ? ridges(turn, KNOB.out - 0.14, LINE_RIDGES, 0.25) : ridges(turn, KNOB.out - 0.14));
     },
   });
 
@@ -286,7 +290,7 @@ export function Odometer({
   const spoken = `A mechanical counter rolling up to ${value.trim() || "a blank"} from ${from.trim() || "zero"}${label.trim() ? `: ${label}` : ""}`;
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={spoken}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={spoken}>
       <defs>
         <linearGradient id={`${id}drum`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={-HALF} y2={HALF}>
           <stop offset="0" stopColor="#151619" />
@@ -333,8 +337,23 @@ export function Odometer({
           <stop offset="0" style={{ stopColor: "var(--top)" }} />
           <stop offset="1" style={{ stopColor: "var(--left)" }} />
         </linearGradient>
-        <rect x={bezel.x - 0.05} y={bezel.y + 0.03} width={bezel.w + 0.1} height={bezel.h + 0.08} rx={0.34} fill="#000" opacity={0.45} />
-        <g clipPath={`url(#${id}bezel)`}>
+        <rect x={bezel.x - 0.05} y={bezel.y + 0.03} width={bezel.w + 0.1} height={bezel.h + 0.08} rx={0.34} fill="#000" opacity={0.45} data-shade="" />
+        {outline ? (
+          <>
+            <rect x={bezel.x} y={bezel.y} width={bezel.w} height={bezel.h} rx={0.3} fill="var(--left)" />
+            {/* the mitres, from the round of the corner to the glass */}
+            {[0, 1].flatMap((right) =>
+              [0, 1].map((low) => (
+                <path
+                  key={`${right}${low}`}
+                  d={`M${bezel.x + (right ? bezel.w - 0.09 : 0.09)} ${bezel.y + (low ? bezel.h - 0.09 : 0.09)}l${right ? -0.26 : 0.26} ${low ? -0.26 : 0.26}`}
+                  fill="none"
+                />
+              )),
+            )}
+          </>
+        ) : null}
+        <g clipPath={`url(#${id}bezel)`} data-shade="">
           <rect x={bezel.x} y={bezel.y} width={bezel.w} height={bezel.h} fill="var(--left)" />
           <path d={`M${bezel.x} ${bezel.y}h${bezel.w}l${-lip} ${lip}h${-open.w}Z`} fill="color-mix(in oklab, var(--left) 60%, var(--right))" />
           <path d={`M${bezel.x} ${bezel.y}l${lip} ${lip}v${HALF * 2}l${-lip} ${lip}Z`} fill="var(--right)" />
@@ -343,10 +362,11 @@ export function Odometer({
         </g>
         <g transform={`translate(0 ${WINDOW_Y})`} {...parts.hover("window", FEEL.loose)}>
           <g clipPath={`url(#${id}open)`}>
-            <rect x={open.x} y={-HALF} width={open.w} height={HALF * 2} fill="#060607" />
+            <rect x={open.x} y={-HALF} width={open.w} height={HALF * 2} fill="#060607" data-shade="" />
             {slots.map(({ char, place: wheel, x, width }, i) => (
               <g key={`${i}${wheel < 0}`} transform={`translate(${x} 0)`}>
-                <path d={rimOf(width)} fill={`url(#${id}drum)`} />
+                {/* in lines one edge does for two wheels */}
+                <path d={rimOf(outline ? width + (i < slots.length - 1 ? GAP : 1) : width)} fill={`url(#${id}drum)`} />
                 {wheel >= 0 ? (
                   <g ref={(el) => { wheels.current[i] = el; }} style={{ fontSize: size }}>
                     {Array.from({ length: 10 }, (_, digit) => (
@@ -356,26 +376,26 @@ export function Odometer({
                     ))}
                   </g>
                 ) : (
-                  <Words x={0} width={width} size={size} y={0} align="middle" weight={640} stretch={100} style={{ fill: "#f1f0ec" }}>
+                  <Words x={outline && /[.,]/.test(char) ? 0.17 : 0} width={width} size={size} y={0} align="middle" weight={640} stretch={100} style={{ fill: "#f1f0ec" }}>
                     {char}
                   </Words>
                 )}
-                {wheel >= 0 && <path ref={(el) => { blurs.current[i] = el; }} d={rimOf(width)} fill={`url(#${id}smear)`} style={{ opacity: 0 }} />}
-                <path d={`M${edge(0.02).join("L")}`} fill="none" stroke="#8b8e95" strokeWidth={0.035} opacity={0.55} />
+                {wheel >= 0 && <path ref={(el) => { blurs.current[i] = el; }} d={rimOf(width)} fill={`url(#${id}smear)`} data-shade="" style={{ opacity: 0 }} />}
+                <path data-shade="" d={`M${edge(0.02).join("L")}`} fill="none" stroke="#8b8e95" strokeWidth={0.035} opacity={0.55} />
               </g>
             ))}
-            <rect x={open.x} y={-HALF} width={open.w} height={HALF * 2} fill={`url(#${id}shade)`} />
-            <path d={`M${open.x} ${-HALF}h0.14v${HALF * 2 - 0.12}l-0.14 0.12Z`} fill="var(--seam)" />
+            <rect x={open.x} y={-HALF} width={open.w} height={HALF * 2} fill={`url(#${id}shade)`} data-shade="" />
+            <path d={`M${open.x} ${-HALF}h0.14v${HALF * 2 - 0.12}l-0.14 0.12Z`} fill="var(--seam)" data-shade="" />
           </g>
           <rect x={open.x} y={-HALF} width={open.w} height={HALF * 2} rx={0.1} fill="none" stroke="var(--seam)" strokeWidth={0.05} />
         </g>
 
-        <rect x={plate.x - 0.02} y={plate.y + 0.02} width={plate.w + 0.04} height={plate.h + 0.07} rx={0.16} fill="#000" opacity={0.5} />
+        <rect x={plate.x - 0.02} y={plate.y + 0.02} width={plate.w + 0.04} height={plate.h + 0.07} rx={0.16} fill="#000" opacity={0.5} data-shade="" />
         <rect {...{ x: plate.x, y: plate.y, width: plate.w, height: plate.h }} rx={0.14} fill={`url(#${id}plate)`} />
-        <rect x={plate.x + 0.02} y={plate.y + 0.02} width={plate.w - 0.04} height={plate.h - 0.04} rx={0.12} fill="none" stroke="var(--rim)" strokeWidth={0.04} />
+        <rect x={plate.x + 0.02} y={plate.y + 0.02} width={plate.w - 0.04} height={plate.h - 0.04} rx={0.12} fill="none" stroke="var(--rim)" strokeWidth={0.04} data-shade="" />
         <Screw x={plate.x + 0.5} y={plate.y + plate.h / 2} r={0.17} turn={32} />
         <Screw x={plate.x + plate.w - 0.5} y={plate.y + plate.h / 2} r={0.17} turn={-14} />
-        <Words x={plate.x + 1.15} y={plate.y + plate.h / 2} width={plate.w - 2.3} size={0.82} weight={650} stretch={110} align="middle" finish="engrave">
+        <Words x={plate.x + 1.15} y={plate.y + plate.h / 2} width={plate.w - 2.3} size={0.82} weight={650} stretch={110} align="middle" finish={outline ? "print" : "engrave"}>
           {label}
         </Words>
       </OnFace>
@@ -385,7 +405,7 @@ export function Odometer({
         <Words x={D - KNOB.y - 1.2} y={1.08} width={2.4} size={0.46} weight={640} stretch={112} align="middle" style={{ letterSpacing: "0.06em" }}>
           RESET
         </Words>
-        <g clipPath={`url(#${id}end)`}>
+        <g clipPath={`url(#${id}end)`} data-shade="">
           <ellipse cx={D - KNOB.y + 0.35} cy={TOP - KNOB.z + 0.75} rx={1.35} ry={1.5} fill="#000" opacity={0.4} style={{ filter: "blur(4px)" }} />
         </g>
       </OnFace>
@@ -402,12 +422,12 @@ export function Odometer({
           <stop offset="0" style={{ stopColor: "color-mix(in oklab, var(--left) 60%, var(--top))" }} />
           <stop offset="1" style={{ stopColor: "color-mix(in oklab, var(--left) 45%, var(--right))" }} />
         </linearGradient>
-          <path d={barrel(0.72, KNOB.out)} fill="var(--seam)" />
+          <path d={barrel(0.72, KNOB.out)} fill="var(--seam)" data-shade="" />
           <path d={barrel(KNOB.r, KNOB.out - 0.14)} fill={`url(#${id}bar)`} />
-          <path ref={grip} stroke="var(--seam)" strokeWidth={0.055} opacity={0.72} fill="none" />
+          <path ref={grip} stroke="var(--seam)" strokeWidth={0.055} opacity={outline ? 1 : 0.72} fill="none" />
           <circle r={KNOB.r} fill="var(--rim)" />
-          <circle r={KNOB.r - 0.035} fill="var(--right)" />
-          <circle r={KNOB.r - 0.14} fill={`url(#${id}disc)`} />
+          <circle r={KNOB.r - 0.035} fill="var(--right)" data-shade="" />
+          <circle r={KNOB.r - 0.14} fill={`url(#${id}disc)`} data-shade="" />
           <g ref={dial}>
             <path d={`M0 ${-KNOB.r + 0.28}V${-0.5}`} stroke="var(--seam)" strokeWidth={0.13} strokeLinecap="round" />
           </g>
@@ -421,7 +441,7 @@ export function Odometer({
         {[1.12, W - 1.12].map((x) => [1.12, D - 1.12].map((y) => <Screw key={`${x}${y}`} x={x} y={y} r={0.18} turn={(x * 7 + y * 31) % 90} />))}
       </OnFace>
       <Cylinder x={KEY.x} y={KEY.y} radius={1.12} z={TOP + LID} h={0.34} bevel={0.1} paint="steel" seat />
-      <Cylinder x={KEY.x} y={KEY.y} radius={0.74} z={COLLAR - 0.01} h={0.02} bevel={0} paint="black" />
+      <Cylinder x={KEY.x} y={KEY.y} radius={0.74} z={COLLAR - 0.01} h={outline ? 0 : 0.02} bevel={0} paint="black" />
       <Cylinder x={KEY.x} y={KEY.y} radius={0.5} z={COLLAR} h={0.8} bevel={0} paint="steel" />
       <g ref={cap}>
         <Cylinder {...KEY} z={CAP} h={0.56} bevel={0.2} paint="accent" />

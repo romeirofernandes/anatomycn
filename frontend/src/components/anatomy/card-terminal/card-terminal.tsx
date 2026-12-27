@@ -16,12 +16,13 @@ import {
   Recess,
   Seam,
   Shadow,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
   Words,
 } from "@/components/anatomy/figure-kit/figure-kit";
-import { insetPlan, iso, pathOf, ringOf, type Flat, type Plane, type Point3, type Projection } from "@/components/anatomy/iso-kit";
+import { insetPlan, iso, pathOf, ringOf, sideSeam, type Flat, type Plane, type Point3, type Projection } from "@/components/anatomy/iso-kit";
 
 export type CardTerminalProps = FigureBaseProps & {
   amount?: string;
@@ -166,6 +167,9 @@ const BODY = (() => {
   const head = near.map(([x, y]) => iso([x, y, bodyHeight(y) - LIP], VIEW));
   const corner = (x: number, y: number) => iso([x, y, 0], VIEW)[0];
   const top = level(1);
+  // in lines the lip is one sharp edge
+  const sharp = fine(ringOf(plan, 12)).map(([x, y]) => iso([x, y, bodyHeight(y)], VIEW));
+  const brow = near.map(([x, y]) => iso([x, y, bodyHeight(y)], VIEW));
   const nearTop = nearSide(fine(ringOf(insetPlan(plan, LIP), 12))).map(([x, y]) => iso([x, y, bodyHeight(y)], VIEW));
   const across: Flat = [-1 / Math.sqrt(5), 2 / Math.sqrt(5)];
   const along = (y: number) => {
@@ -177,6 +181,7 @@ const BODY = (() => {
     walls: pathOf([...foot, ...head.reverse()], true),
     bands: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((part) => ({ part, d: pathOf(level(part), true) })),
     top: pathOf(top, true),
+    lines: [pathOf([...foot, ...brow.reverse()], true), pathOf(sharp, true)],
     rim: pathOf(nearTop),
     spans: [corner(0, D - R), corner(W - R, D), corner(W, D - R), corner(W, 0)] as const,
     slope: { x1: across[0] * from, y1: across[1] * from, x2: across[0] * to, y2: across[1] * to },
@@ -189,6 +194,15 @@ const blend = (a: string, share: number, b: string) => `color-mix(in oklab, var(
 function Body() {
   const id = React.useId();
   const [a, b, c, d] = BODY.spans;
+  if (useOutline())
+    return (
+      <g data-paint="charcoal">
+        {BODY.lines.map((d) => (
+          <path key={d} d={d} fill="var(--top)" />
+        ))}
+        <path d={sideSeam({ x: 0, y: 0, w: W, d: D, r: R }, SPLIT, VIEW)} fill="none" />
+      </g>
+    );
   const tones = (name: string, lift: number) => (
     <linearGradient id={`${id}${name}`} gradientUnits="userSpaceOnUse" x1={a} x2={d} y1={0} y2={0}>
       {[
@@ -246,6 +260,25 @@ const KEY_GAP = (() => {
   const ring = ringOf({ x: -0.025, y: -0.025, w: KEY.w + 0.05, d: KEY.d + 0.05, r: KEY.r + 0.025 }, 6);
   return line(nearSide(ring)).slice(0, -1);
 })();
+/* in lines, the foot of the key where it goes into its well, from one side of its silhouette to the other */
+const KEY_FOOT = (() => {
+  const on = ([x, y]: Plane) => y * KEY_UP[0] - x * KEY_UP[1];
+  const all = KEY_RING.map(on);
+  const [from, to] = [all.indexOf(Math.max(...all)), all.indexOf(Math.min(...all))];
+  const walk = (a: number, b: number) => Array.from({ length: ((b - a + all.length) % all.length) + 1 }, (_, i) => KEY_RING[(a + i) % all.length]!);
+  const low = (ring: Plane[]) => Math.max(...ring.map(([x, y]) => x + y));
+  const [one, two] = [walk(from, to), walk(to, from)];
+  return low(one) > low(two) ? one : two;
+})();
+const KEY_FOOT_LINE = line(KEY_FOOT).slice(0, -1);
+/* all there is above that foot, however far to the sides */
+const KEY_FOOT_CLIP = (() => {
+  const [a, b] = [KEY_FOOT[0]!, KEY_FOOT.at(-1)!];
+  const size = Math.hypot(...KEY_UP) * Math.sign((b[1] - a[1]) * KEY_UP[0] - (b[0] - a[0]) * KEY_UP[1]);
+  const wide: Flat = [-KEY_UP[1] / size, KEY_UP[0] / size];
+  const [left, right] = [shift([a], wide, -0.3)[0]!, shift([b], wide, 0.3)[0]!];
+  return line([...KEY_FOOT, right, ...shift([right, left], KEY_UP, 1), left]);
+})();
 /* the walls change tone along the line that runs straight down the near corner */
 const KEY_TONES = (() => {
   const size = Math.hypot(...KEY_UP);
@@ -286,6 +319,7 @@ const keyAt = (i: number): Flat => {
 
 function Key({ i, parts, cap, act }: { i: number; parts: Parts; cap: (el: SVGGElement | null) => void; act?: () => void }) {
   const id = React.useId();
+  const outline = useOutline();
   const key = KEYS[i]!;
   const [x, y] = keyAt(i);
   const tones = (name: string, lift: number) => (
@@ -295,11 +329,13 @@ function Key({ i, parts, cap, act }: { i: number; parts: Parts; cap: (el: SVGGEl
     </linearGradient>
   );
   const middle = KEY.d / 2;
+  // the letters are too small to read in lines
+  const under = outline ? undefined : key.under;
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect x={-0.045} y={-0.045} width={KEY.w + 0.09} height={KEY.d + 0.09} rx={KEY.r + 0.045} fill="var(--seam)" />
+      <rect x={-0.045} y={-0.045} width={KEY.w + 0.09} height={KEY.d + 0.09} rx={KEY.r + 0.045} fill="var(--seam)" data-shade="" />
       <clipPath id={`${id}c`}>
-        <path d={KEY_CLIP} />
+        <path d={outline ? KEY_FOOT_CLIP : KEY_CLIP} />
       </clipPath>
       <g clipPath={`url(#${id}c)`} {...parts.press(key.name, act)}>
         <path d={KEY_CLIP} fill="transparent" />
@@ -309,18 +345,18 @@ function Key({ i, parts, cap, act }: { i: number; parts: Parts; cap: (el: SVGGEl
           {KEY_BANDS.map(({ part, d }) => (
             <React.Fragment key={part}>
               {part < 1 ? tones(`b${part}`, part * 100) : null}
-              <path d={d} fill={part < 1 ? `url(#${id}b${part})` : "var(--top)"} />
+              <path d={d} fill={part < 1 ? `url(#${id}b${part})` : "var(--top)"} data-shade={part < 1 ? "" : undefined} />
             </React.Fragment>
           ))}
           <g transform={`translate(${KEY_UP[0] * KEY.h} ${KEY_UP[1] * KEY.h})`}>
             {key.mark ? (
-              <Words x={key.under ? 0.34 : 0} y={middle} width={key.under ? 0.6 : KEY.w} align={key.under ? "start" : "middle"} size={0.78} weight={650} stretch={104}>
+              <Words x={under ? 0.34 : 0} y={middle} width={under ? 0.6 : KEY.w} align={under ? "start" : "middle"} size={0.78} weight={650} stretch={104}>
                 {key.mark}
               </Words>
             ) : null}
-            {key.under ? (
+            {under ? (
               <Words x={0.92} y={middle + 0.02} width={0.78} align="end" size={0.31} weight={600} stretch={100} tone="soft">
-                {key.under}
+                {under}
               </Words>
             ) : null}
             {key.icon ? (
@@ -336,8 +372,9 @@ function Key({ i, parts, cap, act }: { i: number; parts: Parts; cap: (el: SVGGEl
             ) : null}
           </g>
         </g>
-        <path d={KEY_GAP} fill="none" stroke="var(--seam)" strokeWidth={0.055} strokeLinecap="round" />
+        {outline ? null : <path d={KEY_GAP} fill="none" stroke="var(--seam)" strokeWidth={0.055} strokeLinecap="round" />}
       </g>
+      {outline ? <path d={KEY_FOOT_LINE} fill="none" style={{ pointerEvents: "none" }} /> : null}
     </g>
   );
 }
@@ -345,16 +382,17 @@ function Key({ i, parts, cap, act }: { i: number; parts: Parts; cap: (el: SVGGEl
 /* ————— small artwork ————— */
 
 /** the contactless mark: four waves, each longer than the last */
-const wavesOf = (size: number) =>
-  [0.28, 0.52, 0.76, 1].map((part) => {
+const wavesOf = (size: number, parts = [0.28, 0.52, 0.76, 1]) =>
+  parts.map((part) => {
     const r = part * size;
     const [c, s] = [r * Math.cos(0.62), r * Math.sin(0.62)];
     return `M${c} ${-s}A${r} ${r} 0 0 1 ${c} ${s}`;
   });
 
 function Waves({ x, y, size, stroke = "var(--print)" }: { x: number; y: number; size: number; stroke?: string }) {
+  const outline = useOutline();
   return (
-    <path d={wavesOf(size).join("")} transform={`translate(${x - size * 0.6} ${y})`} fill="none" stroke={stroke} strokeWidth={size * 0.11} strokeLinecap="round" />
+    <path d={wavesOf(size, outline ? [0.35, 0.7, 1.05] : undefined).join("")} transform={`translate(${x - size * 0.6} ${y})`} fill="none" stroke={stroke} strokeWidth={size * 0.11} strokeLinecap="round" />
   );
 }
 
@@ -375,7 +413,7 @@ function Raised({ x, y, width, size, children }: { x: number; y: number; width: 
   const set = { x, width, size, weight: 640, stretch: 108, children };
   return (
     <>
-      <Words {...set} x={x + 0.03} y={y + 0.045} aria-hidden="true" style={{ fill: "var(--seam)", opacity: 0.55 }} />
+      <Words {...set} x={x + 0.03} y={y + 0.045} aria-hidden="true" data-shade="" style={{ fill: "var(--seam)", opacity: 0.55 }} />
       <Words {...set} y={y} />
     </>
   );
@@ -383,7 +421,12 @@ function Raised({ x, y, width, size, children }: { x: number; y: number; width: 
 
 /* the torn end of the roll, waiting in its slot */
 const PAPER = { x: 1.2, w: 5.6, y: 2.3, h: 0.36 };
+const tornBy = (teeth: number, deep: number) => {
+  const step = PAPER.w / teeth;
+  return `M0 ${deep}${Array.from({ length: teeth }, (_, i) => `L${(i + 0.5) * step} 0L${(i + 1) * step} ${deep}`).join("")}V${PAPER.h}H0Z`;
+};
 const TORN = `M0 0.1${Array.from({ length: 28 }, (_, i) => `L${(i + 0.5) * 0.2} 0L${(i + 1) * 0.2} 0.1`).join("")}V${PAPER.h}H0Z`;
+const TORN_LINE = tornBy(14, 0.14);
 
 /* ————— the sale ————— */
 
@@ -422,6 +465,7 @@ export function CardTerminal({
   holder = "Alex Morgan",
   accent = "#2350c9",
   playing = true,
+  outline = false,
   ...rest
 }: CardTerminalProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -494,6 +538,7 @@ export function CardTerminal({
   return (
     <Figure
       {...rest}
+      outline={outline}
       accent={accent}
       view={VIEW}
       frame={frame}
@@ -518,21 +563,21 @@ export function CardTerminal({
       </defs>
 
       <Shadow x={0} y={0} w={W} d={D} r={R} />
-      <path ref={ground} d={line(CARD_RING)} fill="var(--shadow)" style={{ filter: "blur(0.24px)" }} />
+      <path ref={ground} d={line(CARD_RING)} fill="var(--shadow)" data-shade="" style={{ filter: "blur(0.24px)" }} />
 
       <Cylinder x={1.1} y={D - 1.1} radius={0.6} z={-0.22} h={0.4} bevel={0.04} paint="rubber" />
       <Cylinder x={W - 1.1} y={D - 1.1} radius={0.6} z={-0.22} h={0.4} bevel={0.04} paint="rubber" />
       <Cylinder x={W - 1.1} y={1.1} radius={0.6} z={-0.22} h={0.4} bevel={0.04} paint="rubber" />
 
       <Body />
-      <g clipPath={`url(#${id}walls)`}>
+      <g clipPath={`url(#${id}walls)`} data-shade="">
         <Seam x={0} y={0} w={W} d={D} r={R} z={SPLIT} paint="charcoal" />
       </g>
 
       {/* the side: the speaker, and the service port */}
       <OnFace face="right" at={[W, D, LID]} data-paint="charcoal">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Recess key={i} face="right" x={12.7 + i * 0.4} y={1.9} w={0.17} h={1.3} r={0.085} depth={0.06} paint="charcoal" floor="black" />
+        {Array.from({ length: outline ? 4 : 6 }, (_, i) => (
+          <Recess key={i} face="right" x={12.7 + i * (outline ? 0.62 : 0.4)} y={1.9} w={outline ? 0.26 : 0.17} h={1.3} r={outline ? 0.13 : 0.085} depth={0.06} paint="charcoal" floor="black" />
         ))}
         <Recess face="right" x={10.4} y={2.7} w={1.1} h={0.5} r={0.14} depth={0.14} paint="charcoal" floor="black">
           <rect x={0.36} y={0.28} width={0.62} height={0.12} rx={0.05} fill="var(--rim)" />
@@ -547,23 +592,23 @@ export function CardTerminal({
       {/* the paper lid, its slot and the steel that cuts */}
       <OnFace face="top" at={[0, 0, LID]} data-paint="charcoal">
         <rect x={0.62} y={0.5} width={W - 1.24} height={1.36} rx={0.3} fill="none" stroke="var(--seam)" strokeWidth={0.05} />
-        <rect x={0.66} y={0.54} width={W - 1.24} height={1.36} rx={0.3} fill="none" stroke="var(--rim)" strokeWidth={0.025} opacity={0.5} />
+        <rect x={0.66} y={0.54} width={W - 1.24} height={1.36} rx={0.3} fill="none" stroke="var(--rim)" strokeWidth={0.025} opacity={0.5} data-shade="" />
         <Waves x={W / 2} y={1.18} size={0.66} />
         <Recess face="top" x={PAPER.x - 0.15} y={2.12} w={PAPER.w + 0.3} h={0.36} r={0.1} depth={0.2} paint="charcoal" floor="black" />
       </OnFace>
       <OnFace face="left" at={[PAPER.x, PAPER.y, LID + PAPER.h - 0.08]} data-paint="paper">
-        <path d={TORN} fill="var(--left)" />
+        <path d={outline ? TORN_LINE : TORN} fill="var(--left)" />
       </OnFace>
-      <OnFace face="top" at={[PAPER.x - 0.15, PAPER.y + 0.03, LID]} data-paint="steel">
+      <OnFace face="top" at={[PAPER.x - 0.15, PAPER.y + 0.03, LID]} data-paint="steel" data-shade="">
         <rect width={PAPER.w + 0.3} height={0.16} rx={0.03} fill="var(--left)" />
-        <path d={`M0.03 0.03H${PAPER.w + 0.27}`} stroke="var(--rim)" strokeWidth={0.04} />
+        <path data-shade="" d={`M0.03 0.03H${PAPER.w + 0.27}`} stroke="var(--rim)" strokeWidth={0.04} />
       </OnFace>
 
       {/* the screen, under one sheet of glass */}
       <g transform={planeMatrix([0, CREST, LID], SCREEN_TILT, VIEW)}>
         <g data-paint="charcoal">
-          <rect x={GLASS.x - 0.05} y={GLASS.y - 0.05} width={GLASS.w + 0.1} height={GLASS.h + 0.1} rx={0.45} fill="var(--seam)" />
-          <rect x={GLASS.x} y={GLASS.y} width={GLASS.w + 0.05} height={GLASS.h + 0.06} rx={0.42} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.7} />
+          <rect x={GLASS.x - 0.05} y={GLASS.y - 0.05} width={GLASS.w + 0.1} height={GLASS.h + 0.1} rx={0.45} fill="var(--seam)" data-shade="" />
+          <rect x={GLASS.x} y={GLASS.y} width={GLASS.w + 0.05} height={GLASS.h + 0.06} rx={0.42} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.7} data-shade="" />
         </g>
         <rect data-paint="glass" x={GLASS.x} y={GLASS.y} width={GLASS.w} height={GLASS.h} rx={0.4} fill="var(--left)" />
         {[0, 1, 2, 3].map((i) => (
@@ -578,7 +623,7 @@ export function CardTerminal({
             }}
           />
         ))}
-        <g transform={`translate(${SHOWN.x} ${SHOWN.y})`} clipPath={`url(#${id}shown)`} style={{ "--print": "#171a20" } as React.CSSProperties}>
+        <g transform={`translate(${SHOWN.x} ${SHOWN.y})`} clipPath={`url(#${id}shown)`} style={{ "--print": outline ? "var(--line)" : "#171a20" } as React.CSSProperties}>
           <rect width={SHOWN.w} height={bandAt + 0.1} fill="#f6f7f9" />
           <rect width={SHOWN.w} height={0.86} fill="#e6e9ee" />
           <Words x={EDGE} y={0.44} width={inner - 1} size={0.46} weight={620} stretch={104}>
@@ -596,7 +641,7 @@ export function CardTerminal({
             {amount}
           </Words>
 
-          <g transform={`translate(0 ${bandAt})`} style={{ "--print": "#ffffff" } as React.CSSProperties}>
+          <g transform={`translate(0 ${bandAt})`} style={{ "--print": outline ? "var(--line)" : "#ffffff" } as React.CSSProperties}>
             <rect width={SHOWN.w} height={BAND} fill="#1c2129" />
             <g ref={asked}>
               <Waves x={EDGE + 0.4} y={BAND / 2} size={0.8} />
@@ -621,6 +666,8 @@ export function CardTerminal({
                       strokeLinejoin="round"
                       pathLength={1}
                       strokeDasharray="1 2"
+                      // drawn on by its dash, which has to be measured in the plane
+                      style={outline ? ({ vectorEffect: "none", "--line-width": 0.07 } as React.CSSProperties) : undefined}
                     />
                     <Words x={EDGE + 1.12} y={BAND / 2} width={inner - 1.12} size={0.82} weight={680} stretch={104}>
                       {after}
@@ -631,6 +678,7 @@ export function CardTerminal({
             </g>
           </g>
         </g>
+        {outline ? <rect x={SHOWN.x} y={SHOWN.y} width={SHOWN.w} height={SHOWN.h} rx={0.14} fill="none" /> : null}
       </g>
 
       <g transform={planeMatrix([0, KNEE, KNEE_Z], KEYS_TILT, VIEW)} data-paint="charcoal">
@@ -648,20 +696,20 @@ export function CardTerminal({
       </g>
 
       <g clipPath={`url(#${id}top)`} style={{ pointerEvents: "none" }}>
-        <path ref={cast} d={line(CARD_RING)} fill="#000000" style={{ filter: "blur(0.2px)" }} />
+        <path ref={cast} d={line(CARD_RING)} fill="#000000" data-shade="" style={{ filter: "blur(0.2px)" }} />
       </g>
 
       <g ref={card} data-paint={"accent" satisfies Paint} style={{ pointerEvents: "none" }}>
-        <path d={CARD_EDGE} fill="var(--right)" />
+        <path d={CARD_EDGE} fill="var(--right)" data-shade="" />
         <linearGradient id={`${id}face`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" style={{ stopColor: "var(--top)" }} />
           <stop offset="1" style={{ stopColor: "var(--left)" }} />
         </linearGradient>
         <rect width={CARD.w} height={CARD.d} rx={CARD.r} fill={`url(#${id}face)`} />
-        <g clipPath={`url(#${id}card)`}>
+        <g clipPath={`url(#${id}card)`} data-shade="">
           <path d={`M5.1 0C5.5 2.4 6.6 4.2 ${CARD.w} 5V0Z`} fill="var(--right)" opacity={0.3} />
         </g>
-        <rect x={0.02} y={0.02} width={CARD.w - 0.04} height={CARD.d - 0.04} rx={CARD.r - 0.02} fill="none" stroke="var(--rim)" strokeWidth={0.035} opacity={0.65} />
+        <rect x={0.02} y={0.02} width={CARD.w - 0.04} height={CARD.d - 0.04} rx={CARD.r - 0.02} fill="none" stroke="var(--rim)" strokeWidth={0.035} opacity={0.65} data-shade="" />
         <Words x={0.76} y={0.98} width={CARD.w - 1.52} size={0.92} weight={740} stretch={110}>
           {brand}
         </Words>

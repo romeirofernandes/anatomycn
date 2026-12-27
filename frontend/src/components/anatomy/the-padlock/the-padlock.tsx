@@ -12,7 +12,9 @@ import {
   OnFace,
   place,
   Shadow,
+  Tube,
   Upright,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
@@ -139,20 +141,35 @@ const legShape = (foot: number, notch: boolean) => {
   const bite = notch ? `V${a}A${R * 0.5} ${(b - a) / 2} 0 0 1 ${HX - R} ${b}` : "";
   return `M${HX - R} ${up(RISE)}${bite}V${y}A${R} ${R / 2} 0 0 0 ${HX + R} ${y}V${up(RISE)}Z`;
 };
+/** the same leg in lines: open at the top, where the bend carries on */
+const legLine = (foot: number, notch: boolean) => {
+  const r = R - 0.55;
+  const y = up(foot);
+  const [a, b] = [up(foot + 1.14), up(foot + 0.5)];
+  const bite = notch ? `V${a}A${R * 0.5} ${(b - a) / 2} 0 0 1 ${HX - r} ${b}` : "";
+  return `M${HX - r} ${up(RISE)}${bite}V${y}A${r} ${r / 2} 0 0 0 ${HX + r} ${y}V${up(RISE)}`;
+};
 /** the cut wall of the notch, between its silhouette and its near edge */
 const biteFloor = (foot: number) => {
   const [a, b] = [up(foot + 1.14), up(foot + 0.5)];
   return `M${HX - R} ${a}A${R * 0.5} ${(b - a) / 2} 0 0 1 ${HX - R} ${b}A${R * 0.95} ${(b - a) / 2} 0 0 0 ${HX - R} ${a}Z`;
 };
 /** what can be seen of something standing in a hole: nothing below its near lip */
-const mouthAt = (x: number) => {
+const mouthAt = (x: number, inset = 0) => {
   const [cx, cy] = iso([x, MID, H], VIEW);
-  const r = HOLE * K;
+  const r = HOLE * K - inset;
   return `M${cx - r} ${cy}A${r} ${r / 2} 0 0 0 ${cx + r} ${cy}V-200H${cx - r}Z`;
 };
 
 function Leg({ foot, notch = false }: { foot: number; notch?: boolean }) {
   const id = React.useId();
+  if (useOutline())
+    return (
+      <>
+        <path d={legLine(foot, notch)} fill="var(--left)" />
+        {notch ? <path d={`M${HX - R + 0.55} ${up(foot + 0.5)}A${R * 0.95} ${0.32 * K * Math.cos(Math.PI / 6)} 0 0 0 ${HX - R + 0.55} ${up(foot + 1.14)}`} fill="none" /> : null}
+      </>
+    );
   return (
     <>
       <clipPath id={id}>
@@ -208,8 +225,44 @@ const NECK = `M0 -0.72H${HEAD.from + 0.3}V0.72H0Z`;
 
 const NECK_LAYERS = Array.from({ length: 11 }, (_, i) => (i - 5) * 0.04);
 
+/**
+ * Flat artwork with a thickness, in lines, from whatever side it is seen: every
+ * layer in ink, then every layer again in the page colour a line's width smaller,
+ * then the near face the same way.
+ */
+function LineStack({ d, depths, pose, layers, children }: { d: string; depths: number[]; pose: Turned; layers: (el: SVGGElement, depth: number) => () => void; children?: React.ReactNode }) {
+  const near = depths.at(-1)!;
+  const passes = [
+    ...depths.map((depth) => ({ depth, tone: "var(--line)", width: 3.1 })),
+    ...depths.map((depth) => ({ depth, tone: "var(--ground)", width: 0.8 })),
+    { depth: near, tone: "var(--line)", width: 3.1 },
+    { depth: near, tone: "var(--ground)", width: 0.8 },
+  ];
+  return passes.map(({ depth, tone, width }, i) => (
+    <g key={i} ref={(el) => (el ? layers(el, depth) : undefined)} transform={layMatrix(pose, depth)}>
+      <path d={d} data-tube="" fillRule="evenodd" vectorEffect="non-scaling-stroke" style={{ fill: tone, stroke: tone, strokeWidth: width, strokeLinejoin: "round" }} />
+      {i === passes.length - 1 ? children : null}
+    </g>
+  ));
+}
+
 function KeyArt({ pose, layers }: { pose: Turned; layers: (el: SVGGElement, depth: number) => () => void }) {
   const id = React.useId();
+  if (useOutline())
+    return (
+      <>
+        <g data-paint="steel">
+          <LineStack d={NECK} depths={NECK_LAYERS} pose={pose} layers={layers}>
+            <path d={`M${HEAD.from + 0.2} 0.2H0`} fill="none" />
+          </LineStack>
+        </g>
+        <g data-paint="accent">
+          <LineStack d={headPath(0)} depths={HEAD_LAYERS.map(({ depth }) => depth)} pose={pose} layers={layers}>
+            <rect x={HEAD.from + 0.55} y={-1.05} width={1.45} height={2.1} rx={0.5} fill="none" />
+          </LineStack>
+        </g>
+      </>
+    );
   return (
     <>
       <g data-paint="steel">
@@ -294,7 +347,7 @@ const whenSwung = (far: number, from: number, to: number) => {
   return a;
 };
 
-export function ThePadlock({ brand = "Acme", grade = "Solid brass 50", accent = "#2459b8", playing = true, ...rest }: ThePadlockProps) {
+export function ThePadlock({ brand = "Acme", grade = "Solid brass 50", accent = "#2459b8", playing = true, outline = false, ...rest }: ThePadlockProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const heel = React.useRef<SVGGElement>(null);
   const toe = React.useRef<SVGGElement>(null);
@@ -368,13 +421,13 @@ export function ThePadlock({ brand = "Acme", grade = "Solid brass 50", accent = 
   const floorOf = (x: number, y: number, w: number, d: number, r: number) => extrude(ringOf({ x, y, w, d, r }), 0, 0, VIEW).top;
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A brass padlock being unlocked with its key and shut again${words ? `: ${words}` : ""}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A brass padlock being unlocked with its key and shut again${words ? `: ${words}` : ""}`}>
       <defs>
         <clipPath id={`${id}heel`}>
-          <path d={mouthAt(HEEL)} />
+          <path d={mouthAt(HEEL, outline ? 0.6 : 0)} />
         </clipPath>
         <clipPath id={`${id}toe`}>
-          <path d={mouthAt(HEEL + SPAN)} />
+          <path d={mouthAt(HEEL + SPAN, outline ? 0.6 : 0)} />
         </clipPath>
         <clipPath id={`${id}face`}>
           <path d={FRONT.face} />
@@ -412,8 +465,8 @@ export function ThePadlock({ brand = "Acme", grade = "Solid brass 50", accent = 
       <path ref={flatShade} className="figure-shadow" data-close="" d={floorOf(LOCK.x - HEAD.wide / 2, D + HEAD.from, HEAD.wide, HEAD.length, 1.3)} />
 
       <g {...parts.press("body", toggle)} onPointerDown={() => rattled(9)}>
-        <Upright x={0} z={0} w={W} h={H} r={ROUND} front={D - CUT} back={0} bevel={0.02} paint="brass" />
-        <g data-paint="brass">
+        <Upright x={0} z={0} w={W} h={H} r={ROUND} front={outline ? D : D - CUT} back={0} bevel={0.02} paint="brass" />
+        <g data-paint="brass" data-shade="">
           {FRONT.facets.map(({ d, fill }, i) => (
             <path key={i} d={d} style={{ fill, stroke: fill, strokeWidth: 0.4 }} />
           ))}
@@ -425,9 +478,9 @@ export function ThePadlock({ brand = "Acme", grade = "Solid brass 50", accent = 
         <OnFace face="right" at={[W, D, H]} data-paint="brass">
           {[1.7, H - 1.7].map((y) => (
             <g key={y} transform={`translate(${MID} ${y})`}>
-              <circle r={0.36} fill="var(--seam)" opacity={0.7} />
-              <circle r={0.31} style={{ fill: blend("right", 72, "left") }} />
-              <path d="M-0.24 0.22A0.33 0.33 0 0 0 0.24 0.22" fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
+              <circle r={0.36} fill="var(--seam)" opacity={outline ? 1 : 0.7} />
+              <circle r={0.31} data-shade="" style={{ fill: blend("right", 72, "left") }} />
+              <path data-shade="" d="M-0.24 0.22A0.33 0.33 0 0 0 0.24 0.22" fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
             </g>
           ))}
         </OnFace>
@@ -435,44 +488,44 @@ export function ThePadlock({ brand = "Acme", grade = "Solid brass 50", accent = 
         <OnFace face="top" at={[0, 0, H]} data-paint="brass">
           {[HEEL, HEEL + SPAN].map((x) => (
             <g key={x} transform={`translate(${x} ${MID})`}>
-              <circle r={HOLE + 0.11} fill="var(--right)" />
-              <circle r={HOLE + 0.08} cx={0.03} cy={0.03} fill="var(--rim)" />
+              <circle r={HOLE + 0.11} data-shade="" fill="var(--right)" />
+              <circle r={HOLE + 0.08} data-shade="" cx={0.03} cy={0.03} fill="var(--rim)" />
               <circle r={HOLE} fill={`url(#${id}bore)`} />
             </g>
           ))}
           {/* the other leg's shade falls past the end of the body */}
-          <path d={`M${HEEL + 0.6} ${MID - 0.76}h1.1a0.76 0.76 0 0 1 0 1.52h-1.1a1 1 0 0 0 0 -1.52Z`} fill="var(--seam)" opacity={0.2} />
+          <path d={`M${HEEL + 0.6} ${MID - 0.76}h1.1a0.76 0.76 0 0 1 0 1.52h-1.1a1 1 0 0 0 0 -1.52Z`} fill="var(--seam)" opacity={0.2} data-shade="" />
         </OnFace>
 
         <g clipPath={`url(#${id}face)`}>
           <OnFace face="left" at={[0, D, H]} data-paint="brass">
-            <Words x={0.9} y={1.78} width={W - 1.8} size={1.9} weight={760} stretch={112} align="middle" finish="engrave">
+            <Words x={0.9} y={1.78} width={W - 1.8} size={1.9} weight={760} stretch={112} align="middle" finish={outline ? "print" : "engrave"}>
               {brand}
             </Words>
-            <Words x={1.4} y={3.28} width={W - 2.8} size={0.74} weight={640} stretch={110} align="middle" finish="engrave">
+            <Words x={1.4} y={3.28} width={W - 2.8} size={0.74} weight={640} stretch={110} align="middle" finish={outline ? "print" : "engrave"}>
               {grade}
             </Words>
             {[1, W - 1].map((x) => (
               <g key={x} transform={`translate(${x} ${H - 1})`}>
-                <circle r={0.33} cx={0.03} cy={0.04} fill="var(--seam)" opacity={0.75} />
+                <circle r={0.33} data-shade="" cx={0.03} cy={0.04} fill="var(--seam)" opacity={0.75} />
                 <circle r={0.29} fill={`url(#${id}pin)`} />
               </g>
             ))}
             <g transform={`translate(${LOCK.x} ${LOCK_Y})`}>
               {/* the bore for the cylinder, the cylinder, and the plug that turns in it */}
               <circle r={1.6} fill="var(--right)" />
-              <circle r={1.57} cx={0.03} cy={0.05} fill="var(--rim)" />
-              <circle r={1.5} fill="var(--seam)" />
+              <circle r={1.57} data-shade="" cx={0.03} cy={0.05} fill="var(--rim)" />
+              <circle r={1.5} data-shade="" fill="var(--seam)" />
               <g data-paint="steel">
-                <circle r={1.44} fill={`url(#${id}plug)`} />
-                <circle r={1.4} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.8} />
+                <circle r={1.44} data-shade="" fill={`url(#${id}plug)`} />
+                <circle r={1.4} data-shade="" fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.8} />
                 <circle r={1.09} fill="var(--seam)" />
-                <circle r={1.03} fill={`url(#${id}plug)`} />
+                <circle r={1.03} data-shade="" fill={`url(#${id}plug)`} />
                 <g ref={plug}>
-                  <path d="M-0.27 -0.84H0.27V-0.1L0.36 0.02V0.3L0.27 0.42V0.84H-0.27V0.3L-0.18 0.18V-0.06L-0.27 -0.18Z" fill="#0c0d0f" />
+                  <path data-shade="" d="M-0.27 -0.84H0.27V-0.1L0.36 0.02V0.3L0.27 0.42V0.84H-0.27V0.3L-0.18 0.18V-0.06L-0.27 -0.18Z" fill="#0c0d0f" />
                 </g>
               </g>
-              <ellipse cx={0.5} cy={0.95} rx={1.9} ry={1.5} fill={`url(#${id}soft)`} />
+              <ellipse data-shade="" cx={0.5} cy={0.95} rx={1.9} ry={1.5} fill={`url(#${id}soft)`} />
             </g>
           </OnFace>
         </g>
@@ -503,7 +556,19 @@ export function ThePadlock({ brand = "Acme", grade = "Solid brass 50", accent = 
         style={hold}
       >
         {/* the bend first: the legs cover its square ends */}
-        {TUBE.map(({ tone, width, move }, i) => (
+        {outline ? (
+          <Tube
+            d={bend}
+            width={BAR * K}
+            ref={(el) => {
+              bends.current[0] = el;
+            }}
+            core={(el) => {
+              bends.current[1] = el;
+            }}
+          />
+        ) : null}
+        {(outline ? [] : TUBE).map(({ tone, width, move }, i) => (
           <path
             key={i}
             ref={(el) => {

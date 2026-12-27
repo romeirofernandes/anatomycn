@@ -16,12 +16,15 @@ import {
   place,
   Screw,
   Seam,
+  Tube,
+  useOutline,
   useParts,
   useTimeline,
   useView,
   Upright,
   viewOf,
   Words,
+  fade,
 } from "@/components/anatomy/figure-kit/figure-kit";
 import { extrude, iso, ringOf, type Point3 } from "@/components/anatomy/iso-kit";
 
@@ -72,13 +75,14 @@ const setDown = (t: number) => 1 - (1 - t * t) ** 2;
 
 /* the ribs moulded into the belt, over the flat and round the end roller */
 const RIBS_PER_STEP = 10;
-const RIB = PITCH / RIBS_PER_STEP;
 const END_RIBS = [0, 1, 2, 3];
 const TANGENT = Math.atan(Math.sqrt(2 / 3));
 
 /** A T-slot down an extrusion, inside <OnFace>: a dark groove between two lips. */
 function Slot({ x = 0, y = 0, w, h }: { x?: number; y?: number; w: number; h: number }) {
   const flat = w > h;
+  // too narrow for two edges in lines
+  if (useOutline()) return <path d={flat ? `M${x} ${y + h / 2}h${w}` : `M${x + w / 2} ${y}v${h}`} fill="none" />;
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} fill="var(--seam)" />
@@ -90,6 +94,20 @@ function Slot({ x = 0, y = 0, w, h }: { x?: number; y?: number; w: number; h: nu
 
 /** A length of 50 mm extrusion on a levelling foot. */
 function Leg({ x, y, to }: { x: number; y: number; to: number }) {
+  if (useOutline())
+    return (
+      <>
+        <Cylinder x={x + 0.28} y={y + 0.28} radius={0.4} h={0.18} paint="rubber" />
+        <Cylinder x={x + 0.28} y={y + 0.28} radius={0.15} z={0.18} h={0.3} paint="steel" />
+        <Block x={x} y={y} w={0.56} d={0.56} r={0.05} z={0.46} h={to - 0.46} paint="steel" />
+        <OnFace face="left" at={[x, y + 0.56, to]}>
+          <Slot x={0.235} w={0.09} h={to - 0.46} />
+        </OnFace>
+        <OnFace face="right" at={[x + 0.56, y + 0.56, to]}>
+          <Slot x={0.235} w={0.09} h={to - 0.46} />
+        </OnFace>
+      </>
+    );
   return (
     <>
       <Cylinder x={x + 0.28} y={y + 0.28} radius={0.4} h={0.16} bevel={0.05} paint="rubber" />
@@ -123,14 +141,15 @@ function Ground({ plans }: { plans: { x: number; y: number; w: number; d: number
 function Carton({ step, of, name, ink, cast }: { step: number; of: number; name: string; ink: React.Ref<SVGGElement>; cast: React.Ref<SVGGElement> }) {
   const { x, y, w, d, h } = BOX;
   const middle = d / 2;
+  const outline = useOutline();
   return (
     <>
       <Block x={x} y={y} w={w} d={d} r={0.09} z={BELT} h={h} bevel={0.07} paint="cardboard" seat />
       <OnFace face="top" at={[x, y, TOP]} data-paint="cardboard">
-        <path d={`M0.06 ${middle}H${w - 0.06}`} stroke="var(--seam)" strokeWidth={0.05} />
-        <rect x={0.025} y={middle - TAPE / 2} width={w - 0.025} height={TAPE} fill="var(--rim)" opacity={0.89} />
-        <path d={`M0.02 ${middle + TAPE / 2}H${w - 0.03}`} stroke="var(--seam)" strokeWidth={0.025} opacity={0.45} />
-        <path d={`M0.06 ${middle}H${w - 0.06}`} stroke="var(--seam)" strokeWidth={0.04} opacity={0.18} />
+        <path data-shade="" d={`M0.06 ${middle}H${w - 0.06}`} stroke="var(--seam)" strokeWidth={0.05} />
+        <rect x={0.025} y={middle - TAPE / 2} width={w - 0.025} height={TAPE} fill="var(--rim)" opacity={outline ? 1 : 0.89} />
+        <path data-shade="" d={`M0.02 ${middle + TAPE / 2}H${w - 0.03}`} stroke="var(--seam)" strokeWidth={0.025} opacity={0.45} />
+        <path data-shade="" d={`M0.06 ${middle}H${w - 0.06}`} stroke="var(--seam)" strokeWidth={0.04} opacity={0.18} />
         <g ref={ink}>
           <Words x={PRINT.x} y={PRINT.y} width={PRINT.w} size={1.08} weight={790} stretch={102} finish="print" align="middle">
             {name}
@@ -142,33 +161,41 @@ function Carton({ step, of, name, ink, cast }: { step: number; of: number; name:
       </g>
       {/* the end: the tape folds down over the flaps */}
       <OnFace face="right" at={[x + w, y + d, TOP]} data-paint="cardboard">
-        <path d={`M0.08 0.17H${d - 0.08}`} stroke="var(--seam)" strokeWidth={0.03} opacity={0.5} />
+        <path data-shade="" d={`M0.08 0.17H${d - 0.08}`} stroke="var(--seam)" strokeWidth={0.03} opacity={0.5} />
         <g transform={`translate(${middle - TAPE / 2} 0)`}>
           <path
             d={`M0 0H${TAPE}V0.68l-0.08 -0.03l-0.06 0.035l-0.09 -0.04l-0.12 0.035L0 0.66Z`}
             fill="color-mix(in oklab, var(--right) 45%, var(--rim))"
           />
-          <path d={`M0 0.04H${TAPE}`} stroke="var(--rim)" strokeWidth={0.06} />
+          <path data-shade="" d={`M0 0.04H${TAPE}`} stroke="var(--rim)" strokeWidth={0.06} />
         </g>
       </OnFace>
       <OnFace face="left" at={[x, y + d, TOP]} data-paint="cardboard">
-        <path d={`M0.08 0.17H${w - 0.08}`} stroke="var(--seam)" strokeWidth={0.03} opacity={0.38} />
+        <path data-shade="" d={`M0.08 0.17H${w - 0.08}`} stroke="var(--seam)" strokeWidth={0.03} opacity={0.38} />
         {/* The case mark is printed on the blank before it is folded. */}
-        <g fill="var(--print)" opacity={0.82}>
+        <g fill="var(--print)" opacity={outline ? 1 : 0.82}>
           <Words x={0.38} y={0.86} width={1.54} size={0.48} weight={720} stretch={110}>
             {`${step} / ${of}`}
           </Words>
-          {[0, 0.11, 0.19, 0.33, 0.41, 0.58, 0.68, 0.77, 0.91, 1.04, 1.12, 1.27, 1.39].map((at, i) => (
-            <rect key={at} x={0.4 + at} y={1.24} width={i % 3 ? 0.045 : 0.078} height={0.45} />
-          ))}
+          {outline ? (
+            <path d={[0, 0.22, 0.52, 0.74, 0.96, 1.26, 1.48].map((at) => `M${0.42 + at} 1.24v0.45`).join("")} />
+          ) : (
+            [0, 0.11, 0.19, 0.33, 0.41, 0.58, 0.68, 0.77, 0.91, 1.04, 1.12, 1.27, 1.39].map((at, i) => (
+              <rect key={at} x={0.4 + at} y={1.24} width={i % 3 ? 0.045 : 0.078} height={0.45} />
+            ))
+          )}
         </g>
         {/* this way up */}
-        <g fill="var(--print)" opacity={0.85}>
-          {[3, 3.38].map((at) => (
-            <path key={at} d={`M${at} 1.02l0.15 -0.24l0.15 0.24h-0.1v0.56h-0.1v-0.56Z`} />
-          ))}
-          <rect x={2.97} y={1.68} width={0.74} height={0.07} />
-        </g>
+        {outline ? (
+          <path d="M3.1 1.54V0.78M2.96 1.02L3.1 0.78L3.24 1.02M3.56 1.54V0.78M3.42 1.02L3.56 0.78L3.7 1.02M2.95 1.72H3.71" fill="none" />
+        ) : (
+          <g fill="var(--print)" opacity={0.85}>
+            {[3, 3.38].map((at) => (
+              <path key={at} d={`M${at} 1.02l0.15 -0.24l0.15 0.24h-0.1v0.56h-0.1v-0.56Z`} />
+            ))}
+            <rect x={2.97} y={1.68} width={0.74} height={0.07} />
+          </g>
+        )}
       </OnFace>
     </>
   );
@@ -197,6 +224,7 @@ export function Conveyor({
   accent = "#1f8f5f",
   playing = true,
   onPlayingChange,
+  outline = false,
   ...rest
 }: ConveyorProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -220,6 +248,11 @@ export function Conveyor({
   const { length, head: hx, view, hit } = React.useMemo(() => layout(Math.max(1, count)), [count]);
   const duration = Math.max(6, HOLD + count * CYCLE + 0.6);
 
+  // in lines, every second rib, none beside the cartons, and none along a carton's edge at rest
+  const perStep = outline ? RIBS_PER_STEP / 2 : RIBS_PER_STEP;
+  const rib = PITCH / perStep;
+  const [ribFrom, ribTo] = outline ? [BOX.y + 0.05, BOX.y + BOX.d - 0.05] : [0.05, DEPTH - 0.05];
+
   const jump = useTimeline({
     frame,
     duration,
@@ -234,13 +267,13 @@ export function Conveyor({
         travel += during(t, HANDS, RUN, drive);
         press += during(t, HIT - 0.2, 0.2, ease.in) - during(t, HIT + 0.09, 0.42);
       }
-      const offset = ((travel * RIBS_PER_STEP) % 1) * RIB;
+      const offset = ((travel * perStep + (outline ? 0.5 : 0)) % 1) * rib;
       belt.current?.setAttribute("transform", `translate(${-offset} 0)`);
       // Follow the surface round each roller until it turns away from the camera.
       ends.current.forEach((el, i) => {
         if (!el) return;
         const left = i === 0;
-        const arc = left ? offset : RIB - ((length + offset) % RIB) + (i - 1) * RIB;
+        const arc = left ? offset : rib - ((length + offset) % rib) + (i - 1) * rib;
         const angle = arc / ROLLER;
         el.style.opacity = arc > 0 && angle < (left ? TANGENT : Math.PI - TANGENT) ? "1" : "0";
         const dx = ROLLER * Math.sin(angle);
@@ -261,7 +294,7 @@ export function Conveyor({
         const height = fresh ? 1.3 * (1 - during(t, 0, HANDS - 0.02, setDown)) : 1.3 * during(t, 0, 0.34, ease.in);
         const box = boxes.current[k];
         if (!box) continue;
-        box.style.opacity = String(seen);
+        fade(box, seen, outline);
         // Keep hidden cartons measurable when the reader edits a step between runs.
         box.style.pointerEvents = seen ? "" : "none";
         if (!seen) continue;
@@ -307,7 +340,7 @@ export function Conveyor({
   const [a0, a1, a2, a3] = air.map((p) => iso(p, view).map((v) => v.toFixed(1)).join(" "));
 
   return (
-    <Figure {...rest} frame={frame} view={view} accent={accent} label={startLabel ? `${label} ${startLabel} button.` : label}>
+    <Figure {...rest} outline={outline} frame={frame} view={view} accent={accent} label={startLabel ? `${label} ${startLabel} button.` : label}>
       <defs>
         <clipPath id={clip}>
           <path d={above} />
@@ -338,18 +371,18 @@ export function Conveyor({
       <Block x={2.77} y={1.45} w={1.06} d={2.5} z={1.4} h={0.6} bevel={0.03} paint="grey" r={0.05} />
       <Upright x={2.6} z={0.35} w={1.4} h={1.4} r={0.7} back={1.2} front={4.3} bevel={0.1} paint="charcoal" />
       <OnFace face="left" at={[3.3, 4.3, 1.05]} data-paint="charcoal">
-        <circle r={0.53} fill="var(--seam)" />
+        <circle data-shade="" r={0.53} fill="var(--seam)" />
         {[0.22, 0.36, 0.5].map((r) => (
-          <circle key={r} r={r} fill="none" stroke="var(--top)" strokeWidth={0.055} />
+          <circle key={r} r={r} data-shade={r === 0.36 ? "" : undefined} fill="none" stroke="var(--top)" strokeWidth={0.055} />
         ))}
       </OnFace>
-      <Block x={right + 0.08} y={0} w={0.4} d={DEPTH} r={0.03} z={0.85} h={0.4} bevel={0.03} paint="steel" />
+      <Block x={right + 0.08} y={0} w={0.4} d={DEPTH} r={0.03} z={outline ? 1.15 : 0.85} h={0.4} bevel={0.03} paint="steel" />
 
       <Block x={-0.3} y={-RAIL.d} w={length + 0.6} d={RAIL.d} r={0.04} z={RAIL.z} h={RAIL.h} bevel={0.03} paint="steel" />
 
       {/* the belt, a loop round two rollers */}
       <Upright x={-ROLLER} z={BELT - ROLLER * 2} w={length + ROLLER * 2} h={ROLLER * 2} r={ROLLER} back={0} front={DEPTH} bevel={0.1} paint="rubber" />
-      <g data-paint="rubber" fill="none" stroke="var(--rim)" opacity={0.62}>
+      <g data-paint="rubber" fill="none" stroke="var(--rim)" opacity={outline ? 1 : 0.62}>
         <OnFace face="top" at={[0, 0, BELT]}>
           <clipPath id={track}>
             <rect width={length} height={DEPTH} />
@@ -357,7 +390,7 @@ export function Conveyor({
           <g clipPath={`url(#${track})`}>
             <g ref={belt}>
               <path
-                d={Array.from({ length: Math.ceil(length / RIB) + 2 }, (_, i) => `M${i * RIB} 0.05V${DEPTH - 0.05}`).join("")}
+                d={Array.from({ length: Math.ceil(length / rib) + 2 }, (_, i) => `M${i * rib} ${ribFrom}V${ribTo}`).join("")}
                 strokeWidth={0.035}
               />
             </g>
@@ -366,14 +399,14 @@ export function Conveyor({
         {END_RIBS.map((i) => (
           <g key={i} ref={(el) => void (ends.current[i] = el)}>
             <OnFace face="top" at={[0, 0, BELT]}>
-              <path d={`M0 0.05V${DEPTH - 0.05}`} strokeWidth={0.035} />
+              <path d={`M0 ${ribFrom}V${ribTo}`} strokeWidth={0.035} />
             </OnFace>
           </g>
         ))}
       </g>
       <OnFace face="left" at={[0, DEPTH, axle]} data-paint="steel">
         {[0, length].map((x) => (
-          <circle key={x} cx={x} r={ROLLER - 0.08} fill="var(--right)" stroke="var(--seam)" strokeWidth={0.04} />
+          <circle data-shade="" key={x} cx={x} r={ROLLER - 0.08} fill="var(--right)" stroke="var(--seam)" strokeWidth={0.04} />
         ))}
       </OnFace>
 
@@ -386,7 +419,7 @@ export function Conveyor({
       </OnFace>
       {[0, DEPTH + RAIL.d].map((y) => (
         <OnFace key={y} face="right" at={[length + 0.3, y, railTop]} data-paint="black">
-          <rect x={0.03} y={0.03} width={RAIL.d - 0.06} height={RAIL.h - 0.06} rx={0.05} fill="var(--left)" />
+          <rect data-shade="" x={0.03} y={0.03} width={RAIL.d - 0.06} height={RAIL.h - 0.06} rx={0.05} fill="var(--left)" />
         </OnFace>
       ))}
 
@@ -395,10 +428,10 @@ export function Conveyor({
         {[0, length].map((x) => (
           <g key={x} transform={`translate(${x} 0) scale(${x ? -1 : 1} 1)`}>
             <path d="M0 -0.46H0.82V0.46H0A0.46 0.46 0 0 1 0 -0.46Z" fill="var(--left)" />
-            <path d="M-0.45 0A0.45 0.45 0 0 1 0 -0.45H0.82" stroke="var(--rim)" strokeWidth={0.04} fill="none" />
-            <circle r={0.33} fill="var(--seam)" />
+            <path data-shade="" d="M-0.45 0A0.45 0.45 0 0 1 0 -0.45H0.82" stroke="var(--rim)" strokeWidth={0.04} fill="none" />
+            <circle data-shade="" r={0.33} fill="var(--seam)" />
             <circle r={0.25} data-paint="steel" fill="var(--left)" />
-            <circle r={0.12} fill="var(--right)" />
+            <circle data-shade="" r={0.12} fill="var(--right)" />
             <Screw x={0.59} y={-0.23} r={0.09} />
             <Screw x={0.59} y={0.23} r={0.09} turn={50} />
           </g>
@@ -406,7 +439,7 @@ export function Conveyor({
       </OnFace>
       {[1, right].map((x) => (
         <OnFace key={x} face="left" at={[x - 0.12, near, RAIL.z + 0.5]} data-paint="steel">
-          <rect width={0.8} height={1.15} rx={0.06} y={0.02} fill="var(--seam)" opacity={0.5} />
+          <rect data-shade="" width={0.8} height={1.15} rx={0.06} y={0.02} fill="var(--seam)" opacity={0.5} />
           <rect width={0.8} height={1.12} rx={0.06} fill="var(--top)" />
           <Screw x={0.4} y={0.24} r={0.12} turn={15} />
           <Screw x={0.4} y={0.86} r={0.12} turn={48} />
@@ -415,13 +448,13 @@ export function Conveyor({
 
       {/* The enclosure is fixed to the lower T-slot. */}
       <Block x={panel.x} y={near} w={panel.w} d={panel.d} r={0.09} z={panel.z} h={panel.h} bevel={0.06} paint="grey" />
-      <Upright x={panel.x} z={panel.z} w={panel.w} h={panel.h} r={0.1} back={face - 0.12} front={face} paint="steel" bevel={0.05} />
+      {outline ? null : <Upright x={panel.x} z={panel.z} w={panel.w} h={panel.h} r={0.1} back={face - 0.12} front={face} paint="steel" bevel={0.05} />}
       <OnFace face="left" at={[panel.x, face, panel.z + panel.h]} data-paint="steel">
         <Screw x={0.21} y={0.21} r={0.08} />
         <Screw x={1.95} y={1.73} r={0.08} turn={55} />
         <Lamp x={1.81} y={0.37} r={0.095} ref={lamp} color="#ffb020" />
         <circle cx={1.08} cy={0.7} r={0.54} fill="var(--seam)" />
-        <circle cx={1.08} cy={0.7} r={0.47} data-paint="black" fill="var(--left)" />
+        <circle data-shade="" cx={1.08} cy={0.7} r={0.47} data-paint="black" fill="var(--left)" />
       </OnFace>
       <g {...(count ? parts.press("start") : {})} onClick={count ? again : undefined}>
         <g ref={start}>
@@ -465,7 +498,7 @@ export function Conveyor({
           </OnFace>
           {[RODS[0], 0, RODS[1]].map((x) => (
             <React.Fragment key={x}>
-              <Cylinder x={hx + x} y={PAD_Y} radius={x ? 0.21 : 0.34} z={TOP + LIFT + 0.48} h={0.12} bevel={0.025} paint="charcoal" seat />
+              <Cylinder x={hx + x} y={PAD_Y} radius={x ? (outline ? 0.3 : 0.21) : outline ? 0.42 : 0.34} z={TOP + LIFT + 0.48} h={0.12} bevel={0.025} paint="charcoal" seat />
               <Cylinder x={hx + x} y={PAD_Y} radius={x ? 0.13 : 0.2} z={TOP + LIFT + 0.6} h={LIFT + 0.65} bevel={0} paint="steel" />
             </React.Fragment>
           ))}
@@ -475,7 +508,7 @@ export function Conveyor({
           <Slot x={0} y={0.27} w={PAD_Y + 0.76} h={0.16} />
         </OnFace>
         <OnFace face="right" at={[hx + 0.42, -0.46, ARM + 0.65]} data-paint="steel">
-          <rect width={0.98} height={1.32} rx={0.05} fill="var(--seam)" opacity={0.52} />
+          <rect data-shade="" width={0.98} height={1.32} rx={0.05} fill="var(--seam)" opacity={0.52} />
           <rect width={0.96} height={1.28} rx={0.05} fill="var(--left)" />
           <Screw x={0.48} y={0.3} r={0.115} />
           <Screw x={0.48} y={0.97} r={0.115} turn={59} />
@@ -486,7 +519,7 @@ export function Conveyor({
           <Screw x={2.7} y={0.4} r={0.1} turn={52} />
         </OnFace>
         {RODS.map((x) => (
-          <Cylinder key={x} x={hx + x} y={PAD_Y} radius={0.23} z={ARM + 0.8} h={0.11} bevel={0.025} paint="grey" seat />
+          <Cylinder key={x} x={hx + x} y={PAD_Y} radius={outline ? 0.3 : 0.23} z={ARM + 0.8} h={0.11} bevel={0.025} paint="grey" seat />
         ))}
         <g clipPath={`url(#${clip})`}>
           <g ref={tails}>
@@ -496,19 +529,25 @@ export function Conveyor({
           </g>
         </g>
         <Cylinder x={hx} y={PAD_Y} radius={0.52} z={ARM + 0.8} h={0.36} bevel={0.04} paint="charcoal" />
-        <Cylinder x={hx} y={PAD_Y} radius={0.46} z={ARM + 1.16} h={1.1} bevel={0} paint="steel" />
+        <Cylinder x={hx} y={PAD_Y} radius={outline ? 0.38 : 0.46} z={ARM + 1.16} h={1.1} bevel={0} paint="steel" />
         <Cylinder x={hx} y={PAD_Y} radius={0.52} z={ARM + 2.26} h={0.36} bevel={0.06} paint="charcoal" />
-        <Seam x={hx - 0.52} y={PAD_Y - 0.52} w={1.04} d={1.04} r={0.52} z={ARM + 2.35} paint="charcoal" />
+        {outline ? null : <Seam x={hx - 0.52} y={PAD_Y - 0.52} w={1.04} d={1.04} r={0.52} z={ARM + 2.35} paint="charcoal" />}
         <Cylinder x={hx} y={-0.5} radius={0.17} z={ARM + 0.7} h={0.24} bevel={0.03} paint="brass" />
         <OnFace face="top" at={[hx, PAD_Y, ARM + 2.62]} data-paint="charcoal">
           <Screw x={0} y={0} r={0.13} turn={40} />
         </OnFace>
         <OnFace face="right" at={[hx + 0.52, PAD_Y, ARM + 1]} data-paint="brass">
           <circle r={0.17} fill="var(--right)" />
-          <circle r={0.12} fill="var(--left)" />
+          <circle data-shade="" r={0.12} fill="var(--left)" />
         </OnFace>
-        <path data-paint="charcoal" d={`M${a0}C${a1} ${a2} ${a3}`} fill="none" stroke="var(--right)" strokeWidth={3.4} strokeLinecap="round" />
-        <path data-paint="charcoal" d={`M${a0}C${a1} ${a2} ${a3}`} fill="none" stroke="var(--rim)" strokeWidth={0.9} strokeLinecap="round" transform="translate(-0.6 -0.9)" />
+        {outline ? (
+          <Tube d={`M${a0}C${a1} ${a2} ${a3}`} width={4.4} />
+        ) : (
+          <>
+            <path data-paint="charcoal" d={`M${a0}C${a1} ${a2} ${a3}`} fill="none" stroke="var(--right)" strokeWidth={3.4} strokeLinecap="round" />
+            <path data-paint="charcoal" d={`M${a0}C${a1} ${a2} ${a3}`} fill="none" stroke="var(--rim)" strokeWidth={0.9} strokeLinecap="round" transform="translate(-0.6 -0.9)" />
+          </>
+        )}
       </g>
     </Figure>
   );

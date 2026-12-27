@@ -21,13 +21,15 @@ import {
   Screw,
   Seam,
   Upright,
+  useOutline,
   useParts,
   useTimeline,
   useView,
   viewOf,
   Words,
+  fade,
 } from "@/components/anatomy/figure-kit/figure-kit";
-import { extrude, iso, pathOf, ringOf, type Flat, type Point3 } from "@/components/anatomy/iso-kit";
+import { extrude, iso, pathOf, ringOf, sideSeam, type Flat, type Point3 } from "@/components/anatomy/iso-kit";
 
 export type TheScannerProps = FigureBaseProps & {
   /** what is being checked, on the sticker across the case */
@@ -173,8 +175,8 @@ const hung = (angle: number): Profile => {
   return points;
 };
 
-const stripPaths = (i: number, profile: Profile) => {
-  const [a, b] = [MOUTH.y + i * WIDE + GAP, MOUTH.y + (i + 1) * WIDE - GAP];
+const stripPaths = (i: number, profile: Profile, gap = GAP) => {
+  const [a, b] = [MOUTH.y + i * WIDE + gap, MOUTH.y + (i + 1) * WIDE - gap];
   const edge = (y: number) => profile.map(([x, z]) => iso([W + 0.04 + x, y, MOUTH.top + z], VIEW));
   const near = edge(b);
   const far = edge(a);
@@ -182,15 +184,18 @@ const stripPaths = (i: number, profile: Profile) => {
 };
 
 /* everything that has come out of the mouth, and what can be seen through it */
-const THROUGH = (() => {
-  const [y0, y1] = [MOUTH.y, MOUTH.y + MOUTH.d];
+const through = (inset: number) => {
+  const [y0, y1] = [MOUTH.y, MOUTH.y + MOUTH.d - inset];
   const at = (x: number, y: number, z: number) => iso([x, y, z], VIEW);
   const far = OUT + 4;
   return pathOf(
     [at(W, y1, MOUTH.top), at(W, y0, MOUTH.top), at(far, y0, MOUTH.top), at(far, y0, 0), at(far, y1, 0), at(W, y1, BELT - 0.4)],
     true,
   );
-})();
+};
+const THROUGH = through(0);
+/* in lines the case must not peep out past the near strip */
+const LINE_THROUGH = through(0.08);
 
 /* the top and near side of whatever is still inside: no light gets in there */
 const DARK = (() => {
@@ -222,16 +227,22 @@ function Ground() {
   );
 }
 
+/* how far apart the ribs on the belt are; in lines, every second one */
+const RIBS = { solid: 0.4, line: 0.8 };
+
 /** One end of the belt: a black loop round its roller, between two sheet-metal sides. */
 function Deck({ from, to, ribs, end }: { from: number; to: number; ribs: React.Ref<SVGGElement>; end: "in" | "out" }) {
   const id = React.useId();
+  const pitch = useOutline() ? RIBS.line : RIBS.solid;
   const length = to - from;
   const tip = end === "in" ? { x: from - ROLLER, w: length + ROLLER } : { x: from, w: length + ROLLER };
   const near = LANE.y + LANE.d;
+  // in lines the far side stops level with the roller, or a sliver of it shows underneath
+  const under = pitch === RIBS.line ? 0.16 : 0;
   const axle = end === "in" ? 0.05 : length - 0.05;
   return (
     <>
-      <Block x={from} y={LANE.y - RAIL.d} w={length} d={RAIL.d} r={0.04} z={RAIL.z} h={RAIL.h} bevel={0} paint="grey" />
+      <Block x={from} y={LANE.y - RAIL.d} w={length} d={RAIL.d} r={0.04} z={RAIL.z + under} h={RAIL.h - under} bevel={0} paint="grey" />
       <Block x={from + 0.3} y={LANE.y} w={length - 0.6} d={LANE.d} r={0.02} z={RAIL.z + 0.02} h={0.3} bevel={0} paint="grey" />
       <Upright x={tip.x} z={BELT - ROLLER * 2} w={tip.w} h={ROLLER * 2} r={ROLLER} back={LANE.y} front={near} bevel={0.03} paint="rubber" />
       <OnFace face="top" at={[from, LANE.y, BELT]} data-paint="rubber">
@@ -241,10 +252,10 @@ function Deck({ from, to, ribs, end }: { from: number; to: number; ribs: React.R
         <g clipPath={`url(#${id})`}>
           <g ref={ribs}>
             <path
-              d={Array.from({ length: Math.ceil(length / 0.4) + 2 }, (_, i) => `M${(i - 1) * 0.4} 0V${LANE.d}`).join("")}
+              d={Array.from({ length: Math.ceil(length / pitch) + 2 }, (_, i) => `M${(i - (pitch === RIBS.line ? 1.5 : 1)) * pitch} 0V${LANE.d}`).join("")}
               stroke="var(--rim)"
               strokeWidth={0.03}
-              opacity={0.55}
+              opacity={pitch === RIBS.line ? 1 : 0.55}
             />
           </g>
         </g>
@@ -252,8 +263,8 @@ function Deck({ from, to, ribs, end }: { from: number; to: number; ribs: React.R
       <Block x={from} y={near} w={length} d={RAIL.d} r={0.04} z={RAIL.z} h={RAIL.h} bevel={0} paint="grey" />
       <OnFace face="left" at={[from, near + RAIL.d, RAIL.z + RAIL.h]} data-paint="grey">
         <circle cx={axle + (end === "in" ? 0.42 : -0.42)} cy={0.4} r={0.2} fill="var(--seam)" />
-        <circle cx={axle + (end === "in" ? 0.42 : -0.42)} cy={0.4} r={0.15} data-paint="steel" fill="var(--left)" />
-        <circle cx={axle + (end === "in" ? 0.42 : -0.42)} cy={0.4} r={0.05} fill="var(--seam)" />
+        <circle cx={axle + (end === "in" ? 0.42 : -0.42)} cy={0.4} r={0.15} data-shade="" data-paint="steel" fill="var(--left)" />
+        <circle cx={axle + (end === "in" ? 0.42 : -0.42)} cy={0.4} r={pitch === RIBS.line ? 0.08 : 0.05} fill="var(--seam)" />
         {end === "out"
           ? [0.7, 2.6, 4.5].map((x, i) => <Screw key={x} x={x} y={0.4} r={0.07} turn={i * 37} />)
           : null}
@@ -262,24 +273,34 @@ function Deck({ from, to, ribs, end }: { from: number; to: number; ribs: React.R
   );
 }
 
-const VENTS = Array.from({ length: 9 }, (_, i) => `M${3.6 + i * 0.18} 0.45V1.27`).join("");
+const ventsOf = (count: number, pitch: number) => Array.from({ length: count }, (_, i) => `M${3.6 + i * pitch} 0.45V1.27`).join("");
+const VENTS = ventsOf(9, 0.18);
+const LINE_VENTS = ventsOf(6, 0.29);
 const GROOVES = Array.from({ length: 11 }, (_, i) => 0.3 + i * 0.25);
 
 /** A grooved aluminium cabin case on its back, its tail at x = 0. */
 function Suitcase({ item }: { item: string }) {
   const { y, w, d, h, r } = CASE;
+  const view = useView();
+  const outline = useOutline();
   const mid = BELT + h * 0.5;
-  const lines = (at: number) => GROOVES.map((g) => `M0.3 ${g + at}H${w - 0.3}`).join("");
-  const ends = (at: number) => GROOVES.slice(1, -1).map((g) => `M${g + at} 0.24V${h / 2 - 0.16}M${g + at} ${h / 2 + 0.16}V${h - 0.1}`).join("");
+  const lines = (at: number) => (outline ? [0.35, 0.625, 2.475, 2.75] : GROOVES).map((g) => `M0.3 ${g + at}H${w - 0.3}`).join("");
+  const ends = (at: number) => (outline ? [0.5, 0.9, 1.3, 1.7, 2.1, 2.5] : GROOVES.slice(1, -1)).map((g) => `M${g + at} 0.24V${h / 2 - 0.16}M${g + at} ${h / 2 + 0.16}V${h - 0.1}`).join("");
   return (
     <>
       <Block x={0} y={y} w={w} d={d} r={r} z={BELT} h={h} bevel={0.2} paint="steel" seat />
-      <Seam x={0} y={y} w={w} d={d} r={r} z={mid + 0.1} paint="steel" />
-      <Seam x={0} y={y} w={w} d={d} r={r} z={mid - 0.1} paint="steel" />
+      {outline ? (
+        <path d={sideSeam({ x: 0, y, w, d, r }, mid, view)} fill="none" />
+      ) : (
+        <>
+          <Seam x={0} y={y} w={w} d={d} r={r} z={mid + 0.1} paint="steel" />
+          <Seam x={0} y={y} w={w} d={d} r={r} z={mid - 0.1} paint="steel" />
+        </>
+      )}
       <OnFace face="top" at={[0, y, LID]} data-paint="steel">
-        <path d={lines(0)} stroke="var(--right)" strokeWidth={0.05} strokeLinecap="round" opacity={0.75} />
-        <path d={lines(0.045)} stroke="var(--rim)" strokeWidth={0.035} strokeLinecap="round" />
-        <rect x={0.37} y={0.94} width={w - 0.7} height={1.29} rx={0.1} fill="#000" opacity={0.22} />
+        <path d={lines(0)} stroke="var(--right)" strokeWidth={0.05} strokeLinecap="round" opacity={outline ? 1 : 0.75} />
+        <path data-shade="" d={lines(0.045)} stroke="var(--rim)" strokeWidth={0.035} strokeLinecap="round" />
+        <rect data-shade="" x={0.37} y={0.94} width={w - 0.7} height={1.29} rx={0.1} fill="#000" opacity={0.22} />
         <g data-paint="accent">
           <rect x={0.35} y={0.9} width={w - 0.7} height={1.3} rx={0.1} fill="var(--top)" />
           <Words x={0.6} y={1.56} width={w - 1.2} size={0.78} weight={740} stretch={102} align="middle">
@@ -288,29 +309,29 @@ function Suitcase({ item }: { item: string }) {
         </g>
       </OnFace>
       <OnFace face="right" at={[w, y + d, LID]} data-paint="steel">
-        <path d={ends(0)} stroke="var(--seam)" strokeWidth={0.04} opacity={0.45} />
-        <path d={ends(0.04)} stroke="var(--rim)" strokeWidth={0.03} opacity={0.4} />
+        <path d={ends(0)} stroke="var(--seam)" strokeWidth={0.04} opacity={outline ? 1 : 0.45} />
+        <path data-shade="" d={ends(0.04)} stroke="var(--rim)" strokeWidth={0.03} opacity={0.4} />
         <g data-paint="black">
-          <rect x={0.86} y={0.62} width={1.4} height={0.5} rx={0.14} fill="#000" opacity={0.25} />
+          <rect data-shade="" x={0.86} y={0.62} width={1.4} height={0.5} rx={0.14} fill="#000" opacity={0.25} />
           <rect x={0.84} y={0.56} width={1.42} height={0.48} rx={0.14} fill="var(--left)" />
           <rect x={1.06} y={0.7} width={0.98} height={0.2} rx={0.1} fill="var(--seam)" />
-          <path d="M0.98 0.58H2.12" stroke="var(--rim)" strokeWidth={0.03} />
+          <path data-shade="" d="M0.98 0.58H2.12" stroke="var(--rim)" strokeWidth={0.03} />
         </g>
       </OnFace>
       <OnFace face="left" at={[0, y + d, LID]} data-paint="steel">
         {[0.72, 3.12].map((x) => (
           <g key={x} transform={`translate(${x} 0.56)`}>
-            <rect x={0.02} y={0.04} width={0.56} height={0.62} rx={0.06} fill="var(--seam)" opacity={0.5} />
+            <rect data-shade="" x={0.02} y={0.04} width={0.56} height={0.62} rx={0.06} fill="var(--seam)" opacity={0.5} />
             <rect width={0.56} height={0.62} rx={0.06} fill="var(--top)" />
-            <rect x={0.1} y={0.12} width={0.36} height={0.3} rx={0.04} fill="var(--left)" stroke="var(--seam)" strokeWidth={0.025} />
+            <rect data-shade="" x={0.1} y={0.12} width={0.36} height={0.3} rx={0.04} fill="var(--left)" stroke="var(--seam)" strokeWidth={0.025} />
             <path d="M0.12 0.52H0.44" stroke="var(--seam)" strokeWidth={0.03} />
           </g>
         ))}
         <g data-paint="black">
-          <rect x={1.56} y={0.72} width={1.28} height={0.42} rx={0.14} fill="#000" opacity={0.25} />
+          <rect data-shade="" x={1.56} y={0.72} width={1.28} height={0.42} rx={0.14} fill="#000" opacity={0.25} />
           <rect x={1.55} y={0.64} width={1.3} height={0.42} rx={0.14} fill="var(--top)" />
           <rect x={1.76} y={0.77} width={0.88} height={0.17} rx={0.08} fill="var(--seam)" />
-          <path d="M1.68 0.66H2.72" stroke="var(--rim)" strokeWidth={0.03} />
+          <path data-shade="" d="M1.68 0.66H2.72" stroke="var(--rim)" strokeWidth={0.03} />
         </g>
       </OnFace>
     </>
@@ -323,6 +344,21 @@ const MIXED = "#3f9a5c";
 const METAL = "#2559a8";
 
 function Xray() {
+  // in lines: the shell, and the four things in it that still read at this size
+  if (useOutline())
+    return (
+      <g>
+        <rect width={2.58} height={1.72} rx={0.24} />
+        <path d="M2.58 0.62h0.14v0.48h-0.14" />
+        <path d="M0.26 0.34h0.16l0.08 -0.12h0.28l0.08 0.12h0.2v0.5h-0.8Z" />
+        <circle cx={0.65} cy={0.58} r={0.14} />
+        <path d="M0.26 1.06H1.06V1.5H0.26Z" />
+        <path d="M0.48 1.06L0.66 1.24L0.84 1.06" fill="none" />
+        <rect x={1.36} y={0.22} width={0.94} height={0.58} rx={0.05} />
+        <path d="M1.24 0.96H2.42" />
+        <path d="M1.34 1.18h0.6q0.1 0.02 0.12 0.09h0.16v0.14h-0.16q-0.02 0.07 -0.12 0.09h-0.6Z" />
+      </g>
+    );
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       {/* shell, frame and the rods of the pull handle */}
@@ -356,10 +392,10 @@ function Xray() {
 /* its shadow, the strip, the light it catches as it lies down, its cut edge */
 const Strip = ({ into, light }: { into: (el: SVGGElement | null) => void; light: string }) => (
   <g ref={into} data-paint="charcoal">
-    <path fill="#000" transform="translate(-1.5 3.5)" />
+    <path data-shade="" fill="#000" transform="translate(-1.5 3.5)" />
     <path fill="color-mix(in oklab, var(--right) 55%, var(--left))" />
-    <path fill={`url(#${light})`} />
-    <path fill="none" stroke="var(--rim)" strokeWidth={0.8} opacity={0.6} />
+    <path data-shade="" fill={`url(#${light})`} />
+    <path data-shade="" fill="none" stroke="var(--rim)" strokeWidth={0.8} opacity={0.6} />
   </g>
 );
 
@@ -370,6 +406,7 @@ export function TheScanner({
   brand = "Acme",
   accent = "#d94f22",
   playing = true,
+  outline = false,
   ...rest
 }: TheScannerProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -418,13 +455,13 @@ export function TheScanner({
       const inside = tail > 0.6;
       if (waiting.current) {
         waiting.current.style.display = now > HOLD + 0.32 && !inside ? "" : "none";
-        waiting.current.style.opacity = String(Math.min(1, landed * 1.6));
+        fade(waiting.current, Math.min(1, landed * 1.6), outline);
         place(waiting.current, VIEW, [tail, 0, 1.1 * (1 - landed)]);
       }
       if (passed.current) {
         const resting = now < START;
         passed.current.style.display = (resting && lifted < 1) || inside ? "" : "none";
-        passed.current.style.opacity = String(resting ? 1 - lifted : 1);
+        fade(passed.current, resting ? 1 - lifted : 1, outline);
         const up = resting ? lifted * 0.9 : 0;
         const free = resting || now > START + RUN ? parts.at("case") * 0.24 * (1 - lifted) : 0;
         place(passed.current, VIEW, [resting ? REST : tail, 0, 0]);
@@ -434,7 +471,8 @@ export function TheScanner({
 
       if (dark.current) dark.current.style.display = now >= START && inside && tail < W ? "" : "none";
 
-      const turn = ((tail - FROM) % 0.4 + 0.4) % 0.4;
+      const pitch = outline ? RIBS.line : RIBS.solid;
+      const turn = ((tail - FROM) % pitch + pitch) % pitch;
       ribsIn.current?.setAttribute("transform", `translate(${turn} 0)`);
       ribsOut.current?.setAttribute("transform", `translate(${turn} 0)`);
 
@@ -458,7 +496,8 @@ export function TheScanner({
             profile = profile.map(([x, z], k): Flat => [mix(from[k]![0], x, share), mix(from[k]![1], z, share)]);
           }
         }
-        const { body, rim } = stripPaths(i, profile);
+        // in lines two neighbours share one edge
+        const { body, rim } = stripPaths(i, profile, outline ? 0 : GAP);
         const foot = profile[STEPS - 3]!;
         const lean = Math.max(0, Math.min(1, Math.atan2(foot[0], -foot[1]) / 1.1));
         const show = (el: SVGGElement | null | undefined, on: boolean) => {
@@ -513,6 +552,7 @@ export function TheScanner({
   return (
     <Figure
       {...rest}
+      outline={outline}
       frame={frame}
       view={VIEW}
       accent={accent}
@@ -533,7 +573,7 @@ export function TheScanner({
     >
       <defs>
         <clipPath id={clip}>
-          <path d={THROUGH} />
+          <path d={outline ? LINE_THROUGH : THROUGH} />
         </clipPath>
         <linearGradient id={light} x1="0" y1="0" x2="0.35" y2="1" data-paint="charcoal">
           <stop offset="0.1" style={{ stopColor: "var(--top)", stopOpacity: 0 }} />
@@ -551,7 +591,8 @@ export function TheScanner({
       <Deck from={IN} to={0.3} ribs={ribsIn} end="in" />
       <g ref={waiting} style={{ display: "none" }}>
         <Cast x={-0.05} y={CASE.y + 0.08} w={CASE.w + 0.1} d={CASE.d + 0.1} r={CASE.r} z={BELT} />
-        <use href={`#${bag}`} />
+        {/* the outline rules stop at a <use> */}
+        {outline ? <Suitcase item={item} /> : <use href={`#${bag}`} />}
       </g>
 
       {/* the cabinet on its castors */}
@@ -572,17 +613,17 @@ export function TheScanner({
       <Block x={0.12} y={0.12} w={W - 0.24} d={D - 0.24} r={0.1} z={0.5} h={FLOOR - 0.5} bevel={0} paint="grey" />
       <OnFace face="left" at={[0.12, D - 0.12, FLOOR]} data-paint="grey">
         {/* controls, on their own plate */}
-        <rect x={0.42} y={0.36} width={2.62} height={1.06} rx={0.08} fill="var(--seam)" opacity={0.6} />
+        <rect data-shade="" x={0.42} y={0.36} width={2.62} height={1.06} rx={0.08} fill="var(--seam)" opacity={0.6} />
         <g data-paint="charcoal">
           <rect x={0.4} y={0.33} width={2.62} height={1.06} rx={0.08} fill="var(--left)" />
-          <path d="M0.48 0.34H2.94" stroke="var(--rim)" strokeWidth={0.03} opacity={0.7} />
-          <circle cx={0.98} cy={0.86} r={0.37} fill="var(--seam)" />
-          <circle cx={1.94} cy={0.86} r={0.37} data-paint="brass" fill="#d9a514" />
+          <path data-shade="" d="M0.48 0.34H2.94" stroke="var(--rim)" strokeWidth={0.03} opacity={0.7} />
+          <circle data-shade="" cx={0.98} cy={0.86} r={0.37} fill="var(--seam)" />
+          <circle data-shade="" cx={1.94} cy={0.86} r={0.37} data-paint="brass" fill="#d9a514" />
           <Lamp x={2.65} y={0.68} r={0.075} color="#36c275" />
           <Lamp x={2.65} y={1.04} r={0.075} color="#ff4a36" ref={xrayOn} />
         </g>
-        <path d={VENTS} stroke="var(--rim)" strokeWidth={0.09} strokeLinecap="round" transform="translate(0.03 0.02)" />
-        <path d={VENTS} stroke="var(--seam)" strokeWidth={0.09} strokeLinecap="round" />
+        <path data-shade="" d={VENTS} stroke="var(--rim)" strokeWidth={0.09} strokeLinecap="round" transform="translate(0.03 0.02)" />
+        <path d={outline ? LINE_VENTS : VENTS} stroke="var(--seam)" strokeWidth={0.09} strokeLinecap="round" />
       </OnFace>
       <g ref={stop} {...parts.press("stop")} style={hue("#c8372d")}>
         <Upright x={1.76} z={FLOOR - 1.16} w={0.6} h={0.6} r={0.3} back={D - 0.12} front={D + 0.12} bevel={0.09} paint="accent" />
@@ -594,8 +635,8 @@ export function TheScanner({
       {/* the hood */}
       <Block x={0} y={0} w={W} d={D} r={0.2} z={FLOOR} h={TOP - FLOOR} bevel={0.13} seat />
       <OnFace face="top" at={[0, 0, TOP]} data-paint="white">
-        <rect x={0.55} y={0.55} width={W - 1.1} height={D - 1.1} rx={0.12} fill="none" stroke="var(--rim)" strokeWidth={0.05} transform="translate(0.04 0.04)" />
-        <rect x={0.55} y={0.55} width={W - 1.1} height={D - 1.1} rx={0.12} fill="none" stroke="var(--seam)" strokeWidth={0.035} opacity={0.65} />
+        <rect x={0.55} y={0.55} width={W - 1.1} height={D - 1.1} rx={0.12} data-shade="" fill="none" stroke="var(--rim)" strokeWidth={0.05} transform="translate(0.04 0.04)" />
+        <rect x={0.55} y={0.55} width={W - 1.1} height={D - 1.1} rx={0.12} fill="none" stroke="var(--seam)" strokeWidth={0.035} opacity={outline ? 1 : 0.65} />
         {[
           [0.85, 0.85, 12],
           [W - 0.85, 0.85, 40],
@@ -607,7 +648,7 @@ export function TheScanner({
       </OnFace>
       {/* the status lamp */}
       <Cylinder x={4.1} y={1.75} radius={0.38} z={TOP} h={0.12} bevel={0} paint="charcoal" seat />
-      <circle ref={amber} cx={LAMP[0]} cy={LAMP[1]} r={34} fill={`url(#${glow})`} style={{ opacity: 0 }} />
+      <circle data-shade="" ref={amber} cx={LAMP[0]} cy={LAMP[1]} r={34} fill={`url(#${glow})`} style={{ opacity: 0 }} />
       <g ref={lens} style={hue(GREEN)}>
         <Cylinder x={4.1} y={1.75} radius={0.29} z={TOP + 0.12} h={0.5} bevel={0.12} paint="accent" />
       </g>
@@ -620,8 +661,8 @@ export function TheScanner({
         {/* the notice the law puts on every one of these */}
         <g transform={`translate(${D - MOUTH.y - 1.02} 0.3)`}>
           <rect width={1.02} height={0.84} rx={0.06} fill="#e9b91c" />
-          <g fill="#1d1c18" transform="translate(0.51 0.42)">
-            <circle r={0.065} />
+          <g fill="#1d1c18" transform={outline ? "translate(0.51 0.42) scale(1.12)" : "translate(0.51 0.42)"}>
+            <circle r={outline ? 0.045 : 0.065} />
             {[0, 120, 240].map((angle) => (
               <path key={angle} transform={`rotate(${angle})`} d="M-0.055 -0.095L-0.155 -0.268A0.31 0.31 0 0 1 0.155 -0.268L0.055 -0.095A0.11 0.11 0 0 0 -0.055 -0.095Z" />
             ))}
@@ -629,8 +670,8 @@ export function TheScanner({
         </g>
         <g transform={`translate(${mouthRight} ${TOP - MOUTH.top})`} data-paint="charcoal">
           <rect x={-0.16} y={-0.16} width={MOUTH.d + 0.32} height={MOUTH.top - BELT + 0.5} rx={0.1} fill="var(--left)" />
-          <path d={`M-0.08 -0.15H${MOUTH.d + 0.08}`} stroke="var(--rim)" strokeWidth={0.03} opacity={0.8} />
-          <rect width={MOUTH.d} height={MOUTH.top - BELT + 0.2} fill="#08090a" />
+          <path data-shade="" d={`M-0.08 -0.15H${MOUTH.d + 0.08}`} stroke="var(--rim)" strokeWidth={0.03} opacity={0.8} />
+          <rect data-shade="" width={MOUTH.d} height={MOUTH.top - BELT + 0.2} fill="#08090a" />
         </g>
       </OnFace>
 
@@ -651,9 +692,9 @@ export function TheScanner({
             </g>
             <rect y={IMAGE} width={SCREEN.w} height={BAR} fill="#1b1e23" />
             <g transform={`translate(0.52 ${IMAGE + BAR / 2})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-              <circle r={0.21} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={0.07} />
+              <circle data-shade="" r={0.21} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={0.07} />
               <g ref={busy}>
-                <path d="M0 -0.21A0.21 0.21 0 0 1 0.21 0" stroke="#ffb020" strokeWidth={0.07} />
+                <path fill="none" d={outline ? "M0 -0.21A0.21 0.21 0 1 1 -0.21 0" : "M0 -0.21A0.21 0.21 0 0 1 0.21 0"} stroke="#ffb020" strokeWidth={0.07} />
               </g>
             </g>
             <g ref={good}>
@@ -665,14 +706,14 @@ export function TheScanner({
             </g>
             <Glare w={SCREEN.w} h={SCREEN.h} from={0.7} ref={glare} />
           </Recess>
-          <Lamp x={MONITOR.w - 0.4} y={3.15} r={0.045} color="#36c275" />
+          {outline ? null : <Lamp x={MONITOR.w - 0.4} y={3.15} r={0.045} color="#36c275" />}
         </OnFace>
       </g>
 
       {/* the way out */}
       <Deck from={W} to={OUT} ribs={ribsOut} end="out" />
       <OnFace face="top" at={[W, LANE.y, BELT]}>
-        <rect width={0.5} height={LANE.d} fill="#000" opacity={0.35} />
+        <rect data-shade="" width={0.5} height={LANE.d} fill="#000" opacity={0.35} />
       </OnFace>
 
       {Array.from({ length: STRIPS }, (_, i) => (
@@ -693,7 +734,7 @@ export function TheScanner({
           </g>
           <path d={CASE_HIT} fill="transparent" />
         </g>
-        <path ref={dark} d={DARK} fill="#08090a" opacity={0.66} style={{ pointerEvents: "none" }} />
+        <path data-shade="" ref={dark} d={DARK} fill="#08090a" opacity={0.66} style={{ pointerEvents: "none" }} />
       </g>
       <g style={{ pointerEvents: "none" }}>
         {Array.from({ length: STRIPS }, (_, i) => (

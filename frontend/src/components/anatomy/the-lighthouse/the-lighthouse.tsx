@@ -16,6 +16,7 @@ import {
   Recess,
   Screw,
   Shadow,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
@@ -132,6 +133,12 @@ const BANDS: [from: number, to: number, paint: Paint][] = [
   [0.65, 0.82, "accent"],
   [0.82, 1, "white"],
 ];
+/** what the reader sees of one band of the shaft: down one side, round the front, up the other, and back along its top */
+const bandOf = (from: number, to: number) => {
+  const near = (part: number) =>
+    Array.from({ length: 33 }, (_, i) => polar(FRONT + Math.PI / 2 - (i / 32) * Math.PI, shaftR(part), SHAFT + SHAFT_H * part));
+  return pathOf([...near(from), ...near(to).reverse()], true);
+};
 const WINDOW_AT = FRONT + 0.3;
 const WINDOWS = [0.565, 0.91];
 
@@ -155,9 +162,20 @@ const CONTOURS = [
   [[0.8, 1.8], [1.7, 0.75], [4.2, 0.66], [7, 0.75], [8.2, 1.65], [8.1, 3.4], [7, 4.5], [5, 4.75], [3.5, 5.75], [1.9, 5.65], [0.86, 4.4]],
   [[1.05, 2], [1.9, 1], [3.3, 0.92], [4.5, 1.5], [4.72, 2.8], [4.45, 4.2], [3.4, 5.25], [2.1, 5.2], [1.15, 4.1]],
   [[1.25, 2.15], [2.05, 1.2], [3.2, 1.14], [4.25, 1.75], [4.46, 2.8], [4.2, 3.95], [3.35, 4.8], [2.25, 4.8], [1.4, 3.9]],
-].map((points, i) => extrude(outline(points as Plane[]), DECK + SHEET * i, SHEET, VIEW, { convex: false }));
+].map((points, i) => ({ ...extrude(outline(points as Plane[]), DECK + SHEET * i, SHEET, VIEW, { convex: false }), foot: pathOf(outline(points as Plane[]).map(([x, y]) => iso([x, y, DECK + SHEET * i], VIEW)), true) }));
+const FOOT_LINE = CONTOURS[0]!.foot;
 
 function Ground({ from, to }: { from: number; to: number }) {
+  // in lines each sheet is one contour, and only the lowest shows its thickness
+  if (useOutline())
+    return (
+      <g data-paint="beige">
+        <path d={FOOT_LINE} />
+        {CONTOURS.slice(from, Math.min(to, 3)).map((sheet, i) => (
+          <path key={i} d={sheet.top} />
+        ))}
+      </g>
+    );
   return (
     <g data-paint="beige">
       {CONTOURS.slice(from, to).map((sheet, i) => (
@@ -188,16 +206,18 @@ const WARM = "#ffd07a";
 
 /** A sash window in the plane of its wall, its sill standing proud. */
 function Sash({ x, y, w, h, light }: { x: number; y: number; w: number; h: number; light: (el: SVGRectElement | null) => void }) {
+  const outline = useOutline();
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect x={-0.07} y={-0.07} width={w + 0.14} height={h + 0.14} fill="var(--rim)" stroke="var(--seam)" strokeWidth={0.02} strokeOpacity={0.5} />
+      <rect data-shade="" x={-0.07} y={-0.07} width={w + 0.14} height={h + 0.14} fill="var(--rim)" stroke="var(--seam)" strokeWidth={0.02} strokeOpacity={0.5} />
       <g data-paint="glass">
         <rect width={w} height={h} fill="#2a3036" />
-        <path d={`M0 0H${w}L0 ${h * 0.75}Z`} fill="#ffffff" opacity={0.13} />
+        <path data-shade="" d={`M0 0H${w}L0 ${h * 0.75}Z`} fill="#ffffff" opacity={0.13} />
       </g>
-      <rect ref={light} width={w} height={h} fill={WARM} style={{ opacity: 0 }} />
-      <path d={`M0 ${h / 2}H${w}M${w / 2} 0V${h}`} stroke="var(--rim)" strokeWidth={0.045} />
-      <rect x={-0.12} y={h + 0.05} width={w + 0.24} height={0.08} fill="var(--top)" stroke="var(--seam)" strokeWidth={0.018} strokeOpacity={0.55} />
+      <rect ref={light} width={w} height={h} fill={WARM} data-lit="" style={{ opacity: 0, "--lit": WARM } as React.CSSProperties} />
+      <path d={`M0 ${h / 2}H${w}M${w / 2} 0V${h}`} fill={outline ? "none" : undefined} stroke="var(--rim)" strokeWidth={0.045} />
+      <rect data-shade="" x={-0.12} y={h + 0.05} width={w + 0.24} height={0.08} fill="var(--top)" stroke="var(--seam)" strokeWidth={0.018} strokeOpacity={0.55} />
+      {outline && w > 0.4 ? <path d={`M-0.1 ${h + 0.13}H${w + 0.1}`} fill="none" /> : null}
     </g>
   );
 }
@@ -216,6 +236,8 @@ const LENS: [radius: number, z: number][] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) 
 const RIBS = [0, 1, 2, 3, 4, 5].map((i) => (i / 6) * TURN + TURN / 12 + TURN / 24);
 const REACH = 8.6;
 const NEAR = { from: 0.34, to: 1.32 };
+/* the same beam as its two edges, stopping inside the picture */
+const BEAM = { from: 0.34, to: 0.95, reach: 0.62 };
 
 /** The beam, painted once. SVG has no gradient that both widens and fades, and stacked wedges show their edges. */
 function paintBeam(colour: string, strength: number) {
@@ -252,7 +274,17 @@ const spokes = (count: number, near: boolean, radius: number, from: number, to: 
     .map((angle) => pathOf([polar(angle, radius, from), polar(angle, radius, to)]))
     .join("");
 
+const halfRing = (radius: number, z: number) => Array.from({ length: 25 }, (_, i) => polar(FRONT + Math.PI / 2 - (i / 24) * Math.PI, radius, z));
+
 function Railing({ near, ink }: { near: boolean; ink: string }) {
+  if (useOutline())
+    return (
+      <g>
+        {/* it stands on the rim here, which saves a line, and the near half hides the deck behind it */}
+        {near ? <path d={pathOf([...halfRing(DECK_R, FLOOR), ...halfRing(DECK_R, FLOOR + 0.54).reverse()], true)} fill="var(--top)" /> : null}
+        <path d={spokes(14, near, DECK_R, FLOOR, FLOOR + 0.54) + (near ? "" : arc(DECK_R, FLOOR + 0.54, false))} fill="none" />
+      </g>
+    );
   return (
     <g fill="none" stroke={ink} strokeLinecap="round">
       <path d={spokes(24, near, RAIL_R, FLOOR, FLOOR + 0.52)} strokeWidth={1.1} />
@@ -280,6 +312,7 @@ export function TheLighthouse({
   accent = "#b8321f",
   theme = "light",
   playing = true,
+  outline: lines = false,
   ...rest
 }: TheLighthouseProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -321,7 +354,7 @@ export function TheLighthouse({
           beam.style.display = shown ? "" : "none";
           if (!shown) return;
           beam.setAttribute("transform", beamMatrix(angle, GLASS_R * 0.98, REACH));
-          beam.style.opacity = String(bright * (1 - 0.35 * Math.abs(facing) ** 3));
+          beam.style.opacity = lines ? "1" : String(bright * (1 - 0.35 * Math.abs(facing) ** 3));
         });
         inner.current[i]?.setAttribute("transform", beamMatrix(angle, 0.3, GLASS_R - 0.3));
         const eye = eyes.current[i];
@@ -382,6 +415,9 @@ export function TheLighthouse({
         }}
         style={{ pointerEvents: "none" }}
       >
+        {lines ? (
+          <path d={`M0 ${-BEAM.from}L${BEAM.reach} ${-BEAM.to}M0 ${BEAM.from}L${BEAM.reach} ${BEAM.to}`} fill="none" />
+        ) : (
         <image
           ref={(el) => {
             rays.current[i * 2 + side] = el;
@@ -391,6 +427,7 @@ export function TheLighthouse({
           height={NEAR.to * 2}
           preserveAspectRatio="none"
         />
+        )}
       </g>
     ));
 
@@ -400,7 +437,7 @@ export function TheLighthouse({
   const wall = HOME.z + HOME.h;
 
   return (
-    <Figure {...rest} theme={theme} accent={accent} view={VIEW} frame={frame} label={`A model lighthouse, its beam turning. The plates read: ${[title, note].filter(Boolean).join(", ")}`}>
+    <Figure {...rest} outline={lines} theme={theme} accent={accent} view={VIEW} frame={frame} label={`A model lighthouse, its beam turning. The plates read: ${[title, note].filter(Boolean).join(", ")}`}>
       <defs>
         <linearGradient id={`${id}top`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="84">
           <stop offset="0" stopColor="#000000" />
@@ -443,23 +480,25 @@ export function TheLighthouse({
       </defs>
 
       <Shadow x={0} y={0} w={W} d={D} r={0.2} />
-      <circle ref={halo} cx={AXIS[0]} cy={AXIS[1] - LAMP * UP} r={RADIUS * 2.5} fill={`url(#${id}halo)`} style={{ pointerEvents: "none" }} />
+      <circle ref={halo} data-shade="" cx={AXIS[0]} cy={AXIS[1] - LAMP * UP} r={RADIUS * 2.5} fill={`url(#${id}halo)`} style={{ pointerEvents: "none" }} />
       {/* the far beams climb out of the picture, so they thin out before its edge */}
-      <g mask={`url(#${id}air)`}>{beamPair(0)}</g>
+      <g mask={lines ? undefined : `url(#${id}air)`}>{beamPair(0)}</g>
+      {/* two edges in front of the tower would cross everything on it, so in lines both pairs pass behind */}
+      {lines ? beamPair(1) : null}
 
       {/* the base, standing on a shadow gap */}
       <Block x={0.3} y={0.3} w={W - 0.6} d={D - 0.6} r={0.1} h={FOOT} bevel={0} paint="black" />
       <Block x={0} y={0} w={W} d={D} r={0.14} z={FOOT} h={DECK - FOOT} bevel={0.07} paint="charcoal" />
       <OnFace face="left" at={[0, D, DECK]}>
         <Plate x={1.5} w={6} y={0.27} h={0.94}>
-          <Words x={0.5} y={0.47} width={5} size={0.76} weight={680} stretch={110} align="middle" finish="engrave">
+          <Words x={0.5} y={0.47} width={5} size={0.76} weight={680} stretch={110} align="middle" finish={lines ? "print" : "engrave"}>
             {title}
           </Words>
         </Plate>
       </OnFace>
       <OnFace face="right" at={[W, D, DECK]}>
         <Plate x={0.95} w={4.9} y={0.27} h={0.94}>
-          <Words x={0.65} y={0.47} width={3.6} size={0.52} weight={640} stretch={108} align="middle" finish="engrave">
+          <Words x={0.65} y={0.47} width={3.6} size={0.52} weight={640} stretch={108} align="middle" finish={lines ? "print" : "engrave"}>
             {note}
           </Words>
         </Plate>
@@ -471,7 +510,10 @@ export function TheLighthouse({
       <g>
         <Cast x={AT.x - 1.3} y={AT.y - 1.45} w={3.1} d={2.9} r={1.45} z={GROUND} />
         <Turned rings={[[1.46, GROUND], [1.46, SHAFT]]} paint="grey" lid />
-        {BANDS.map(([from, to, paint]) => (
+        {lines ? <Turned paint="white" rings={[[shaftR(0), SHAFT], [shaftR(1), SHAFT + SHAFT_H]]} /> : null}
+        {BANDS.map(([from, to, paint]) => lines ? (
+          paint === "accent" ? <path key={from} data-paint="accent" d={bandOf(from, to)} /> : null
+        ) : (
           <Turned
             key={from}
             paint={paint}
@@ -502,30 +544,31 @@ export function TheLighthouse({
         {/* cast brackets, and the shade the deck throws on them */}
         <path
           data-paint="white"
-          d={Array.from({ length: 24 }, (_, i) => ((i + 0.5) / 24) * TURN)
-            .filter((at) => Math.cos(at - FRONT) > 0.05)
+          d={Array.from({ length: lines ? 12 : 24 }, (_, i) => ((i + 0.5) / (lines ? 12 : 24)) * TURN)
+            .filter((at) => Math.cos(at - FRONT) > (lines ? 0.55 : 0.05))
             .map((at) => pathOf([polar(at, 1, SHAFT + SHAFT_H + 0.05), polar(at, 1.13, SHAFT + SHAFT_H + 0.22), polar(at, 1.34, GALLERY)]))
             .join("")}
           fill="none"
           stroke="var(--seam)"
           strokeWidth={1.5}
           strokeLinecap="round"
-          opacity={0.7}
+          opacity={lines ? 1 : 0.7}
         />
       </g>
 
       {/* the gallery and the lantern, from the back rail to the front one */}
       <Turned rings={[[DECK_R, GALLERY], [DECK_R, FLOOR]]} paint="charcoal" lid />
       <Railing near={false} ink={iron} />
-      <Turned rings={[[0.88, FLOOR], [0.88, SILL]]} paint="white" lid />
+      <Turned rings={[[lines ? GLASS_R : 0.88, FLOOR], [lines ? GLASS_R : 0.88, SILL]]} paint="white" lid />
       <path className="figure-seat" data-paint="charcoal" d={arc(0.88, FLOOR)} />
-      <path d={hull([...disc(GLASS_R, SILL), ...disc(GLASS_R, HEAD)])} fill={light} opacity={0.26} />
-      <path d={spokes(MULLIONS, false, GLASS_R, SILL, HEAD)} stroke={iron} strokeWidth={1.2} opacity={0.7} />
+      <path d={hull([...disc(GLASS_R, SILL), ...disc(GLASS_R, HEAD)])} fill={light} opacity={0.26} data-shade="" />
+      {lines ? <path d={hull([...disc(GLASS_R, SILL), ...disc(GLASS_R, HEAD)])} /> : null}
+      <path data-shade="" d={spokes(MULLIONS, false, GLASS_R, SILL, HEAD)} stroke={iron} strokeWidth={1.2} opacity={0.7} />
       <Turned rings={[[0.3, SILL], [0.24, SILL + 0.12]]} paint="brass" />
       <g style={{ pointerEvents: "none" }}>
         <path d={hull(LENS.flatMap(([radius, z]) => disc(radius, z)))} fill={`url(#${id}lens)`} />
-        <path d={LENS.map(([radius, z]) => arc(radius, z)).join("")} fill="none" stroke="#5f6f61" strokeWidth={0.7} opacity={0.6} />
-        <path ref={ribs} fill="none" stroke="#8d6a2c" strokeWidth={1.1} />
+        <path data-shade="" d={LENS.map(([radius, z]) => arc(radius, z)).join("")} fill="none" stroke="#5f6f61" strokeWidth={0.7} opacity={0.6} />
+        <path ref={ribs} data-shade="" fill="none" stroke="#8d6a2c" strokeWidth={1.1} />
         {[0, 1].map((i) => (
           <g
             key={i}
@@ -534,7 +577,7 @@ export function TheLighthouse({
             }}
           >
             <circle r={0.3} fill="#fff4cf" stroke="#8d6a2c" strokeWidth={0.05} />
-            <circle r={0.21} fill="#fffaf0" stroke="#a98f52" strokeWidth={0.028} />
+            <circle data-shade="" r={0.21} fill="#fffaf0" stroke="#a98f52" strokeWidth={0.028} />
             <circle r={0.12} fill="#ffffff" stroke="#c9b070" strokeWidth={0.024} />
           </g>
         ))}
@@ -545,35 +588,38 @@ export function TheLighthouse({
             ref={(el) => {
               inner.current[i] = el;
             }}
+            data-shade=""
             d={`M0 -0.26L1 -${NEAR.from}V${NEAR.from}L0 0.26Z`}
             fill={light}
             opacity={0.3}
           />
         ))}
-        <circle ref={flare} cx={AXIS[0]} cy={AXIS[1] - LAMP * UP} r={RADIUS * 0.95} fill={`url(#${id}flare)`} />
+        <circle ref={flare} data-shade="" cx={AXIS[0]} cy={AXIS[1] - LAMP * UP} r={RADIUS * 0.95} fill={`url(#${id}flare)`} />
       </g>
-      <path d={hull([...disc(GLASS_R, SILL), ...disc(GLASS_R, HEAD)])} fill={`url(#${id}pane)`} />
-      <g fill="none" stroke={iron}>
+      <path d={hull([...disc(GLASS_R, SILL), ...disc(GLASS_R, HEAD)])} fill={`url(#${id}pane)`} data-shade="" />
+      {lines ? <path d={[-0.72, 0.72].map((at) => pathOf([polar(FRONT + at, GLASS_R, SILL), polar(FRONT + at, GLASS_R, HEAD)])).join("")} fill="none" /> : null}
+      <g fill="none" stroke={iron} data-shade="">
         <path d={spokes(MULLIONS, true, GLASS_R, SILL, HEAD)} strokeWidth={1.5} />
         <path d={arc(GLASS_R, SILL + 0.02)} strokeWidth={2} />
       </g>
       <Turned rings={[[0.86, HEAD - 0.04], [0.98, EAVES]]} paint="charcoal" lid />
       <Turned rings={ROOF} paint="charcoal" />
-      <path d={hull(ROOF.flatMap(([radius, z]) => disc(radius, z)))} fill={`url(#${id}roof)`} />
+      <path d={hull(ROOF.flatMap(([radius, z]) => disc(radius, z)))} fill={`url(#${id}roof)`} data-shade="" />
       <g data-paint="charcoal" fill="none">
         <path
           d={Array.from({ length: 10 }, (_, i) => ((i + 0.5) / 10) * TURN)
-            .filter((at) => Math.cos(at - FRONT) > -0.3)
+            .filter((at) => Math.cos(at - FRONT) > (lines ? 0.3 : -0.3))
             .map((at) => pathOf(ROOF.map(([radius, z]) => polar(at, radius, z))))
             .join("")}
+          fill="none"
           stroke="var(--seam)"
           strokeWidth={0.9}
-          opacity={0.65}
+          opacity={lines ? 1 : 0.65}
         />
         <path className="figure-rim" d={arc(0.98, EAVES)} />
       </g>
       <Turned rings={[[0.12, EAVES + 0.72], [0.12, EAVES + 0.88]]} paint="charcoal" lid />
-      <path d={pathOf([polar(0, 0, EAVES + 1.1), polar(0, 0, TIP)])} stroke={iron} strokeWidth={1.4} strokeLinecap="round" />
+      <path d={pathOf([polar(0, 0, EAVES + 1.1), polar(0, 0, TIP)])} fill="none" stroke={iron} strokeWidth={1.4} strokeLinecap="round" />
       <Ball z={EAVES + 1.02} r={0.17} />
       <Railing near ink={iron} />
 
@@ -583,12 +629,12 @@ export function TheLighthouse({
         <Block x={PORCH.x} y={AT.y + 0.9} w={PORCH.w} d={PORCH.front - AT.y - 0.9} r={0} z={GROUND + 0.1} h={PORCH.h} bevel={0.02} seat />
         <Block x={PORCH.x - 0.1} y={AT.y + 0.95} w={PORCH.w + 0.2} d={PORCH.front - AT.y - 0.83} r={0} z={GROUND + 0.1 + PORCH.h} h={0.12} bevel={0.03} paint="charcoal" />
         <OnFace face="left" at={[DOOR.x, PORCH.front, GROUND + 0.1 + DOOR.h]} data-paint="white">
-          <rect x={-0.08} y={-0.08} width={DOOR.w + 0.16} height={DOOR.h + 0.08} fill="var(--rim)" stroke="var(--seam)" strokeWidth={0.02} strokeOpacity={0.5} />
+          <rect data-shade="" x={-0.08} y={-0.08} width={DOOR.w + 0.16} height={DOOR.h + 0.08} fill="var(--rim)" stroke="var(--seam)" strokeWidth={0.02} strokeOpacity={0.5} />
           <Recess face="left" w={DOOR.w} h={DOOR.h} r={0} depth={0.14} floor="black">
             <rect width={DOOR.w} height={DOOR.h + 0.2} fill={WARM} />
           </Recess>
         </OnFace>
-        <g ref={spill} style={{ pointerEvents: "none" }}>
+        <g ref={spill} data-shade="" style={{ pointerEvents: "none" }}>
           <path
             d={flat(
               [DOOR.x + 0.1, PORCH.front, GROUND + 0.1],
@@ -603,9 +649,9 @@ export function TheLighthouse({
         <g ref={leaf} data-paint="charcoal">
           <rect y={-DOOR.h} width={DOOR.w} height={DOOR.h} fill="var(--left)" stroke="var(--seam)" strokeWidth={0.025} />
           {[-DOOR.h + 0.1, -DOOR.h + 0.56].map((y) => (
-            <rect key={y} x={0.1} y={y} width={DOOR.w - 0.2} height={0.36} fill="var(--right)" stroke="var(--rim)" strokeOpacity={0.35} strokeWidth={0.02} />
+            <rect key={y} x={0.1} y={y} width={DOOR.w - 0.2} height={0.36} fill="var(--right)" stroke="var(--rim)" strokeOpacity={lines ? 1 : 0.35} strokeWidth={0.02} />
           ))}
-          <circle cx={DOOR.w - 0.07} cy={-0.5} r={0.042} fill="#e6c88a" />
+          <circle data-shade="" cx={DOOR.w - 0.07} cy={-0.5} r={0.042} fill="#e6c88a" />
         </g>
       </g>
 
@@ -622,8 +668,8 @@ export function TheLighthouse({
           climb.onPointerLeave();
         }}
       >
-        <path d={hull([...disc(1.35, SHAFT), ...disc(1, SHAFT + SHAFT_H)])} />
-        <path d={hull(cornersOf(PORCH.x - 0.16, AT.y + 0.9, GROUND, PORCH.w + 0.32, 1.54, PORCH.h + 0.22).map((point) => iso(point, VIEW)))} />
+        <path fill="transparent" d={hull([...disc(1.35, SHAFT), ...disc(1, SHAFT + SHAFT_H)])} />
+        <path fill="transparent" d={hull(cornersOf(PORCH.x - 0.16, AT.y + 0.9, GROUND, PORCH.w + 0.32, 1.54, PORCH.h + 0.22).map((point) => iso(point, VIEW)))} />
       </g>
 
       {/* the cottage */}
@@ -638,7 +684,7 @@ export function TheLighthouse({
           <path d={flat([HOME.x, front, HOME.z], [side, front, HOME.z], [side, front, HOME.z + 0.16], [HOME.x, front, HOME.z + 0.16])} fill="var(--left)" />
           <path d={flat([side, front, HOME.z], [side, HOME.y, HOME.z], [side, HOME.y, HOME.z + 0.16], [side, front, HOME.z + 0.16])} fill="var(--right)" />
         </g>
-        <path d={flat([HOME.x, front, wall], [side, front, wall], [side, front, wall - 0.3], [HOME.x, front, wall - 0.3])} fill="var(--seam)" opacity={0.3} />
+        <path d={flat([HOME.x, front, wall], [side, front, wall], [side, front, wall - 0.3], [HOME.x, front, wall - 0.3])} fill="var(--seam)" opacity={0.3} data-shade="" />
         <OnFace face="left" at={[HOME.x, front, wall]}>
           {[0.42, 1.93].map((x, i) => (
             <Sash
@@ -708,14 +754,14 @@ export function TheLighthouse({
       {/* the button that lights it */}
       <OnFace face="top" at={[BUTTON.x, BUTTON.y, DECK]} data-paint="brass">
         <circle r={0.56} fill="var(--right)" />
-        <circle r={0.52} fill="var(--top)" />
-        <circle r={0.41} fill="#1a1a1c" />
+        <circle data-shade="" r={0.52} fill="var(--top)" />
+        <circle data-shade="" r={0.41} fill="#1a1a1c" />
       </OnFace>
       <g ref={button}>
         <Cylinder x={BUTTON.x} y={BUTTON.y} radius={0.36} z={DECK - 0.02} h={0.26} bevel={0.09} paint="steel" />
       </g>
 
-      {beamPair(1)}
+      {lines ? null : beamPair(1)}
 
       {/* and the same for the lantern and the button */}
       <path d={hull([...disc(1.5, GALLERY), ...disc(1.1, HEAD), ...disc(0.2, TIP - 0.4)])} fill="transparent" {...parts.press("lantern", flashAgain, FEEL.solid)} />
@@ -732,9 +778,9 @@ export function TheLighthouse({
 function Plate({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children: React.ReactNode }) {
   return (
     <g transform={`translate(${x} ${y})`} data-paint="brass">
-      <rect x={0.03} y={0.05} width={w} height={h} rx={0.08} fill="#000000" opacity={0.4} />
+      <rect data-shade="" x={0.03} y={0.05} width={w} height={h} rx={0.08} fill="#000000" opacity={0.4} />
       <rect width={w} height={h} rx={0.08} fill="var(--left)" />
-      <rect x={0.025} y={0.025} width={w - 0.05} height={h - 0.05} rx={0.06} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.6} />
+      <rect data-shade="" x={0.025} y={0.025} width={w - 0.05} height={h - 0.05} rx={0.06} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.6} />
       <Screw x={0.24} y={h / 2} r={0.07} turn={18} />
       <Screw x={w - 0.24} y={h / 2} r={0.07} turn={71} />
       {children}

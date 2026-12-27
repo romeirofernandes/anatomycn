@@ -19,12 +19,14 @@ import {
   Screw,
   Seam,
   Shadow,
+  Tube,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
   Words,
 } from "@/components/anatomy/figure-kit/figure-kit";
-import { cameraOf, circleRing, iso, onTop, pathOf, ringOf, topMatrix, type Flat, type Plane } from "@/components/anatomy/iso-kit";
+import { cameraOf, circleRing, iso, onTop, pathOf, ringOf, sideSeam, topMatrix, type Flat, type Plane } from "@/components/anatomy/iso-kit";
 
 export type SwitchboardProps = FigureBaseProps & {
   /** your product: the name on the unit */
@@ -47,6 +49,9 @@ const CHANNELS = 6;
 const laneOf = (i: number) => 1.2 + PITCH * i;
 const JACK_Z = 1.12;
 const NUT = 0.2;
+
+/** a thin plate is one edge in the outline, not two */
+const THIN = 0.001;
 
 const PLATE = { w: 1.14, from: 5.05, to: 0.75 };
 const LAMP_Y = 5.62;
@@ -137,7 +142,7 @@ function Turnings({ parts, metal, matte }: { parts: Turned[]; metal: string; mat
         fill={`url(#${paint === "steel" || paint === "brass" ? metal : matte})`}
       />
       <ellipse cx={to * SHORT} rx={r2 * ROUND} ry={r2} fill="var(--left)" />
-      <path d={`M${to * SHORT} ${-r2}A${r2 * ROUND} ${r2} 0 0 0 ${to * SHORT} ${r2}`} fill="none" stroke="var(--rim)" strokeWidth={0.022} opacity={0.7} />
+      <path data-shade="" d={`M${to * SHORT} ${-r2}A${r2 * ROUND} ${r2} 0 0 0 ${to * SHORT} ${r2}`} fill="none" stroke="var(--rim)" strokeWidth={0.022} opacity={0.7} />
     </g>
   ));
 }
@@ -150,6 +155,12 @@ const SHAFT_PARTS: Turned[] = [
   { from: NUT - SHAFT + 0.55, to: NUT - SHAFT + 0.62, r: 0.2, paint: "rubber" },
   { from: NUT - SHAFT + 0.62, to: NUT + 0.02, r: 0.2, paint: "steel" },
 ];
+/* the outline keeps the tip, one contact ring and the shank */
+const PLAIN_SHAFT: Turned[] = [
+  { from: NUT - SHAFT, to: NUT - SHAFT + 0.24, r: 0.09, r2: 0.2, paint: "steel" },
+  { from: NUT - SHAFT + 0.24, to: NUT - SHAFT + 0.6, r: 0.2, paint: "steel" },
+  { from: NUT - SHAFT + 0.6, to: NUT + 0.02, r: 0.2, paint: "steel" },
+];
 const BODY_PARTS: Turned[] = [
   { from: NUT, to: NUT + 0.16, r: 0.34, paint: "steel" },
   { from: NUT + 0.16, to: NUT + BARREL, r: 0.4, paint: "steel" },
@@ -159,7 +170,7 @@ const KNURL = Array.from({ length: 9 }, (_, i) => {
   const v = 0.4 * Math.sin(((i - 4) / 9) * Math.PI);
   const bow = -Math.sqrt(0.16 - v * v) * ROUND;
   return `M${(NUT + 0.92) * SHORT + bow} ${v}h${0.22 * SHORT}`;
-}).join("");
+});
 
 /* the socket's hex nut, seen from the front left */
 const HEX = Array.from({ length: 6 }, (_, i): Plane => [Math.cos((i * Math.PI) / 3 + 0.26) * 0.55, Math.sin((i * Math.PI) / 3 + 0.26) * 0.55]);
@@ -170,7 +181,7 @@ function Socket({ i, metal, matte }: { i: number; metal: string; matte: string }
   return (
     <>
       <g data-paint="steel">
-        <OnFace face="left" at={[x, D, JACK_Z]}>
+        <OnFace face="left" at={[x, D, JACK_Z]} data-shade="">
           <circle r={0.66} fill="var(--seam)" opacity={0.7} />
           <circle r={0.62} fill="var(--right)" />
           <circle r={0.6} cx={-0.02} cy={-0.02} fill="var(--left)" />
@@ -189,7 +200,7 @@ function Socket({ i, metal, matte }: { i: number; metal: string; matte: string }
         <path d={pathOf(HEX.map((p) => at(p, 0.13)), true)} fill="var(--left)" stroke="var(--rim)" strokeWidth={0.7} strokeLinejoin="round" />
       </g>
       <g transform={axisAt(x, D, JACK_Z)}>
-        <Turnings parts={[{ from: 0.12, to: NUT, r: 0.35, paint: "steel" }]} metal={metal} matte={matte} />
+        <Turnings parts={useOutline() ? [] : [{ from: 0.12, to: NUT, r: 0.35, paint: "steel" }]} metal={metal} matte={matte} />
         <ellipse cx={NUT * SHORT} rx={0.245 * ROUND} ry={0.245} fill="#08080a" />
       </g>
     </>
@@ -206,7 +217,7 @@ const SWAY: Feel = [95, 8];
 const PUSH = 0.44;
 const GAPS = [0.62, 0.56, 0.5, 0.45, 0.42, 0.42];
 const startOf = (i: number) => 0.3 + GAPS.slice(0, i).reduce((sum, gap) => sum + gap, 0);
-export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", playing = true, ...rest }: SwitchboardProps) {
+export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", playing = true, outline = false, ...rest }: SwitchboardProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const moving = React.useRef<Record<string, SVGElement | null>>({});
   const time = React.useRef(0);
@@ -287,6 +298,7 @@ export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", pla
   return (
     <Figure
       {...rest}
+      outline={outline}
       accent={accent}
       view={VIEW}
       frame={frame}
@@ -331,7 +343,11 @@ export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", pla
       <Shadow {...GROMMET} />
 
       <Block x={0} y={0} w={W} d={D} r={0.35} h={H} bevel={0.08} paint="charcoal" />
-      <Seam x={0} y={0} w={W} d={D} r={0.35} z={0.24} paint="charcoal" />
+      {outline ? (
+        <path d={sideSeam({ x: 0, y: 0, w: W, d: D, r: 0.35 }, 0.24, VIEW)} fill="none" stroke="var(--seam)" />
+      ) : (
+        <Seam x={0} y={0} w={W} d={D} r={0.35} z={0.24} paint="charcoal" />
+      )}
 
       {/* the end: vents, and the two screws that hold the shell */}
       <OnFace face="right" at={[W, D, H]} data-paint="charcoal">
@@ -343,20 +359,20 @@ export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", pla
       </OnFace>
 
       {/* the panel: brushed steel, one engraved plate and one lamp to a channel */}
-      <Block x={0.14} y={0.14} w={W - 0.28} d={D - 0.28} r={0.24} z={H} h={PANEL} bevel={0.04} paint="steel" seat />
+      <Block x={0.14} y={0.14} w={W - 0.28} d={D - 0.28} r={0.24} z={outline ? TOP - THIN : H} h={outline ? THIN : PANEL} bevel={0.04} paint="steel" seat />
       <OnFace face="top" at={[0, 0, TOP]} data-paint="steel">
         {[[0.42, 0.42], [W - 0.42, 0.42], [0.42, D - 0.42], [W - 0.42, D - 0.42]].map(([x, y], i) => (
           <Screw key={i} x={x!} y={y!} r={0.13} turn={18 + i * 31} />
         ))}
         {names.map((_, i) => (
           <React.Fragment key={i}>
-            <circle ref={keep(`glow${i}`)} cx={laneOf(i)} cy={LAMP_Y} r={0.62} fill={`url(#${halo})`} style={{ opacity: 0 }} />
+            <circle data-shade="" ref={keep(`glow${i}`)} cx={laneOf(i)} cy={LAMP_Y} r={0.62} fill={`url(#${halo})`} style={{ opacity: 0 }} />
             <g transform={`translate(${laneOf(i)} ${LAMP_Y})`}>
-              <circle r={0.25} fill="var(--seam)" />
-              <circle r={0.17} fill="color-mix(in oklab, var(--accent) 26%, #0b0b0c)" />
-              <g ref={keep(`lamp${i}`)} style={{ opacity: 0 }}>
-                <circle r={0.17} fill="var(--accent)" />
-                <circle r={0.07} cx={-0.035} cy={-0.04} fill="#ffffff" opacity={0.85} />
+              <circle data-shade="" r={0.25} fill="var(--seam)" />
+              <circle r={outline ? 0.24 : 0.17} fill="color-mix(in oklab, var(--accent) 26%, #0b0b0c)" />
+              <g ref={keep(`lamp${i}`)} data-paint={outline ? "accent" : undefined} style={{ opacity: 0 }}>
+                <circle r={outline ? 0.24 : 0.17} fill="var(--accent)" />
+                <circle data-shade="" r={0.07} cx={-0.035} cy={-0.04} fill="#ffffff" opacity={0.85} />
               </g>
             </g>
           </React.Fragment>
@@ -364,7 +380,7 @@ export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", pla
       </OnFace>
       {names.map((name, i) => (
         <React.Fragment key={i}>
-          <Block x={laneOf(i) - PLATE.w / 2} y={PLATE.to} w={PLATE.w} d={PLATE.from - PLATE.to} r={0.1} z={TOP} h={0.05} bevel={0.03} paint="black" seat />
+          <Block x={laneOf(i) - PLATE.w / 2} y={PLATE.to} w={PLATE.w} d={PLATE.from - PLATE.to} r={0.1} z={outline ? TOP + 0.05 : TOP} h={outline ? THIN : 0.05} bevel={0.03} paint="black" seat />
           <g transform={depthwise(laneOf(i), PLATE.from, TOP + 0.05)} data-paint="black">
             <Words x={0.32} y={0} width={PLATE.from - PLATE.to - 0.64} size={0.82} weight={620} stretch={106}>
               {name}
@@ -379,16 +395,16 @@ export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", pla
           {hub}
         </Words>
       </g>
-      <Cylinder x={MASTER_X} y={BUTTON_Y} radius={0.8} z={TOP} h={0.08} bevel={0.04} paint="black" seat />
+      <Cylinder x={MASTER_X} y={BUTTON_Y} radius={outline ? 0.86 : 0.8} z={outline ? TOP + 0.08 : TOP} h={outline ? THIN : 0.08} bevel={0.04} paint="black" seat />
       <OnFace face="top" at={[MASTER_X, BUTTON_Y, TOP + 0.08]}>
         <circle r={0.68} fill="#0b0b0c" />
-        <g ref={keep("ring")}>
-          <circle r={1.2} fill={`url(#${halo})`} opacity={0.7} />
-          <circle r={0.66} fill="var(--accent)" />
+        <g ref={keep("ring")} data-paint={outline ? "accent" : undefined}>
+          <circle data-shade="" r={1.2} fill={`url(#${halo})`} opacity={0.7} />
+          <circle r={outline ? 0.68 : 0.66} fill="var(--accent)" />
         </g>
       </OnFace>
       <g ref={keep("button")}>
-        <Cylinder x={MASTER_X} y={BUTTON_Y} radius={0.54} z={TOP + 0.08} h={0.26} bevel={0.07} paint="charcoal" />
+        <Cylinder x={MASTER_X} y={BUTTON_Y} radius={outline ? 0.5 : 0.54} z={TOP + 0.08} h={0.26} bevel={0.07} paint="charcoal" />
       </g>
       <g {...parts.press("button")} onClick={again}>
         <path d={BUTTON_HIT} fill="transparent" />
@@ -397,7 +413,7 @@ export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", pla
       {/* the front: a number and a socket to a channel */}
       <OnFace face="left" at={[0, D, H]} data-paint="charcoal">
         {names.map((_, i) => (
-          <Words key={i} x={laneOf(i) - 0.4} y={0.4} width={0.8} size={0.42} weight={620} align="middle" tone="soft">
+          <Words key={i} x={laneOf(i) - 0.4} y={0.4} width={0.8} size={0.42} weight={620} align="middle" tone={outline ? "ink" : "soft"}>
             {String(i + 1)}
           </Words>
         ))}
@@ -408,7 +424,7 @@ export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", pla
 
       <Block {...GROMMET} bevel={0.06} paint="charcoal" />
       <OnFace face="top" at={[0, 0, GROMMET.h]}>
-        <Recess face="top" {...SLOT} h={SLOT.d} r={0.47} depth={0.35} paint="charcoal" floor="black" />
+        <Recess face="top" {...SLOT} h={SLOT.d} r={0.47} depth={outline ? 0 : 0.35} paint="charcoal" floor="black" />
       </OnFace>
 
       <g className="figure-shadow" data-close="" style={{ fill: "none" }}>
@@ -423,31 +439,41 @@ export function Switchboard({ hub = "Acme", apps = APPS, accent = "#2fc777", pla
           <g transform={axisAt(laneOf(i), D, JACK_Z)}>
             <g clipPath={`url(#${bore})`}>
               <g ref={keep(`shaft${i}`)}>
-                <Turnings parts={SHAFT_PARTS} metal={metal} matte={matte} />
+                <Turnings parts={outline ? PLAIN_SHAFT : SHAFT_PARTS} metal={metal} matte={matte} />
               </g>
             </g>
             <g ref={keep(`body${i}`)}>
               <Turnings parts={BODY_PARTS} metal={metal} matte={matte} />
-              <path d={KNURL} data-paint="steel" stroke="var(--seam)" strokeWidth={0.035} opacity={0.6} />
+              <path d={(outline ? KNURL.slice(2, 7) : KNURL).join("")} data-paint="steel" stroke="var(--seam)" strokeWidth={0.035} opacity={outline ? 1 : 0.6} />
             </g>
           </g>
           <g clipPath={`url(#${desk})`} data-paint="beige">
             <g ref={keep(`wire${i}`)}>
-              <path {...cable} stroke="var(--seam)" strokeWidth={CABLE * 2 * K} />
-              <path {...cable} stroke="var(--right)" strokeWidth={CABLE * 1.8 * K} />
-              <path {...cable} stroke="var(--left)" strokeWidth={CABLE * 1.25 * K} transform="translate(-0.9 -1.1)" />
-              <path {...cable} stroke="var(--rim)" strokeWidth={CABLE * 0.45 * K} transform="translate(-1.5 -2)" opacity={0.8} />
-              {/* the turns of the braid */}
-              <path {...cable} strokeLinecap="butt" stroke="var(--seam)" strokeWidth={CABLE * 1.7 * K} strokeDasharray="0.8 2.4" opacity={0.3} />
+              {outline ? (
+                <Tube width={CABLE * 2 * K} />
+              ) : (
+                <>
+                  <path {...cable} stroke="var(--seam)" strokeWidth={CABLE * 2 * K} />
+                  <path {...cable} stroke="var(--right)" strokeWidth={CABLE * 1.8 * K} />
+                  <path {...cable} stroke="var(--left)" strokeWidth={CABLE * 1.25 * K} transform="translate(-0.9 -1.1)" />
+                  <path {...cable} stroke="var(--rim)" strokeWidth={CABLE * 0.45 * K} transform="translate(-1.5 -2)" opacity={0.8} />
+                  {/* the turns of the braid */}
+                  <path {...cable} strokeLinecap="butt" stroke="var(--seam)" strokeWidth={CABLE * 1.7 * K} strokeDasharray="0.8 2.4" opacity={0.3} />
+                </>
+              )}
             </g>
           </g>
         </React.Fragment>
       ))}
 
+      {/* the cables end on the near lip of the slot, so it is drawn once more over them */}
+      {outline ? <path d={pathOf(LIP)} fill="none" stroke="var(--seam)" style={{ "--line-width": 0.8 } as React.CSSProperties} /> : null}
+
       {/* what the pointer finds: these never move, whatever the parts do */}
       {wired.map((i) => (
         <path
           key={i}
+          data-tube="hit"
           d={AT_REST[i]!.d}
           {...cable}
           stroke="transparent"

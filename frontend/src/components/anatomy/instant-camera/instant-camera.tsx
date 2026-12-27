@@ -18,11 +18,13 @@ import {
   Screw,
   Shadow,
   Upright,
+  useOutline,
   useParts,
   useTimeline,
   useView,
   viewOf,
   Words,
+  fade,
 } from "@/components/anatomy/figure-kit/figure-kit";
 import { iso, pathOf, ringOf, type Point3 } from "@/components/anatomy/iso-kit";
 
@@ -223,11 +225,12 @@ function Barrel({ r, from, to, bevel, paint }: { r: number; from: number; to: nu
 /** A parting line round the shell at depth `y`, over the top and down the side. */
 function Girdle({ y }: { y: number }) {
   const view = useView();
+  const outline = useOutline();
   const line = ringOf({ x: 0, y: 0, w: W, d: H, r: ROUND }, 12).filter(([x, z]) => x > ROUND * 0.35 && z > DECK && (z >= H - ROUND || x >= W - 0.01));
   const d = pathOf([...line.sort((a, b) => a[0] - b[0] || b[1] - a[1]).map(([x, z]) => iso([x, y, z], view)), iso([W, y, DECK], view)]);
   return (
     <g data-paint="white">
-      <path className="figure-seam" d={d} opacity={0.75} />
+      <path className="figure-seam" fill="none" d={d} opacity={outline ? 1 : 0.75} />
       <path className="figure-seam" data-lip="" d={d} transform="translate(-0.9 0.5)" />
     </g>
   );
@@ -235,11 +238,13 @@ function Girdle({ y }: { y: number }) {
 
 /* the ribs of the focus ring, seen edge on; `turn` in degrees */
 const RIBS = 60;
-const ribsAt = (turn: number) =>
-  Array.from({ length: RIBS }, (_, i) => {
-    const angle = ((i * 360) / RIBS + turn) * (Math.PI / 180);
+const LINE_RIBS = 40;
+/** `edge` is how near the outline of the ring a rib may come: they bunch up there */
+const ribsAt = (turn: number, count = RIBS, edge = 0.03) =>
+  Array.from({ length: count }, (_, i) => {
+    const angle = ((i * 360) / count + turn) * (Math.PI / 180);
     const [x, z] = [Math.cos(angle), Math.sin(angle)];
-    if (x * 0.612 + z * 0.5 < 0.03) return "";
+    if (x * 0.612 + z * 0.5 < edge) return "";
     return pathOf([at(LENS.x + x * RING.r, RING.from + 0.12, LENS.z + z * RING.r), at(LENS.x + x * RING.r, RING.to - 0.12, LENS.z + z * RING.r)]);
   }).join("");
 
@@ -249,9 +254,24 @@ const TICKS = Array.from({ length: 24 }, (_, i) => {
   return `M${x * 1.72} ${y * 1.72}L${x * (i % 3 ? 1.8 : 1.88)} ${y * (i % 3 ? 1.8 : 1.88)}`;
 }).join("");
 
+/* in lines, one to the hour, and the top one left out for the dot */
+const LINE_TICKS = Array.from({ length: 12 }, (_, i) => {
+  const angle = (i * Math.PI) / 6;
+  const [x, y] = [Math.cos(angle), Math.sin(angle)];
+  return i === 9 ? "" : `M${x * 1.74} ${y * 1.74}L${x * 1.88} ${y * 1.88}`;
+}).join("");
+
 /** What is inside the nose: black steps going down to a coated front element. */
 function Glass() {
   const id = React.useId();
+  if (useOutline())
+    return (
+      <g>
+        <circle r={1.56} />
+        <circle cx={0.18} cy={-0.147} r={1.14} />
+        <circle cx={0.24} cy={-0.196} r={0.42} />
+      </g>
+    );
   const steps = [
     { r: 1.56, depth: 0, fill: "#050506" },
     { r: 1.5, depth: 0.05, fill: "#2b2c30" },
@@ -306,6 +326,7 @@ export function InstantCamera({
   brand = "Acme",
   accent = "#d93a2b",
   playing = true,
+  outline = false,
   ...rest
 }: InstantCameraProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -342,7 +363,7 @@ export function InstantCamera({
       pose.sag += lift * 0.3;
       const there = now < LEAVE ? 1 - during(now, 0.08, LEAVE - 0.08, ease.linear) : now > EJECT ? 1 : 0;
       sheet.current?.setAttribute("transform", matrixOf(pose));
-      if (print.current) print.current.style.opacity = String(there);
+      fade(print.current, there, outline);
       if (shade.current) {
         const height = Math.max(0, pose.z - pose.sag / 2);
         shade.current.setAttribute("d", outlineOf({ ...pose, z: 0, sag: 0, y: pose.y + 0.06 + height * 0.12 }));
@@ -360,7 +381,7 @@ export function InstantCamera({
       if (burst.current) burst.current.style.opacity = String(light);
 
       const turn = parts.at("lens") * 14;
-      ribs.current?.setAttribute("d", ribsAt(turn));
+      ribs.current?.setAttribute("d", outline ? ribsAt(turn, LINE_RIBS, 0.26) : ribsAt(turn));
       ticks.current?.setAttribute("transform", `rotate(${-turn})`);
     },
   });
@@ -371,12 +392,15 @@ export function InstantCamera({
     jump(0);
   };
 
+  // in lines the film box is wider still, so its edge and the shell's stay two lines
+  const skirt = outline ? 0.34 : SKIRT;
   const spoken = [name, role].filter(Boolean).join(", ");
   const glow = at(FLASH.x + FLASH.w / 2, FRONT, H - FLASH.y - FLASH.h / 2);
 
   return (
     <Figure
       {...rest}
+      outline={outline}
       accent={accent}
       view={VIEW}
       frame={frame}
@@ -411,21 +435,21 @@ export function InstantCamera({
       <Shadow x={0} y={0} w={W} d={D} r={1} />
 
       {/* the film box: a deck in front of the shell, and the slot under it */}
-      <Block x={-SKIRT} y={-0.7} w={W + SKIRT * 2} d={D + 0.7} r={1} h={DECK} bevel={0.24} />
+      <Block x={-skirt} y={-0.7} w={W + skirt * 2} d={D + 0.7} r={1} h={DECK} bevel={0.24} />
       <OnFace face="top" at={[0, FRONT, DECK]}>
-        <rect x={0.35} width={W - 0.5} height={0.8} fill={`url(#${id}deck)`} opacity={0.5} />
-        <rect x={LENS.x - 1.9} width={3.8} height={1.45} rx={0.5} fill={`url(#${id}deck)`} />
+        <rect data-shade="" x={0.35} width={W - 0.5} height={0.8} fill={`url(#${id}deck)`} opacity={0.5} />
+        <rect data-shade="" x={LENS.x - 1.9} width={3.8} height={1.45} rx={0.5} fill={`url(#${id}deck)`} />
       </OnFace>
       <OnFace face="left" at={[0, D, DECK]} data-paint="rubber">
         <rect x={1.12} y={0.84} width={W - 2.24} height={0.92} rx={0.3} fill="var(--top)" stroke="var(--seam)" strokeWidth={0.03} />
-        <path d={`M1.42 0.87H${W - 1.42}`} stroke="var(--rim)" strokeWidth={0.04} />
+        <path data-shade="" d={`M1.42 0.87H${W - 1.42}`} stroke="var(--rim)" strokeWidth={0.04} />
         <rect x={1.42} y={DECK - SLOT - 0.13} width={W - 2.84} height={0.26} rx={0.1} fill="#000" />
-        <path d={`M1.52 ${DECK - SLOT + 0.16}H${W - 1.52}`} stroke="var(--rim)" strokeWidth={0.035} opacity={0.8} />
+        <path data-shade="" d={`M1.52 ${DECK - SLOT + 0.16}H${W - 1.52}`} stroke="var(--rim)" strokeWidth={0.035} opacity={0.8} />
       </OnFace>
-      <OnFace face="right" at={[W + SKIRT, D, DECK]} data-paint="white">
+      <OnFace face="right" at={[W + skirt, D, DECK]} data-paint="white">
         <Recess face="right" x={2} y={0.95} w={1.9} h={0.66} r={0.2} depth={0.14} floor="charcoal">
           <rect x={0.12} y={0.1} width={0.8} height={0.46} rx={0.1} fill="var(--top)" />
-          <path d="M0.36 0.2V0.46M0.52 0.2V0.46M0.68 0.2V0.46" stroke="var(--seam)" strokeWidth={0.05} />
+          <path d={outline ? "M0.4 0.22V0.44M0.64 0.22V0.44" : "M0.36 0.2V0.46M0.52 0.2V0.46M0.68 0.2V0.46"} stroke="var(--seam)" strokeWidth={0.05} />
         </Recess>
         <Screw x={7.9} y={1.28} r={0.14} turn={31} />
       </OnFace>
@@ -436,15 +460,21 @@ export function InstantCamera({
         <Girdle y={1.5} />
         <path className="figure-seat" data-paint="white" d={pathOf([at(0, FRONT, DECK), at(W, FRONT, DECK), at(W, 0, DECK)])} />
       </g>
+      {outline ? <path d={pathOf([at(0, FRONT, DECK), at(W, FRONT, DECK), at(W, 0, DECK)])} fill="none" /> : null}
       <OnFace face="top" at={[0, 0, H]} data-paint="white">
         <Words x={1.35} y={6.1} width={4.6} size={1.2} weight={760} stretch={108}>
           {brand}
         </Words>
         {/* shots left, and the self timer */}
         <Recess face="top" x={9.2} y={5.55} w={1.7} h={1.04} r={0.24} depth={0.09} floor="glass">
-          {[0, 1, 2, 3].map((i) => (
-            <rect key={i} x={0.3 + i * 0.3} y={0.26} width={0.16} height={0.52} rx={0.05} fill="var(--print)" opacity={i < 3 ? 0.9 : 0.25} />
-          ))}
+          {/* in lines, the three that are left */}
+          {outline ? (
+            <path d="M0.49 0.28V0.76M0.85 0.28V0.76M1.21 0.28V0.76" />
+          ) : (
+            [0, 1, 2, 3].map((i) => (
+              <rect key={i} x={0.3 + i * 0.3} y={0.26} width={0.16} height={0.52} rx={0.05} fill="var(--print)" opacity={i < 3 ? 0.9 : 0.25} />
+            ))
+          )}
         </Recess>
       </OnFace>
       <OnFace face="right" at={[W, FRONT, H]} data-paint="white">
@@ -452,10 +482,10 @@ export function InstantCamera({
         <Lamp x={4.05} y={3.52} r={0.1} color="#35b36f" />
         {/* the strap lug */}
         <g transform="translate(3.9 1.65)">
-          <circle cx={-0.03} cy={0.06} r={0.5} fill="var(--seam)" opacity={0.35} />
+          <circle data-shade="" cx={-0.03} cy={0.06} r={0.5} fill="var(--seam)" opacity={0.35} />
           <g data-paint="steel">
             <circle r={0.44} fill="var(--right)" />
-            <circle cx={-0.03} cy={-0.03} r={0.39} fill="var(--left)" />
+            <circle data-shade="" cx={-0.03} cy={-0.03} r={0.39} fill="var(--left)" />
             <rect x={-0.26} y={-0.1} width={0.52} height={0.2} rx={0.1} fill="var(--seam)" />
           </g>
         </g>
@@ -466,27 +496,27 @@ export function InstantCamera({
         <rect x={0.8} y={0.62} width={2.86} height={1.36} rx={0.32} fill="var(--top)" stroke="var(--seam)" strokeWidth={0.04} />
         <Recess face="left" x={1.02} y={0.82} w={1.62} h={0.96} r={0.16} depth={0.14} paint="black" floor="glass">
           <rect width={1.62} height={0.96} rx={0.16} fill="#1c2636" />
-          <path d="M0.2 0H0.8L0.4 0.96H-0.2Z" fill="#fff" opacity={0.2} />
-          <path d="M0.92 0H1.04L0.64 0.96H0.52Z" fill="#fff" opacity={0.14} />
+          <path data-shade="" d="M0.2 0H0.8L0.4 0.96H-0.2Z" fill="#fff" opacity={0.2} />
+          <path data-shade="" d="M0.92 0H1.04L0.64 0.96H0.52Z" fill="#fff" opacity={0.14} />
         </Recess>
         <circle cx={3.14} cy={1.3} r={0.25} fill="var(--seam)" />
-        <circle cx={3.14} cy={1.3} r={0.18} fill="#2b1a1c" />
-        <circle cx={3.08} cy={1.24} r={0.06} fill="#fff" opacity={0.6} />
+        <circle data-shade="" cx={3.14} cy={1.3} r={0.18} fill="#2b1a1c" />
+        <circle data-shade="" cx={3.08} cy={1.24} r={0.06} fill="#fff" opacity={0.6} />
 
         <rect x={FLASH.x - 0.2} y={FLASH.y - 0.1} width={FLASH.w + 0.4} height={FLASH.h + 0.2} rx={0.34} fill="var(--top)" stroke="var(--seam)" strokeWidth={0.04} />
         <Recess face="left" x={FLASH.x} y={FLASH.y + 0.1} w={FLASH.w} h={FLASH.h - 0.2} r={0.2} depth={0.1} paint="black" floor="steel">
           <rect width={FLASH.w} height={FLASH.h} fill="#c9cdd2" />
-          <rect x={0.2} y={0.36} width={FLASH.w - 0.4} height={0.34} rx={0.12} fill="#f7f6ee" />
+          <rect data-shade="" x={0.2} y={0.36} width={FLASH.w - 0.4} height={0.34} rx={0.12} fill="#f7f6ee" />
           <path
-            d={Array.from({ length: 15 }, (_, i) => `M${0.14 + i * 0.14} 0V${FLASH.h}`).join("")}
+            d={Array.from({ length: outline ? 6 : 15 }, (_, i) => `M${(i + 1) * (outline ? FLASH.w / 7 : 0.14)} 0V${FLASH.h}`).join("")}
             stroke="#8d939b"
             strokeWidth={0.03}
-            opacity={0.55}
+            opacity={outline ? 1 : 0.55}
           />
           <rect ref={tube} width={FLASH.w} height={FLASH.h} fill="#fffdf4" style={{ opacity: 0 }} />
         </Recess>
 
-        <circle cx={BUTTON.x} cy={H - BUTTON.z} r={BUTTON.r + 0.24} fill="var(--seam)" data-paint="white" opacity={0.5} />
+        <circle data-shade="" cx={BUTTON.x} cy={H - BUTTON.z} r={BUTTON.r + 0.24} fill="var(--seam)" data-paint="white" opacity={0.5} />
         <circle cx={BUTTON.x} cy={H - BUTTON.z} r={BUTTON.r + 0.2} fill="#1b1b1d" />
       </OnFace>
       <g {...parts.press("shutter")} onClick={again}>
@@ -515,24 +545,24 @@ export function InstantCamera({
       <g clipPath={`url(#${id}out)`}>
         <g ref={print}>
           <g ref={sheet} data-paint="paper">
-            <rect x={0.04} y={0.05} width={PRINT.w} height={PRINT.h} rx={0.12} fill="var(--seam)" />
+            <rect data-shade="" x={0.04} y={0.05} width={PRINT.w} height={PRINT.h} rx={0.12} fill="var(--seam)" />
             <rect className="figure-edge" width={PRINT.w} height={PRINT.h} rx={0.12} fill="var(--left)" />
             <g transform={`translate(${PRINT.side} ${PRINT.top})`}>
               <rect width={PICTURE} height={PICTURE} rx={0.06} fill="#a9aeac" />
-              <g ref={tone}>
+              <g ref={tone} data-shade="">
                 <rect width={PICTURE} height={PICTURE} rx={0.06} fill="#2f4650" />
               </g>
-              <rect width={PICTURE} height={PICTURE} rx={0.06} fill={`url(#${id}gloss)`} />
+              <rect width={PICTURE} height={PICTURE} rx={0.06} data-shade="" fill={`url(#${id}gloss)`} />
               <g ref={words}>
                 <Quote>{quote}</Quote>
               </g>
-              <path d={`M0 ${PICTURE}V0H${PICTURE}`} fill="none" stroke="#000" strokeWidth={0.05} opacity={0.22} />
+              <path data-shade="" d={`M0 ${PICTURE}V0H${PICTURE}`} fill="none" stroke="#000" strokeWidth={0.05} opacity={0.22} />
             </g>
-            <g style={{ "--print": ink } as React.CSSProperties}>
+            <g style={outline ? undefined : ({ "--print": ink } as React.CSSProperties)}>
               <Words x={PRINT.side + 0.06} y={PRINT.top + PICTURE + (role ? 0.8 : 1.1)} width={PICTURE - 0.12} size={0.92} weight={680}>
                 {name}
               </Words>
-              <Words x={PRINT.side + 0.06} y={PRINT.top + PICTURE + (name ? 1.64 : 1.1)} width={PICTURE - 0.12} size={0.68} weight={520} tone="soft">
+              <Words x={PRINT.side + 0.06} y={PRINT.top + PICTURE + (name ? 1.64 : 1.1)} width={PICTURE - 0.12} size={0.68} weight={520} tone={outline ? "ink" : "soft"}>
                 {role}
               </Words>
             </g>
@@ -550,13 +580,13 @@ export function InstantCamera({
         <Barrel r={2.06} from={RING.to} to={NOSE} bevel={0.09} paint="black" />
         <OnFace face="left" at={[LENS.x, NOSE, LENS.z]}>
           <g ref={ticks}>
-            <path d={TICKS} stroke="#d9d9d6" strokeWidth={0.035} strokeLinecap="round" opacity={0.75} />
-            <circle cx={0} cy={-1.8} r={0.075} fill="var(--accent)" />
+            <path d={outline ? LINE_TICKS : TICKS} stroke="#d9d9d6" strokeWidth={0.035} strokeLinecap="round" opacity={outline ? 1 : 0.75} />
+            <circle cx={0} cy={-1.8} r={outline ? 0.09 : 0.075} data-paint="accent" fill="var(--accent)" />
           </g>
           <Glass />
         </OnFace>
       </g>
-      <circle ref={burst} cx={glow[0]} cy={glow[1]} r={92} fill={`url(#${id}burst)`} style={{ opacity: 0, pointerEvents: "none" }} />
+      <circle data-shade="" ref={burst} cx={glow[0]} cy={glow[1]} r={92} fill={`url(#${id}burst)`} style={{ opacity: 0, pointerEvents: "none" }} />
     </Figure>
   );
 }

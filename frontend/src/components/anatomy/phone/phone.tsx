@@ -111,6 +111,8 @@ const BODY: Plate = { x: 0, y: 0, w: W, d: H, r: R };
 const ringAt = (plan: Plate, inset: number, n: number) => ringOf(insetPlan(plan, inset), 14).map(([u, v]) => at(u, v, n));
 const between = (plan: Plate, [i0, n0]: Flat, [i1, n1]: Flat) => line(hullOf([...ringAt(plan, i0, n0), ...ringAt(plan, i1, n1)]));
 
+/* the whole phone's outline, for the line drawing */
+const SOLID = between(BODY, [0, -THICK], [0, 0]);
 /* the frame is milled round, so it is drawn back to front in thin rolls */
 const PHONE = {
   back: between(BODY, [0.1, -THICK], [0, -0.7]),
@@ -181,9 +183,13 @@ const neck = (() => {
       return [{ up: Math.max(0, nz) ** 2, d: pathOf([iso([x0, y0, z0], VIEW), iso([x1, y0, z0], VIEW), iso([x1, y1, z1], VIEW), iso([x0, y1, z1], VIEW)], true) }];
     }),
   );
+  // in lines the bend is one sheet: its near edge, its far edge, and nothing across
+  const far = (edge: Plane[]) => edge.map(([y, z]) => iso([NECK.x, y, z], VIEW));
+  const near = (edge: Plane[]) => edge.map(([y, z]) => iso([NECK.x + NECK.w, y, z], VIEW));
+  const sheets = [behind, front].map((edge) => pathOf([...far(edge), ...near(edge).reverse()], true));
   const end = (edge: Plane[]) => edge.map(([y, z]) => iso([NECK.x + NECK.w, y, z], VIEW));
   const foot = pathOf([iso([NECK.x, front[0]![0], BASE.h], VIEW), iso([NECK.x + NECK.w, front[0]![0], BASE.h], VIEW), iso([NECK.x + NECK.w, behind[0]![0], BASE.h], VIEW)]);
-  return { foot, strips, end: pathOf([...end(front), ...end(behind).reverse()], true), rim: pathOf(end(front)), rear: pathOf(end(behind)) };
+  return { foot, strips, sheets, end: pathOf([...end(front), ...end(behind).reverse()], true), rim: pathOf(end(front)), rear: pathOf(end(behind)) };
 })();
 
 const CRADLE = { x: 1.05, w: 5.1, top: 6.6, thick: 0.34 };
@@ -208,6 +214,9 @@ const LIP = (() => {
     shelf: slab(H + 0.06, 0.1, 0, -THICK - 0.36, 0.07),
     pad: slab(H - 0.13, 0.17, 0.03, 0, 0.08),
     front: slab(top, r, 0, 0.08, out),
+    // in lines it sits a little lower, clear of the edge of the picture
+    low: slab(H - 0.08, r, 0, -0.1, out),
+    ledge: slab(H + 0.2, 0.1, 0, -THICK - 0.36, 0.07),
     rim: pathOf([lean(CRADLE.x + r, top, out), lean(right - r, top, out)]),
   };
 })();
@@ -234,6 +243,7 @@ export function Phone({
   date = "Tuesday, June 9",
   accent = "#f0642f",
   playing = true,
+  outline = false,
   ...rest
 }: PhoneProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -320,6 +330,8 @@ export function Phone({
     parts.to("sleep", 0);
   }, [playing, parts]);
 
+  // one ink in lines, whatever the glass behind it
+  const ink = (print: string) => (outline ? undefined : ({ "--print": print } as React.CSSProperties));
   const spoken = rows.map((row) => [row.label, row.value].filter(Boolean).join(", ")).join("; ");
   const initial = Array.from(app.trim())[0]?.toUpperCase() ?? "";
   const tones = (name: string, lift: number, shadeBy = 0) => (
@@ -344,6 +356,7 @@ export function Phone({
   return (
     <Figure
       {...rest}
+      outline={outline}
       accent={accent}
       view={VIEW}
       frame={frame}
@@ -376,7 +389,7 @@ export function Phone({
       </g>
 
       <g data-paint={"steel" satisfies Paint}>
-        {neck.strips.map(({ d, up }, i) => {
+        {outline ? neck.sheets.map((d) => <path key={d} d={d} />) : neck.strips.map(({ d, up }, i) => {
           const tone = blend("top", Math.round(up * 100), "left");
           return <path key={i} d={d} fill={tone} stroke={tone} strokeWidth={0.6} />;
         })}
@@ -384,50 +397,58 @@ export function Phone({
         <path d={neck.end} fill="var(--right)" />
         <path className="figure-rim" d={neck.rim} />
         <path className="figure-rim" d={neck.rear} style={{ opacity: 0.45 }} />
-        <path d={cradle.walls} fill="var(--right)" />
-        <path d={cradle.face} fill="var(--left)" />
+        <path data-shade="" d={cradle.walls} fill="var(--right)" />
+        <path data-shade="" d={cradle.face} fill="var(--left)" />
       </g>
 
       <g {...parts.hover("phone", FEEL.loose)}>
         {/* the place it leans, so tipping never takes it out from under the pointer */}
         <path d={between(BODY, [0, -THICK], [0, 0])} transform={matrixOf(cornerOf(LEAN), LEAN)} fill="transparent" />
-        <g ref={body}>
+        {/* the phone keeps the weight of line its stand has; what is on the screen is finer */}
+        <g ref={body} style={outline ? ({ "--line-width": 1.15 } as React.CSSProperties) : undefined}>
           <g data-paint={"grey" satisfies Paint}>
             {tones("k", 0, 45)}
             {tones("h", 0, 22)}
             <path d={HOUSING} fill={`url(#${id}h)`} />
             {tones("w", 0)}
-            <path d={PHONE.back} fill={`url(#${id}k)`} />
-            <path d={PHONE.wall} fill={`url(#${id}w)`} />
+            {outline ? <path d={SOLID} /> : null}
+            <path d={PHONE.back} fill={`url(#${id}k)`} data-shade="" />
+            <path d={PHONE.wall} fill={`url(#${id}w)`} data-shade="" />
             {PHONE.rolls.map(({ d, lift }, i) => (
               <React.Fragment key={i}>
                 {tones(`r${i}`, lift * 0.75)}
-                <path d={d} fill={`url(#${id}r${i})`} />
+                <path d={d} fill={`url(#${id}r${i})`} data-shade="" />
               </React.Fragment>
             ))}
             {/* antenna breaks */}
             {[1.72, H - 1.72].map((v) => (
-              <path key={v} d={line([at(W, v, -0.72), at(W, v, -0.1)], false)} stroke="var(--seam)" strokeWidth={0.07} opacity={0.6} />
+              <path key={v} data-shade="" d={line([at(W, v, -0.72), at(W, v, -0.1)], false)} stroke="var(--seam)" strokeWidth={0.07} opacity={0.6} />
             ))}
-            <path d={line([at(1.72, 0, -0.72), at(1.72, 0, -0.1)], false)} stroke="var(--seam)" strokeWidth={0.07} opacity={0.6} />
+            <path data-shade="" d={line([at(1.72, 0, -0.72), at(1.72, 0, -0.1)], false)} stroke="var(--seam)" strokeWidth={0.07} opacity={0.6} />
             {/* the camera control, flush with the frame */}
             <path d={line(onSide(9.3, 11.2, 0.14, 0))} fill="var(--right)" stroke="var(--seam)" strokeWidth={0.035} />
-            <path d={line(onSide(POWER.from - 0.05, POWER.to + 0.05, POWER.half + 0.04, 0))} fill="var(--seam)" />
+            <path data-shade="" d={line(onSide(POWER.from - 0.05, POWER.to + 0.05, POWER.half + 0.04, 0))} fill="var(--seam)" />
             <g ref={power}>
               <path d={powerAt(0.1)} fill="var(--right)" />
-              <path d={line(onSide(POWER.from, POWER.to, POWER.half, 0.1))} fill={blend("left", 70, "top")} stroke="var(--rim)" strokeWidth={0.02} />
+              <path data-shade="" d={line(onSide(POWER.from, POWER.to, POWER.half, 0.1))} fill={blend("left", 70, "top")} stroke="var(--rim)" strokeWidth={0.02} />
             </g>
           </g>
 
           <g data-paint="glass">
-            <rect x={RIM} y={RIM} width={W - RIM * 2} height={H - RIM * 2} rx={R - RIM} fill="var(--seam)" />
+            <rect x={RIM} y={RIM} width={W - RIM * 2} height={H - RIM * 2} rx={R - RIM} fill="var(--seam)" data-shade="" />
+            {outline ? (
+              <>
+                <rect width={W} height={H} rx={R} />
+                <rect x={EDGE} y={EDGE} width={SCREEN.w} height={SCREEN.h} rx={SCREEN.r} />
+              </>
+            ) : null}
           </g>
 
-          <g transform={`translate(${EDGE} ${EDGE})`} clipPath={`url(#${id}screen)`} style={{ "--print": "#ffffff" } as React.CSSProperties}>
+          <g transform={`translate(${EDGE} ${EDGE})`} clipPath={`url(#${id}screen)`} data-paint={outline ? "paper" : undefined} style={outline ? ({ "--line-width": 0.8 } as React.CSSProperties) : ink("#ffffff")}>
             <g ref={lit}>
-              <rect width={SCREEN.w} height={SCREEN.h} fill={`url(#${id}sky)`} />
-              <path d={`M0 7.4C2.2 5.2 4.2 5.6 ${SCREEN.w} 8.2V${SCREEN.h}H0Z`} fill={`url(#${id}far)`} />
-              <path d={`M0 11.8C2 11.4 4.4 9.2 ${SCREEN.w} 9.4V${SCREEN.h}H0Z`} fill={`url(#${id}near)`} />
+              <rect width={SCREEN.w} height={SCREEN.h} fill={`url(#${id}sky)`} data-shade="" />
+              <path d={`M0 7.4C2.2 5.2 4.2 5.6 ${SCREEN.w} 8.2V${SCREEN.h}H0Z`} fill={`url(#${id}far)`} data-shade="" />
+              <path d={`M0 11.8C2 11.4 4.4 9.2 ${SCREEN.w} 9.4V${SCREEN.h}H0Z`} fill={`url(#${id}near)`} data-shade="" />
               <Words x={PAD + 0.14} y={5.04} width={CARD.w - 0.28} size={0.72} weight={680} stretch={102}>
                 {app}
               </Words>
@@ -452,13 +473,14 @@ export function Phone({
                       height={CARD.h}
                       rx={CARD.r}
                       fill="#000000"
+                      data-shade=""
                       style={{ filter: "blur(0.16px)" }}
                     />
                     <g
                       ref={(el) => {
                         lifts.current[i] = el;
                       }}
-                      style={{ "--print": "#15181d" } as React.CSSProperties}
+                      style={ink("#15181d")}
                     >
                       <g transform={`translate(${PAD} 0)`}>
                         <rect width={CARD.w} height={CARD.h} rx={CARD.r} fill="#eceef1" />
@@ -479,9 +501,16 @@ export function Phone({
                   </g>
                 ))
                 .reverse()}
-              <rect x={SCREEN.w / 2 - 1.15} y={SCREEN.h - 0.26} width={2.3} height={0.1} rx={0.05} fill="#ffffff" opacity={0.85} />
+              <rect x={SCREEN.w / 2 - 1.15} y={SCREEN.h - 0.26} width={2.3} height={0.1} rx={0.05} fill="#ffffff" opacity={0.85} data-shade="" />
+              {outline ? <path d={`M${SCREEN.w / 2 - 1.1} ${SCREEN.h - 0.24}h2.2`} fill="none" /> : null}
               {/* signal and battery */}
-              <g transform={`translate(${SCREEN.w - 1.72} 0.72)`} fill="#ffffff">
+              {outline ? (
+                <g transform={`translate(${SCREEN.w - 1.72} 0.72)`}>
+                  <path d="M0 0.17V0.05M0.2 0.17V-0.05M0.4 0.17V-0.17" fill="none" />
+                  <rect x={0.68} y={-0.17} width={0.6} height={0.34} rx={0.11} />
+                </g>
+              ) : null}
+              <g data-shade="" transform={`translate(${SCREEN.w - 1.72} 0.72)`} fill="#ffffff">
                 {[0.12, 0.2, 0.28, 0.36].map((h, i) => (
                   <rect key={h} x={i * 0.13} y={0.18 - h} width={0.09} height={h} rx={0.03} />
                 ))}
@@ -500,7 +529,7 @@ export function Phone({
             </g>
             <rect x={SCREEN.w / 2 - 1.02} y={0.42} width={2.04} height={0.6} rx={0.3} fill="#000000" />
             <circle cx={SCREEN.w / 2 + 0.7} cy={0.72} r={0.13} fill="#11161f" />
-            <circle cx={SCREEN.w / 2 + 0.68} cy={0.7} r={0.05} fill="#2c3b55" />
+            <circle cx={SCREEN.w / 2 + 0.68} cy={0.7} r={0.05} fill="#2c3b55" data-shade="" />
             <Glare w={SCREEN.w} h={SCREEN.h} from={1.2} ref={glare} />
           </g>
 
@@ -517,14 +546,14 @@ export function Phone({
 
       <g style={{ pointerEvents: "none" }}>
         <g data-paint="steel">
-          <path d={LIP.shelf.walls} fill="var(--right)" />
+          <path d={(outline ? LIP.ledge : LIP.shelf).walls} fill="var(--right)" />
         </g>
         <g data-paint="rubber">
-          <path d={LIP.pad.walls} fill="var(--left)" />
+          <path d={LIP.pad.walls} fill="var(--left)" data-shade="" />
         </g>
         <g data-paint="steel">
-          <path d={LIP.front.walls} fill="var(--right)" />
-          <path d={LIP.front.face} fill="var(--left)" />
+          <path d={(outline ? LIP.low : LIP.front).walls} fill="var(--right)" />
+          <path d={LIP.front.face} fill="var(--left)" data-shade="" />
           <path className="figure-rim" d={LIP.rim} />
         </g>
       </g>

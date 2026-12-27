@@ -17,10 +17,12 @@ import {
   Recess,
   Screw,
   Shadow,
+  Tube,
   useParts,
   useTimeline,
   viewOf,
   Words,
+  fade,
 } from "@/components/anatomy/figure-kit/figure-kit";
 import { iso, pathOf, translateAlong, type Point3 } from "@/components/anatomy/iso-kit";
 
@@ -136,10 +138,13 @@ const finger = (which: number, open: number) => {
     return `${x.toFixed(2)} ${y.toFixed(2)}`;
   };
   const elbow = on(half + 0.3, 0.02);
+  // over the lid, down past its edge, and in under it
+  const over = `M${on(PIN.r, PIN.z)}L${on(half - 0.12, 0.27)}Q${on(half + 0.22, 0.27)} ${elbow}`;
+  const under = `L${on(half + 0.36, -0.42)}Q${on(half + 0.38, TIP + 0.22)} ${on(half + 0.1, TIP)}`;
   return {
-    // over the lid, down past its edge, and in under it
-    over: `M${on(PIN.r, PIN.z)}L${on(half - 0.12, 0.27)}Q${on(half + 0.22, 0.27)} ${elbow}`,
-    down: `M${elbow}L${on(half + 0.36, -0.42)}Q${on(half + 0.38, TIP + 0.22)} ${on(half + 0.1, TIP)}`,
+    over,
+    down: `M${elbow}${under}`,
+    whole: over + under,
     pad: `M${on(half + 0.24, TIP + 0.13)}L${on(half + 0.08, TIP)}`,
     pin: `M${on(PIN.r, PIN.z)}h0.01`,
   };
@@ -182,8 +187,8 @@ const GiftBox = React.memo(function GiftBox({ x, y, z, w = BOX.w, d = BOX.d, h =
       <Slab x={x + o} y={y + o} z={z} w={w - o * 2} d={d - o * 2} h={h - lid} paint={paint} rim={false} />
       <g data-paint={paint}>
         {/* the lid's shade on the tray, and the line it stands on */}
-        <path d={shape([x + o, y + d - o, under], [x + w - o, y + d - o, under], [x + w - o, y + d - o, under - 0.13], [x + o, y + d - o, under - 0.13])} fill="var(--seam)" opacity={0.32} />
-        <path d={shape([x + w - o, y + d - o, under], [x + w - o, y + o, under], [x + w - o, y + o, under - 0.13], [x + w - o, y + d - o, under - 0.13])} fill="var(--seam)" opacity={0.36} />
+        <path d={shape([x + o, y + d - o, under], [x + w - o, y + d - o, under], [x + w - o, y + d - o, under - 0.13], [x + o, y + d - o, under - 0.13])} data-shade="" fill="var(--seam)" opacity={0.32} />
+        <path d={shape([x + w - o, y + d - o, under], [x + w - o, y + o, under], [x + w - o, y + o, under - 0.13], [x + w - o, y + d - o, under - 0.13])} data-shade="" fill="var(--seam)" opacity={0.36} />
         <path className="figure-seat" d={trace([x + o, y + d - o, z], [x + w - o, y + d - o, z], [x + w - o, y + o, z])} />
       </g>
       <Slab x={x} y={y} z={under} w={w} d={d} h={lid} paint={paint} />
@@ -223,7 +228,7 @@ const SHADED = STOCK.filter((one) => one.z === FLOOR)
 function Glass({ face, corner, w, h, tint, id }: { face: "left" | "right"; corner: Point3; w: number; h: number; tint: number; id: string }) {
   const band = (from: number, wide: number) => `M${from} 0h${wide}L${from + wide - h * 0.62} ${h}h${-wide}Z`;
   return (
-    <OnFace face={face} at={corner} style={{ pointerEvents: "none" }}>
+    <OnFace face={face} at={corner} data-shade="" style={{ pointerEvents: "none" }}>
       <clipPath id={`${id}${face}`}>
         <rect width={w} height={h} />
       </clipPath>
@@ -236,7 +241,7 @@ function Glass({ face, corner, w, h, tint, id }: { face: "left" | "right"; corne
   );
 }
 
-export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent = "#c8372d", playing = true, ...rest }: TheClawMachineProps) {
+export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent = "#c8372d", playing = true, outline = false, ...rest }: TheClawMachineProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const boxes = React.useRef<(SVGGElement | null)[]>([]);
   const behind = React.useRef<SVGGElement>(null);
@@ -292,7 +297,7 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
       const stocked = during(now, T.stock, 0.36, ease.out);
       if (held.current) {
         held.current.style.display = inside ? "" : "none";
-        held.current.style.opacity = String(stocked);
+        fade(held.current, stocked, outline);
         const carried = now > T.shut && now <= T.fall;
         if (carried) held.current.setAttribute("transform", hung);
         else place(held.current, VIEW, now > T.fall ? [HOME.x - TARGET.x, HOME.y - TARGET.y, LIFT - dropped] : [0, 0, 0.45 * (1 - stocked)]);
@@ -308,7 +313,7 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
       const taken = now < 1 ? during(now, T.take, 0.32, ease.in) : 0;
       if (won.current) {
         won.current.style.display = now < T.take + 0.32 || dropped > LIFT ? "" : "none";
-        won.current.style.opacity = String(1 - taken);
+        fade(won.current, 1 - taken, outline);
         place(won.current, VIEW, [0, SLIDE * (slid - 1) + taken * 0.9, Math.max(0, now > T.fall ? DEEP - dropped : 0) + parts.at("won") * 0.2 * slid + taken * 0.3]);
       }
       const swung = doorAt(now);
@@ -359,7 +364,12 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
     ));
 
   /* polished steel rod: dark edge, body, and the light along it */
-  const rod = (is: string) => (
+  const rod = (is: string) => outline ? (
+    <>
+      <path data-is={is} data-tube="edge" fill="none" style={{ strokeWidth: 8 }} />
+      <path data-is={is} data-tube="core" fill="none" style={{ strokeWidth: 5.8 }} />
+    </>
+  ) : (
     <>
       <path data-is={is} stroke="var(--seam)" strokeWidth={8} />
       <path data-is={is} stroke="var(--right)" strokeWidth={6.6} />
@@ -369,8 +379,13 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
   );
   const half = (which: number, lower: boolean) => (
     <g key={which + (lower ? 4 : 0)} ref={(el) => void (fingers.current[which + (lower ? 4 : 0)] = el)} data-paint="steel" fill="none" strokeLinecap="round" strokeLinejoin="round">
-      {rod(lower ? "down" : "over")}
-      {lower ? (
+      {/* in lines a finger is one length where it can be, so no joint shows at the elbow */}
+      {outline ? (lower === which < 2 ? rod("whole") : lower ? null : rod("over")) : rod(lower ? "down" : "over")}
+      {outline ? (
+        [8.6, 6.4].map((wide, i) => (
+          <path key={wide} data-is={lower ? "pad" : "pin"} data-tube={i ? "core" : "edge"} style={{ strokeWidth: wide, strokeLinecap: "round" }} />
+        ))
+      ) : lower ? (
         <path data-is="pad" stroke="#1f1f21" strokeWidth={8.6} />
       ) : (
         <>
@@ -388,12 +403,12 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
       <path fill="var(--top)" />
       <g>
         <rect width={doorW} height={DOOR.h} rx={0.05} fill={inner ? "var(--top)" : "var(--left)"} stroke="var(--seam)" strokeWidth={0.03} />
-        <rect x={0.32} y={0.62} width={doorW - 0.64} height={DOOR.h - 0.94} rx={0.08} fill="#23262b" fillOpacity={inner ? 0.62 : 0.66} stroke="var(--seam)" strokeWidth={0.04} />
-        <path d={`M${doorW * 0.62} 0.66h0.5L${doorW * 0.62 - 0.5} ${DOOR.h - 0.36}h-0.5Z`} fill="#ffffff" opacity={0.12} />
+        <rect x={0.32} y={0.62} width={doorW - 0.64} height={DOOR.h - 0.94} rx={0.08} fill="#23262b" fillOpacity={outline ? 1 : inner ? 0.62 : 0.66} stroke="var(--seam)" strokeWidth={0.04} />
+        <path d={`M${doorW * 0.62} 0.66h0.5L${doorW * 0.62 - 0.5} ${DOOR.h - 0.36}h-0.5Z`} data-shade="" fill="#ffffff" opacity={0.12} />
         {inner ? null : (
           <>
             <rect x={doorW / 2 - 0.5} y={0.2} width={1} height={0.22} rx={0.11} fill="var(--seam)" />
-            <rect x={doorW / 2 - 0.44} y={0.31} width={0.88} height={0.1} rx={0.05} fill="var(--right)" />
+            <rect data-shade="" x={doorW / 2 - 0.44} y={0.31} width={0.88} height={0.1} rx={0.05} fill="var(--right)" />
           </>
         )}
       </g>
@@ -406,7 +421,7 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
   const [mx, my] = [TARGET.x, TARGET.y];
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A claw machine${sign ? ` with the sign ${sign}` : ""}, winning a box${prize ? ` marked ${prize}` : ""}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A claw machine${sign ? ` with the sign ${sign}` : ""}, winning a box${prize ? ` marked ${prize}` : ""}`}>
       <defs>
         <clipPath id={`${id}hole`}>
           <path d={ABOVE_HOLE} />
@@ -437,15 +452,15 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
       <Block x={0} y={0} w={W} d={D} r={0.05} z={0.3} h={FLOOR - 0.3} bevel={0.05} />
       <OnFace face="right" at={[W, D, FLOOR]} data-paint="white">
         <rect x={0.75} y={0.45} width={3.3} height={2.2} rx={0.1} fill="none" stroke="var(--seam)" strokeWidth={0.045} />
-        <path d="M0.85 2.67H3.95" stroke="var(--rim)" strokeWidth={0.03} opacity={0.5} />
+        <path data-shade="" d="M0.85 2.67H3.95" stroke="var(--rim)" strokeWidth={0.03} opacity={0.5} />
         {/* the lock on the cash door */}
         <g transform="translate(3.62 1.55)" data-paint="steel">
-          <circle r={0.2} fill="var(--seam)" />
+          <circle data-shade="" r={0.2} fill="var(--seam)" />
           <circle r={0.165} fill="var(--left)" />
           <path d="M0 -0.08V0.08" stroke="var(--seam)" strokeWidth={0.06} strokeLinecap="round" />
         </g>
-        {Array.from({ length: 5 }, (_, i) => (
-          <Recess key={i} face="right" x={4.75 + i * 0.36} y={0.65} w={0.17} h={1.2} r={0.085} depth={0.06} floor="black" />
+        {Array.from({ length: outline ? 4 : 5 }, (_, i) => (
+          <Recess key={i} face="right" x={4.75 + i * (outline ? 0.48 : 0.36)} y={0.65} w={outline ? 0.2 : 0.17} h={1.2} r={0.085} depth={0.06} floor="black" />
         ))}
       </OnFace>
 
@@ -453,9 +468,9 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
       <g style={{ pointerEvents: "none" }}>
         <path d={shape([0.2, 0.2, FLOOR], [W, 0.2, FLOOR], [W, 0.2, ROOF], [0.2, 0.2, ROOF])} fill={`url(#${id}back)`} />
         <path d={shape([0.2, 0.2, FLOOR], [0.2, D, FLOOR], [0.2, D, ROOF], [0.2, 0.2, ROOF])} fill={`url(#${id}back)`} />
-        <path d={shape([0.2, 0.2, FLOOR], [0.2, D, FLOOR], [0.2, D, ROOF], [0.2, 0.2, ROOF])} fill="#000000" opacity={0.16} />
+        <path data-shade="" d={shape([0.2, 0.2, FLOOR], [0.2, D, FLOOR], [0.2, D, ROOF], [0.2, 0.2, ROOF])} fill="#000000" opacity={0.16} />
         <path d={shape([0.2, 0.2, FLOOR], [W, 0.2, FLOOR], [W, D, FLOOR], [0.2, D, FLOOR])} data-paint="grey" fill="var(--right)" />
-        <path d={SHADED} fill="#000000" opacity={0.2} />
+        <path data-shade="" d={SHADED} fill="#000000" opacity={0.2} />
       </g>
 
       {/* the chute: a hole in the floor behind two clear walls */}
@@ -468,9 +483,9 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
         <path
           d={shape([POST, CHUTE.y - 0.12, FLOOR], [CHUTE.x + CHUTE.w + 0.1, CHUTE.y - 0.12, FLOOR], [CHUTE.x + CHUTE.w + 0.1, CHUTE.y - 0.12, FLOOR + CHUTE.wall], [POST, CHUTE.y - 0.12, FLOOR + CHUTE.wall])}
           fill="#b9cad4"
-          fillOpacity={0.24}
+          fillOpacity={outline ? 1 : 0.24}
           stroke="#ffffff"
-          strokeOpacity={0.75}
+          strokeOpacity={outline ? 1 : 0.75}
         />
       </g>
       <g clipPath={`url(#${id}hole)`}>
@@ -481,12 +496,12 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
       <path
         d={shape([CHUTE.x + CHUTE.w + 0.1, CHUTE.y - 0.12, FLOOR], [CHUTE.x + CHUTE.w + 0.1, D - POST, FLOOR], [CHUTE.x + CHUTE.w + 0.1, D - POST, FLOOR + CHUTE.wall], [CHUTE.x + CHUTE.w + 0.1, CHUTE.y - 0.12, FLOOR + CHUTE.wall])}
         fill="#8fa4b0"
-        fillOpacity={0.26}
+        fillOpacity={outline ? 1 : 0.26}
         stroke="#ffffff"
-        strokeOpacity={0.75}
+        strokeOpacity={outline ? 1 : 0.75}
         style={{ pointerEvents: "none" }}
       />
-      <path ref={footprint} d={shape([mx - 1.1, my - 0.9, FLOOR], [mx + 1.1, my - 0.9, FLOOR], [mx + 1.1, my + 1.05, FLOOR], [mx - 1.1, my + 1.05, FLOOR])} fill="#000000" style={{ pointerEvents: "none" }} />
+      <path ref={footprint} data-shade="" d={shape([mx - 1.1, my - 0.9, FLOOR], [mx + 1.1, my - 0.9, FLOOR], [mx + 1.1, my + 1.05, FLOOR], [mx - 1.1, my + 1.05, FLOOR])} fill="#000000" style={{ pointerEvents: "none" }} />
       <g ref={behind} style={{ pointerEvents: "none" }}>
         {half(0, true)}
         {half(1, true)}
@@ -509,8 +524,14 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
         {/* hung from the trolley, so it is cut where it meets the coil */}
         <g clipPath={`url(#${id}cable)`}>
           <g ref={cable} data-paint="steel">
-            <path d={`M${at(mx, my, 0)[0]} 0v200`} stroke="var(--seam)" strokeWidth={3.6} />
-            <path d={`M${at(mx, my, 0)[0] - 0.4} 0v200`} stroke="var(--left)" strokeWidth={1.5} />
+            {outline ? (
+              <Tube d={`M${at(mx, my, 0)[0]} 0v200`} width={4.6} />
+            ) : (
+              <>
+                <path d={`M${at(mx, my, 0)[0]} 0v200`} stroke="var(--seam)" strokeWidth={3.6} />
+                <path d={`M${at(mx, my, 0)[0] - 0.4} 0v200`} stroke="var(--left)" strokeWidth={1.5} />
+              </>
+            )}
           </g>
         </g>
         <clipPath id={`${id}cable`}>
@@ -529,31 +550,31 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
         <Slab x={W - POST} y={0} z={FLOOR + SILL} w={POST} d={POST} h={tall - SILL} paint="white" rim={false} />
         <Slab x={W - POST} y={D - POST} z={FLOOR + SILL} w={POST} d={POST} h={tall - SILL} paint="white" rim={false} />
         {/* the roof's shade on everything just under it */}
-        <path d={shape([0, D, ROOF], [W, D, ROOF], [W, D, ROOF - 0.3], [0, D, ROOF - 0.3])} fill="#000000" opacity={0.2} />
-        <path d={shape([W, D, ROOF], [W, 0, ROOF], [W, 0, ROOF - 0.3], [W, D, ROOF - 0.3])} fill="#000000" opacity={0.2} />
+        <path data-shade="" d={shape([0, D, ROOF], [W, D, ROOF], [W, D, ROOF - 0.3], [0, D, ROOF - 0.3])} fill="#000000" opacity={0.2} />
+        <path data-shade="" d={shape([W, D, ROOF], [W, 0, ROOF], [W, 0, ROOF - 0.3], [W, D, ROOF - 0.3])} fill="#000000" opacity={0.2} />
       </g>
 
       {/* the roof is one closed box, with the sign lit from inside it */}
       <Block x={-HEAD.over} y={-HEAD.over} w={W + HEAD.over * 2} d={D + HEAD.over * 2} r={0.24} z={ROOF} h={HEAD.h} bevel={0.12} />
       {/* the lid over the motors: a pressed panel, its vents, a screw in each corner */}
       <OnFace face="top" at={[0, 0, ROOF + HEAD.h]} data-paint="white">
-        <rect x={0.95} y={0.95} width={W - 1.9} height={D - 1.9} rx={0.22} fill="none" stroke="var(--rim)" strokeWidth={0.05} transform="translate(0.05 0.05)" />
-        <rect x={0.95} y={0.95} width={W - 1.9} height={D - 1.9} rx={0.22} fill="none" stroke="var(--seam)" strokeWidth={0.05} opacity={0.75} />
+        <rect x={0.95} y={0.95} width={W - 1.9} height={D - 1.9} rx={0.22} fill="none" data-shade="" stroke="var(--rim)" strokeWidth={0.05} transform="translate(0.05 0.05)" />
+        <rect x={0.95} y={0.95} width={W - 1.9} height={D - 1.9} rx={0.22} fill="none" stroke="var(--seam)" strokeWidth={0.05} opacity={outline ? 1 : 0.75} />
         {[1.45, W - 1.45].flatMap((x, i) => [1.45, D - 1.45].map((y, j) => <Screw key={`${i}${j}`} x={x} y={y} r={0.14} turn={18 + i * 40 + j * 25} />))}
-        {Array.from({ length: 8 }, (_, i) => (
-          <Recess key={i} face="top" x={W / 2 - 1.5 + i * 0.4} y={2.35} w={0.2} h={D - 4.7} r={0.1} depth={0.07} floor="black" />
+        {Array.from({ length: outline ? 5 : 8 }, (_, i) => (
+          <Recess key={i} face="top" x={W / 2 - 1.5 + i * (outline ? 0.7 : 0.4)} y={2.35} w={0.2} h={D - 4.7} r={0.1} depth={0.07} floor="black" />
         ))}
       </OnFace>
       <OnFace face="left" at={[-HEAD.over, D + HEAD.over, ROOF + HEAD.h]} data-paint="paper">
-        <rect x={SIGN.x - 0.1} y={SIGN.y - 0.1} width={signW + 0.2} height={SIGN.h + 0.2} rx={0.2} fill="#4c5057" />
+        <rect data-shade="" x={SIGN.x - 0.1} y={SIGN.y - 0.1} width={signW + 0.2} height={SIGN.h + 0.2} rx={0.2} fill="#4c5057" />
         <rect x={SIGN.x} y={SIGN.y} width={signW} height={SIGN.h} rx={0.12} fill={`url(#${id}lit)`} />
         <Words x={SIGN.x + 0.6} y={SIGN.y + SIGN.h / 2} width={signW - 1.2} size={1.06} weight={780} stretch={106} align="middle">
           {sign}
         </Words>
       </OnFace>
       <OnFace face="right" at={[W + HEAD.over, D + HEAD.over, ROOF + HEAD.h]} data-paint="white">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Recess key={i} face="right" x={4.7 + i * 0.36} y={0.5} w={0.17} h={0.95} r={0.085} depth={0.06} floor="black" />
+        {Array.from({ length: outline ? 4 : 5 }, (_, i) => (
+          <Recess key={i} face="right" x={4.7 + i * (outline ? 0.48 : 0.36)} y={0.5} w={outline ? 0.2 : 0.17} h={0.95} r={0.085} depth={0.06} floor="black" />
         ))}
         <Screw x={0.6} y={0.98} r={0.12} turn={24} />
       </OnFace>
@@ -581,8 +602,14 @@ export function TheClawMachine({ sign = "Find your plan", prize = "Pro", accent 
       </OnFace>
       <Cylinder x={STICK.x} y={STICK.y} radius={0.62} z={DECK_TOP} h={0.08} bevel={0} paint="black" />
       <g ref={stick} data-paint="steel" style={{ pointerEvents: "none" }}>
-        <path d={trace([STICK.x, STICK.y, DECK_TOP + 0.1], [STICK.x, STICK.y, DECK_TOP + STICK.h])} stroke="var(--seam)" strokeWidth={6.4} strokeLinecap="round" />
-        <path d={trace([STICK.x, STICK.y, DECK_TOP + 0.1], [STICK.x, STICK.y, DECK_TOP + STICK.h])} stroke="var(--left)" strokeWidth={4.6} strokeLinecap="round" />
+        {outline ? (
+          <Tube d={trace([STICK.x, STICK.y, DECK_TOP + 0.1], [STICK.x, STICK.y, DECK_TOP + STICK.h])} width={6.4} />
+        ) : (
+          <>
+            <path d={trace([STICK.x, STICK.y, DECK_TOP + 0.1], [STICK.x, STICK.y, DECK_TOP + STICK.h])} stroke="var(--seam)" strokeWidth={6.4} strokeLinecap="round" />
+            <path d={trace([STICK.x, STICK.y, DECK_TOP + 0.1], [STICK.x, STICK.y, DECK_TOP + STICK.h])} stroke="var(--left)" strokeWidth={4.6} strokeLinecap="round" />
+          </>
+        )}
         <circle cx={at(STICK.x, STICK.y, 0)[0]} cy={at(0, STICK.y + STICK.x, DECK_TOP + STICK.h)[1]} r={12} fill={`url(#${id}ball)`} />
         <radialGradient id={`${id}ball`} cx="0.36" cy="0.3" r="0.75">
           <stop offset="0" stopColor="#85878e" />

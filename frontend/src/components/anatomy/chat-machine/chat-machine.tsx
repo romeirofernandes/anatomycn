@@ -17,7 +17,9 @@ import {
   place,
   Recess,
   Shadow,
+  Tube,
   Upright,
+  useOutline,
   useParts,
   useTimeline,
   useView,
@@ -130,6 +132,47 @@ const SURROUND = loft(
   true,
 );
 
+/** The outline round a set of points, for what a line drawing has instead of a skin. */
+function hullOf(points: Flat[]) {
+  const all = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (from: Flat[]) => {
+    const line: Flat[] = [];
+    for (const p of from) {
+      while (line.length > 1) {
+        const [a, b] = [line.at(-2)!, line.at(-1)!];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        line.pop();
+      }
+      line.push(p);
+    }
+    return line.slice(0, -1);
+  };
+  return pathOf([...half(all), ...half(all.reverse())], true);
+}
+
+/* the housing and the mouth of the screen in lines */
+const LINES_OF = (() => {
+  const on = (points: Point3[]) => points.map((one) => iso(one, VIEW));
+  const bend = 1 - Math.SQRT1_2;
+  const [near, far] = [standing(0.5, FLOOR + 0.3, W - 1, TALL - 0.6, 0.8, BACK, 20), standing(TAIL.x, TAIL.z, TAIL.w, TAIL.h, 0.8, TAIL.y, 20)];
+  const [left, right, low, high] = [MOUTH.x + SLOPE, MOUTH.x + MOUTH.w + 1, MOUTH.z + SLOPE, MOUTH.z + MOUTH.h - SLOPE];
+  // the wall on the right is seen edge on, so the glass runs out behind it
+  const glass = ringOf({ x: left, y: low, w: right - left, d: high - low, r: GLASS.r }, 16)
+    .filter(([x]) => x < left + GLASS.r + 0.001)
+    .sort((a, b) => b[1] - a[1]);
+  const corner = (z: number, up: number): Point3[] => [
+    [MOUTH.x + MOUTH.r * bend, FRONT, z + up * MOUTH.r * bend],
+    [left + GLASS.r * bend, FRONT - SUNK, z + up * (SLOPE + GLASS.r * bend)],
+  ];
+  return {
+    hood: hullOf(on([...near, ...far])),
+    edge: pathOf(on([[W - 0.5 - 0.8 * bend, BACK, FLOOR + 0.3 + TALL - 0.6 - 0.8 * bend], [TAIL.x + TAIL.w - 0.8 * bend, TAIL.y, TAIL.z + TAIL.h - 0.8 * bend]])),
+    mouth: pathOf(on(standing(MOUTH.x, MOUTH.z, MOUTH.w, MOUTH.h, MOUTH.r, FRONT, 16)), true),
+    glass: pathOf(on([[right, FRONT - SUNK, high], ...glass.map(([x, z]): Point3 => [x, FRONT - SUNK, z]), [right, FRONT - SUNK, low]])),
+    corners: [corner(MOUTH.z, 1), corner(MOUTH.z + MOUTH.h, -1)].map((one) => pathOf(on(one))).join(""),
+  };
+})();
+
 /** A line round the top and the side of the front shell, at one depth. */
 const round = (y: number) =>
   pathOf(
@@ -152,6 +195,7 @@ function onSlope(x: number, y: number, up: number) {
   return `matrix(${[a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1], ...o].map((value) => value.toFixed(3)).join(" ")})`;
 }
 
+const SIT = 0.1;
 const BODY = (() => {
   const plan = { ...BOARD };
   const soft = 0.12;
@@ -164,7 +208,15 @@ const BODY = (() => {
     roll: loft(shoulder, lid),
     lid: flat(lid),
     well: flat(sloped(well, 0)),
-      };
+    // and in lines, with one edge where the lid rolls over, and a little lower to stay clear of the case
+    hull: hullOf([...foot, ...sloped(ringOf(plan, 6), -SIT)].map((one) => iso(one, VIEW))),
+    top: flat(sloped(ringOf(plan, 6), -SIT)),
+    sunk: flat(sloped(well, -SIT)),
+    corner: (() => {
+      const [x, y] = [BOARD.x + BOARD.w - BOARD.r * 0.29, BOARD.y + BOARD.d - BOARD.r * 0.29];
+      return pathOf([iso([x, y, 0.12], VIEW), iso([x, y, deck(y) - SIT], VIEW)]);
+    })(),
+  };
 })();
 
 /* ——— the keys ——— */
@@ -196,6 +248,7 @@ const keyFor = (letter: string) => {
 /** One keycap: a base, sides that lean in, a flat top with its legend. It only ever sinks into its own well. */
 const Keycap = React.memo(function Keycap({ cap, parts, act, hold }: { cap: Key; parts: Parts; act?: () => void; hold: (id: string, el: SVGGElement | null) => void }) {
   const clip = React.useId();
+  const outline = useOutline();
   const { sides, top, rim, well, face, room } = React.useMemo(() => {
     const x = BOARD.x + RIM + cap.column * PITCH + 0.035;
     const y = BOARD.y + RIM + cap.row * PITCH + 0.035;
@@ -203,8 +256,10 @@ const Keycap = React.memo(function Keycap({ cap, parts, act, hold }: { cap: Key;
     const d = PITCH - 0.07;
     const base = sloped(ringOf({ x, y, w, d, r: 0.07 }, 1), -WELL);
     const plan = { x: x + 0.09, y: y + 0.05, w: w - 0.18, d: d - 0.17, r: 0.09 };
-    const head = sloped(ringOf(plan, 3), CAP - WELL);
-    const lower = sloped(ringOf(plan, 1), CAP - WELL);
+    // in lines a cap is its top alone, lying in the well so the back row clears its edge
+    const up = outline ? 0.03 - SIT : CAP - WELL;
+    const head = sloped(ringOf(plan, 3), up);
+    const lower = sloped(ringOf(plan, 1), up);
     const all = [...sloped(ringOf({ x, y, w, d, r: 0.07 }, 1), -WELL), ...head];
     const flats = all.map((one) => iso(one, VIEW));
     const [left, right] = [Math.min(...flats.map((p) => p[0])), Math.max(...flats.map((p) => p[0]))];
@@ -215,12 +270,12 @@ const Keycap = React.memo(function Keycap({ cap, parts, act, hold }: { cap: Key;
     return {
       sides: loft(base, lower),
       top: flat(head),
-      rim: pathOf([[plan.x + 0.05, plan.y + plan.d], [plan.x + plan.w, plan.y + plan.d], [plan.x + plan.w, plan.y + 0.05]].map(([px, py]) => iso([px!, py!, deck(py!) + CAP - WELL], VIEW))),
+      rim: pathOf([[plan.x + 0.05, plan.y + plan.d], [plan.x + plan.w, plan.y + plan.d], [plan.x + plan.w, plan.y + 0.05]].map(([px, py]) => iso([px!, py!, deck(py!) + up], VIEW))),
       well: pathOf([...edge, [right + 3, -50], [left - 3, -50]], true),
-      face: onSlope(plan.x, plan.y, CAP - WELL),
+      face: onSlope(plan.x, plan.y, up),
       room: [plan.w, plan.d] as const,
     };
-  }, [cap]);
+  }, [cap, outline]);
   const word = cap.legend.length > 1;
   return (
     <g clipPath={`url(#${clip})`} data-paint={cap.paint} {...parts.press(cap.id, act)} style={{ cursor: act ? "pointer" : "default" }}>
@@ -230,10 +285,10 @@ const Keycap = React.memo(function Keycap({ cap, parts, act, hold }: { cap: Key;
       {/* stays where the key was, so it never dips out from under the pointer */}
       <path d={top} fill="transparent" />
       <g ref={(el) => hold(cap.id, el)}>
-        <Skin quads={sides} />
+        {outline ? null : <Skin quads={sides} />}
         <path d={top} fill="var(--top)" />
         <path className="figure-rim" d={rim} style={{ strokeWidth: 0.6 }} />
-        {cap.legend ? (
+        {cap.legend && !(outline && word) ? (
           <text
             transform={face}
             x={word ? 0.08 : room[0] / 2}
@@ -265,7 +320,19 @@ const LEAD = (() => {
   const x = 16.9;
   const [from, to, turns, radius] = [6.2, 11.6, 19, 0.24];
   const pitch = (to - from) / turns;
+  const turn = (at: number, pitch: number, i: number): Point3 => {
+    const angle = at * Math.PI * 2 - Math.PI * 0.25;
+    return [x + Math.cos(angle) * radius, from + (i + at) * pitch, radius + wire + Math.sin(angle) * radius];
+  };
+  // fewer turns in lines, or they close up into a black bar; each starts a little early, to cover the end of the last
+  const loose = (to - from) / 9;
+  const lines = {
+    tail: curve([turn(0, loose, 0), [x + 0.1, from - 1.4, wire], [x, 2.6, wire], [11, 3.4, wire]]),
+    turns: Array.from({ length: 9 }, (_, i) => line(Array.from({ length: i === 8 ? 25 : 39 }, (_, k) => turn((k - 2) / 36, loose, i)))),
+    head: curve([turn(22 / 36, loose, 8), [x - radius, to + 0.5, wire - 0.3], [16.6, 14.6, 0.2], [BOARD.x + BOARD.w + 0.3, 14.3, 0.4]]),
+  };
   return {
+    lines,
     tail: curve([[x, from, radius], [x, from - 1.6, wire], [x, 2.6, wire], [11, 3.4, wire]]),
     // far to near, one turn at a time, so each lies over the last
     turns: Array.from({ length: turns }, (_, i) =>
@@ -281,7 +348,8 @@ const LEAD = (() => {
   };
 })();
 
-const Wire = ({ d }: { d: string }) => (
+const Wire = ({ d }: { d: string }) =>
+  useOutline() ? <Tube d={d} width={4.6} /> : (
   <g data-paint="beige" fill="none" strokeLinecap="round" strokeLinejoin="round">
     <path d={d} stroke="var(--seam)" strokeWidth={4} />
     <path d={d} stroke="var(--left)" strokeWidth={2.6} />
@@ -367,6 +435,7 @@ export function ChatMachine({
   brand = "Acme",
   accent = "#d8572a",
   playing = true,
+  outline = false,
   ...rest
 }: ChatMachineProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -443,7 +512,7 @@ export function ChatMachine({
       field.current?.setAttribute("x", String(ROOM - w));
       field.current?.setAttribute("width", String(w));
       field.current?.setAttribute("fill-opacity", String(mix(0.07, 0.2, send)));
-      field.current?.setAttribute("stroke-opacity", String(mix(0.55, 0, send)));
+      field.current?.setAttribute("stroke-opacity", outline ? "1" : String(mix(0.55, 0, send)));
       askedWords.current?.setAttribute("transform", `translate(${ROOM - w + PAD} 0)`);
 
       const count = plan.letters.filter((letter) => now >= START + letter.at * typing).length;
@@ -484,7 +553,7 @@ export function ChatMachine({
   const again = React.useCallback(() => jump(sent - 0.02), [jump, sent]);
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A computer by ${brand} being asked: ${words}. It answers: ${answer}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A computer by ${brand} being asked: ${words}. It answers: ${answer}`}>
       <defs>
         <clipPath id={`${id}glass`}>
           <rect width={GLASS.w} height={GLASS.h} rx={GLASS.r} />
@@ -512,13 +581,13 @@ export function ChatMachine({
       <Shadow x={0.4} y={3} w={W - 0.8} d={FRONT - 3.2} r={0.8} />
       <Shadow x={BOARD.x} y={BOARD.y} w={BOARD.w} d={BOARD.d} r={0.5} />
 
-      <Wire d={LEAD.tail} />
+      <Wire d={(outline ? LEAD.lines : LEAD).tail} />
       <Machine />
 
       {/* the glass, at the bottom of its slope */}
       <g {...parts.hover("glass", FEEL.heavy)}>
         <OnFace face="left" at={[MOUTH.x + SLOPE, FRONT - SUNK, MOUTH.z + SLOPE + GLASS.h]} data-paint="glass">
-          <rect width={GLASS.w} height={GLASS.h} rx={GLASS.r} fill={`url(#${id}tube)`} stroke="#000" strokeWidth={0.07} />
+          <rect width={GLASS.w} height={GLASS.h} rx={GLASS.r} fill={`url(#${id}tube)`} stroke="#000" strokeWidth={0.07} data-shade="" />
           <g clipPath={`url(#${id}glass)`}>
             <g ref={talk}>
               <g ref={asked}>
@@ -568,17 +637,24 @@ export function ChatMachine({
 
       <Drive disk={disk} lamp={lamp} parts={parts} />
       <OnFace face="left" at={[0, FRONT, TOP]} data-paint="beige">
-        <Words x={MOUTH.x + 0.1} y={TOP - 1.2} width={4.6} size={0.7} weight={760} stretch={112} finish="engrave">
+        <Words x={MOUTH.x + 0.1} y={TOP - 1.2} width={4.6} size={0.7} weight={760} stretch={112} finish={outline ? "print" : "engrave"}>
           {brand}
         </Words>
       </OnFace>
 
-      {LEAD.turns.map((d, i) => (
+      {(outline ? LEAD.lines : LEAD).turns.map((d, i) => (
         <Wire key={i} d={d} />
       ))}
       <Board />
-      <Wire d={LEAD.head} />
-      <path d={LEAD.plug} data-paint="beige" fill="none" stroke="var(--seam)" strokeWidth={6.4} strokeLinecap="round" />
+      <Wire d={(outline ? LEAD.lines : LEAD).head} />
+      {outline ? (
+        <g>
+          <path d={LEAD.plug} data-tube="edge" style={{ strokeWidth: 8, strokeLinecap: "round" }} fill="none" />
+          <path d={LEAD.plug} data-tube="core" style={{ strokeWidth: 5.7, strokeLinecap: "round" }} fill="none" />
+        </g>
+      ) : (
+        <path d={LEAD.plug} data-paint="beige" fill="none" stroke="var(--seam)" strokeWidth={6.4} strokeLinecap="round" />
+      )}
       {KEYS.map((cap) => (
         <Keycap key={cap.id} cap={cap} parts={parts} act={cap.id === "return" ? again : undefined} hold={hold} />
       ))}
@@ -588,13 +664,22 @@ export function ChatMachine({
 
 /** Everything beige that never moves. */
 const Machine = React.memo(function Machine() {
+  const outline = useOutline();
+  const clip = React.useId();
   return (
     <>
       <Block x={1} y={FRONT - 1.4} w={1.4} d={0.9} r={0.2} h={FLOOR + 0.1} bevel={0.04} paint="rubber" />
       <Block x={W - 2.4} y={BACK + 0.5} w={1.4} d={0.9} r={0.2} h={FLOOR + 0.1} bevel={0.04} paint="rubber" />
       <Block x={W - 2.4} y={FRONT - 1.4} w={1.4} d={0.9} r={0.2} h={FLOOR + 0.1} bevel={0.04} paint="rubber" />
       <g data-paint="beige">
-        <Skin quads={HOOD} />
+        {outline ? (
+          <>
+            <path d={LINES_OF.hood} />
+            <path d={LINES_OF.edge} fill="none" />
+          </>
+        ) : (
+          <Skin quads={HOOD} />
+        )}
       </g>
       <Upright x={0} z={FLOOR} w={W} h={TALL} r={0.62} back={BACK} front={FRONT} bevel={0.17} paint="beige" />
 
@@ -607,15 +692,16 @@ const Machine = React.memo(function Machine() {
             data-lip={down ? "" : undefined}
             transform={`translate(${-down} ${down * 0.6})`}
             d={PARTING}
+            fill="none"
           />
         ))}
-        <path className="figure-seam" d={JOINT} style={{ opacity: 0.45 }} />
+        <path className="figure-seam" data-shade="" d={JOINT} style={{ opacity: 0.45 }} />
       </g>
 
       {/* warm air leaves at the top */}
       <OnFace face="top" at={[0, 0, TOP]}>
-        {Array.from({ length: 22 }, (_, i) => (
-          <Recess key={i} face="top" x={2.55 + i * 0.5} y={BACK + 0.8} w={0.2} h={1.9} r={0.1} depth={0.1} paint="beige" floor="black" />
+        {Array.from({ length: outline ? 14 : 22 }, (_, i) => (
+          <Recess key={i} face="top" x={2.55 + i * (outline ? 0.8 : 0.5)} y={BACK + 0.8} w={outline ? 0.3 : 0.2} h={1.9} r={0.1} depth={0.1} paint="beige" floor="black" />
         ))}
       </OnFace>
       {/* and comes in low on the side */}
@@ -625,7 +711,18 @@ const Machine = React.memo(function Machine() {
         ))}
       </OnFace>
       <g data-paint="beige">
-        <Skin quads={SURROUND} />
+        {outline ? (
+          <>
+            <clipPath id={clip}>
+              <path d={LINES_OF.mouth} />
+            </clipPath>
+            <path d={LINES_OF.mouth} />
+            <path d={LINES_OF.glass} fill="none" clipPath={`url(#${clip})`} />
+            <path d={LINES_OF.corners} fill="none" />
+          </>
+        ) : (
+          <Skin quads={SURROUND} />
+        )}
       </g>
     </>
   );
@@ -633,6 +730,9 @@ const Machine = React.memo(function Machine() {
 
 /* what of the disk is out of the slot */
 const OUT = extrude([[DISK.x, FRONT], [DISK.x + DISK.w, FRONT], [DISK.x + DISK.w, FRONT + 2], [DISK.x, FRONT + 2]], DISK.z, DISK.h, VIEW).fill;
+/* in lines it fills the slot, so its two near edges stay apart; the clip leaves room for half a line */
+const OUT_LINES = extrude([[SLOT.x - 0.05, FRONT], [SLOT.x + SLOT.w + 0.05, FRONT], [SLOT.x + SLOT.w + 0.05, FRONT + 2], [SLOT.x - 0.05, FRONT + 2]], SLOT.z - 0.05, SLOT.h + 0.1, VIEW).fill;
+const ENTERS = pathOf([iso([SLOT.x + SLOT.w, FRONT, SLOT.z], VIEW), iso([SLOT.x + SLOT.w, FRONT, SLOT.z + SLOT.h], VIEW), iso([SLOT.x, FRONT, SLOT.z + SLOT.h], VIEW)]);
 
 /** The disk drive, standing on end: a slot with a disk in it, its lamp and its eject button. */
 const Drive = React.memo(function Drive({
@@ -645,6 +745,7 @@ const Drive = React.memo(function Drive({
   parts: Parts;
 }) {
   const clip = React.useId();
+  const outline = useOutline();
   const view = useView();
   const [hx, hy] = iso([DISK.x - 0.6, FRONT, DISK.z + DISK.h + 0.3], view);
   const [ix, iy] = iso([DISK.x + 0.8, FRONT, DISK.z + DISK.h + 0.3], view);
@@ -653,7 +754,7 @@ const Drive = React.memo(function Drive({
   return (
     <>
       <clipPath id={clip}>
-        <path d={OUT} />
+        <path d={outline ? OUT_LINES : OUT} />
       </clipPath>
       <OnFace face="left" at={[0, FRONT, TOP]}>
         <Recess face="left" x={BAY.x} y={TOP - MOUTH.z - MOUTH.h} w={BAY.w} h={MOUTH.h} r={0.3} depth={0.12} paint="beige" floor="beige">
@@ -666,19 +767,29 @@ const Drive = React.memo(function Drive({
           <rect x={SLOT.x - 0.02} y={TOP - 4.5} width={0.34} height={0.34} rx={0.06} fill="var(--left)" />
         </g>
         <rect x={SLOT.x + 0.03} y={TOP - 3.7} width={0.24} height={0.24} rx={0.05} fill="#4a1712" />
-        <rect ref={lamp} x={SLOT.x + 0.03} y={TOP - 3.7} width={0.24} height={0.24} rx={0.05} fill="#ff4a34" />
+        <rect ref={lamp} x={SLOT.x + 0.03} y={TOP - 3.7} width={0.24} height={0.24} rx={0.05} fill="#ff4a34" data-lit="" style={{ "--lit": "#ff4a34" } as React.CSSProperties} />
       </OnFace>
       <g clipPath={`url(#${clip})`}>
         <g ref={disk}>
-          <Block x={DISK.x} y={FRONT - 2} w={DISK.w} d={2.3} r={0.04} z={DISK.z} h={DISK.h} bevel={0.03} paint="charcoal" />
+          <Block x={outline ? SLOT.x : DISK.x} y={FRONT - 2} w={outline ? SLOT.w : DISK.w} d={2.3} r={outline ? 0 : 0.04} z={outline ? SLOT.z : DISK.z} h={outline ? SLOT.h : DISK.h} bevel={0.03} paint="charcoal" />
         </g>
       </g>
+      {outline ? <path d={ENTERS} fill="none" /> : null}
       <path d={pathOf([[hx, hy], [ix, iy], [jx, jy], [kx, ky]], true)} fill="transparent" {...parts.hover("disk", FEEL.solid)} />
     </>
   );
 });
 
 const Board = React.memo(function Board() {
+  if (useOutline())
+    return (
+      <g data-paint="beige">
+        <path d={BODY.hull} />
+        <path d={BODY.corner} fill="none" />
+        <path d={BODY.top} />
+        <path d={BODY.sunk} />
+      </g>
+    );
   return (
     <g data-paint="beige">
       <Skin quads={BODY.walls} />

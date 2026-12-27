@@ -16,6 +16,7 @@ import {
   Recess,
   Screw,
   Shadow,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
@@ -51,6 +52,8 @@ const ROOM = 6.4;
 const SLAB = 0.95;
 const REVEAL = 0.07;
 const PLUG = { u0: 1, u1: 8.18, z0: MOUTH.z0 + 0.22, z1: MOUTH.z1 - 0.22, deep: 0.75 };
+/** in lines the slab takes up the reveal, so that shut, its edge and the body's are one line */
+const backOf = (outline: boolean) => SLAB + (outline ? REVEAL : 0);
 const PIN = { x: 0, y: D + REVEAL + SLAB + 0.12, off: 0.12 };
 const WIDE = (101 * Math.PI) / 180;
 const EDGE_ON = Math.PI / 4;
@@ -213,12 +216,12 @@ function Bolt({ z }: { z: number }) {
   return (
     <>
       <OnDoor lay={end(PLUG.u1, BOLT.n, z)}>
-        <circle r={BOLT.r + 0.07} fill="#000" opacity={0.55} />
+        <circle data-shade="" r={BOLT.r + 0.07} fill="#000" opacity={0.55} />
       </OnDoor>
       <Round bar={{ at: [PLUG.u1, BOLT.n, z], axis: "u", r: BOLT.r, long: 0 }} shift={(throwing) => mix(BOLT.drawn, BOLT.thrown, throwing)} />
       <g ref={tip} data-paint="steel">
         <circle r={BOLT.r} fill="var(--rim)" />
-        <circle r={BOLT.r - 0.045} fill="var(--left)" />
+        <circle data-shade="" r={BOLT.r - 0.045} fill="var(--left)" />
       </g>
     </>
   );
@@ -234,6 +237,8 @@ const marks = (every: number, from: number, to: number) =>
   }).join("");
 const FINE = marks(2, DIAL.r - 0.05, DIAL.r - 0.15);
 const TENS = marks(10, DIAL.r - 0.05, DIAL.r - 0.24);
+/* in lines, short enough to stay clear of the numbers */
+const LINE_TENS = marks(10, DIAL.r - 0.05, DIAL.r - 0.15);
 const GRIP = Array.from({ length: 28 }, (_, i) => {
   const [c, s] = [Math.cos((i / 28) * Math.PI * 2), Math.sin((i / 28) * Math.PI * 2)];
   return `M${f2(c * DIAL.knob)} ${f2(s * DIAL.knob)}L${f2(c * (DIAL.knob - 0.09))} ${f2(s * (DIAL.knob - 0.09))}`;
@@ -259,7 +264,7 @@ function Pressed({ x, y, w, h }: { x: number; y: number; w: number; h: number })
   const box = { x, y, width: w, height: h, rx: 0.2, fill: "none" };
   return (
     <>
-      <rect {...box} stroke="var(--rim)" strokeWidth={0.04} opacity={0.35} transform="translate(0.03 0.05)" />
+      <rect data-shade="" {...box} stroke="var(--rim)" strokeWidth={0.04} opacity={0.35} transform="translate(0.03 0.05)" />
       <rect {...box} stroke="var(--seam)" strokeWidth={0.055} />
     </>
   );
@@ -268,7 +273,7 @@ function Pressed({ x, y, w, h }: { x: number; y: number; w: number; h: number })
 function Joint({ d, by }: { d: string; by: string }) {
   return (
     <>
-      <path d={d} stroke="var(--rim)" strokeWidth={0.04} opacity={0.45} transform={`translate(${by})`} />
+      <path data-shade="" d={d} stroke="var(--rim)" strokeWidth={0.04} opacity={0.45} transform={`translate(${by})`} />
       <path d={d} stroke="var(--seam)" strokeWidth={0.06} />
     </>
   );
@@ -279,12 +284,12 @@ function DocumentBox({ z, paint, label, slide }: { z: number; paint: Paint; labe
     <g ref={slide}>
       <Block {...BOX} r={0.06} z={z} bevel={0.05} paint={paint} seat />
       <OnFace face="left" at={[BOX.x, FRONT, z + BOX.h]} data-paint="steel">
-        <rect x={CARD.x - 0.05} y={CARD.y - 0.02} width={CARD.w + 0.12} height={CARD.h + 0.12} rx={0.07} fill="#000" opacity={0.3} />
-        <rect x={CARD.x - 0.08} y={CARD.y - 0.08} width={CARD.w + 0.16} height={CARD.h + 0.16} rx={0.07} fill="var(--left)" />
-        <path d={`M${CARD.x - 0.04} ${CARD.y - 0.05}h${CARD.w + 0.08}`} stroke="var(--rim)" strokeWidth={0.05} />
+        <rect data-shade="" x={CARD.x - 0.05} y={CARD.y - 0.02} width={CARD.w + 0.12} height={CARD.h + 0.12} rx={0.07} fill="#000" opacity={0.3} />
+        <rect data-shade="" x={CARD.x - 0.08} y={CARD.y - 0.08} width={CARD.w + 0.16} height={CARD.h + 0.16} rx={0.07} fill="var(--left)" />
+        <path data-shade="" d={`M${CARD.x - 0.04} ${CARD.y - 0.05}h${CARD.w + 0.08}`} stroke="var(--rim)" strokeWidth={0.05} />
         <g data-paint="paper">
           <rect x={CARD.x} y={CARD.y} width={CARD.w} height={CARD.h} rx={0.03} fill="var(--left)" />
-          <path d={`M${CARD.x} ${CARD.y + 0.025}h${CARD.w}`} stroke="#000" strokeWidth={0.05} opacity={0.28} />
+          <path data-shade="" d={`M${CARD.x} ${CARD.y + 0.025}h${CARD.w}`} stroke="#000" strokeWidth={0.05} opacity={0.28} />
           <Words x={CARD.x + 0.26} y={CARD.y + CARD.h / 2} width={CARD.w - 0.52} size={0.94} weight={640} stretch={100}>
             {label}
           </Words>
@@ -312,7 +317,7 @@ const heavy = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const TURNS = [390, -235, 125] as const;
 const SET = TURNS[0] + TURNS[1] + TURNS[2];
 
-export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c", playing = true, ...rest }: TheSafeProps) {
+export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c", playing = true, outline = false, ...rest }: TheSafeProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const door = React.useRef<SVGGElement>(null);
   const plug = React.useRef<SVGGElement>(null);
@@ -386,15 +391,17 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
         const angle = wheel + (i * Math.PI * 2) / 3;
         const [c, s] = [Math.cos(angle), Math.sin(angle)];
         const far = seen([WHEEL.u + c * WHEEL.reach, WHEEL.n, WHEEL.z + s * WHEEL.reach], open);
+        // in lines a spoke starts at the hub's side, so its edges never cross the hub
+        const root = outline ? seen([WHEEL.u + c * WHEEL.hub, WHEEL.n, WHEEL.z + s * WHEEL.hub], open) : hub;
         const toward = c * (Math.cos(open) + Math.sin(open)) * 0.612 + s * 0.5 > 0;
         [rods.current[i], rods.current[i + 3]].forEach((rod, copy) => {
           if (!rod) return;
           rod.style.display = toward === (copy === 1) ? "" : "none";
           for (let part = 0; part < 3; part++) {
-            const lift = [0, -0.035, -0.075][part]! * K;
+            const lift = outline ? 0 : [0, -0.035, -0.075][part]! * K;
             const line = rod.children[part]!;
-            line.setAttribute("x1", f2(hub[0] + lift * 0.5));
-            line.setAttribute("y1", f2(hub[1] + lift));
+            line.setAttribute("x1", f2(root[0] + lift * 0.5));
+            line.setAttribute("y1", f2(root[1] + lift));
             line.setAttribute("x2", f2(far[0] + lift * 0.5));
             line.setAttribute("y2", f2(far[1] + lift));
           }
@@ -442,10 +449,12 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
   );
   const ph = PLUG.z1 - PLUG.z0;
   const pw = PLUG.u1 - PLUG.u0;
+  const back = backOf(outline);
+  const deep = SLAB + PLUG.deep - back;
 
   return (
     <Hinged.Provider value={hinged}>
-      <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={spoken}>
+      <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={spoken}>
         <defs>
           <clipPath id={`${id}mouth`}>
             <path d={OPENING} />
@@ -500,14 +509,14 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
           <Joint d={`M${D - BACKING} 0.05V${H - 0.05}`} by="0.05 0" />
           {/* a hand hold: it takes two people to move one of these */}
           <Recess face="right" x={GRASP.x} y={GRASP.y} w={GRASP.w} h={GRASP.h} r={0.3} depth={0.42} paint="charcoal" floor="glass" />
-          <path d={`M${GRASP.x + 0.3} ${GRASP.y + GRASP.h + 0.04}h${GRASP.w - 0.6}`} stroke="var(--rim)" strokeWidth={0.05} strokeLinecap="round" opacity={0.6} />
+          <path data-shade="" d={`M${GRASP.x + 0.3} ${GRASP.y + GRASP.h + 0.04}h${GRASP.w - 0.6}`} stroke="var(--rim)" strokeWidth={0.05} strokeLinecap="round" opacity={0.6} />
         </OnFace>
         {/* the far edges, caught by the light behind, so the body never sinks into a dark page */}
-        <path d={OUTLINE} data-paint="charcoal" fill="none" stroke="var(--rim)" strokeWidth={0.9} strokeLinejoin="round" opacity={0.55} />
+        <path data-shade="" d={OUTLINE} data-paint="charcoal" fill="none" stroke="var(--rim)" strokeWidth={0.9} strokeLinejoin="round" opacity={0.55} />
 
         {/* the front frame: a heat seal let into it, round the mouth */}
         <OnFace face="left" at={[0, D, TOP]} data-paint="charcoal">
-          <rect x={x0 - 0.36} y={TOP - z1 - 0.36} width={x1 - x0 + 0.72} height={z1 - z0 + 0.72} rx={0.24} fill="none" stroke="var(--rim)" strokeWidth={0.04} opacity={0.35} transform="translate(0.02 0.1)" />
+          <rect data-shade="" x={x0 - 0.36} y={TOP - z1 - 0.36} width={x1 - x0 + 0.72} height={z1 - z0 + 0.72} rx={0.24} fill="none" stroke="var(--rim)" strokeWidth={0.04} opacity={0.35} transform="translate(0.02 0.1)" />
           <rect x={x0 - 0.36} y={TOP - z1 - 0.36} width={x1 - x0 + 0.72} height={z1 - z0 + 0.72} rx={0.24} fill="none" stroke="var(--seam)" strokeWidth={0.15} />
         </OnFace>
 
@@ -516,19 +525,21 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
           <path d={REAR} fill="var(--left)" />
           <path d={SIDE} fill="var(--right)" />
           <path d={FLOOR} fill="var(--top)" />
-          <path d={OPENING} fill={`url(#${id}deep)`} />
+          <path data-shade="" d={OPENING} fill={`url(#${id}deep)`} />
           {kept.slice(0, 2).map((_, i) => box(i))}
           <Block x={x0} y={BACK} w={x1 - x0} d={SHELF.front - BACK} r={0.02} z={SHELF.z} h={SHELF.h} bevel={0.03} paint="grey" />
           {kept.slice(2).map((_, i) => box(i + 2))}
           <OnFace face="left" at={[x0, D, z1]}>
-            <rect width={x1 - x0} height={1.7} fill={`url(#${id}lintel)`} style={{ pointerEvents: "none" }} />
-            <path d={`M0 ${z1 - z0}V0H${x1 - x0}`} fill="none" stroke="#000" strokeWidth={0.1} opacity={0.6} />
+            <rect data-shade="" width={x1 - x0} height={1.7} fill={`url(#${id}lintel)`} style={{ pointerEvents: "none" }} />
+            <path data-shade="" d={`M0 ${z1 - z0}V0H${x1 - x0}`} fill="none" stroke="#000" strokeWidth={0.1} opacity={0.6} />
           </OnFace>
-          <path ref={gloom} d={OPENING} fill="#08090a" style={{ opacity: 0, pointerEvents: "none" }} />
+          <path data-shade="" ref={gloom} d={OPENING} fill="#08090a" style={{ opacity: 0, pointerEvents: "none" }} />
         </g>
         <OnFace face="left" at={[x0, D, z1]} data-paint="charcoal">
-          <path d={`M0 ${z1 - z0}H${x1 - x0}V0`} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
+          <path data-shade="" d={`M0 ${z1 - z0}H${x1 - x0}V0`} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
         </OnFace>
+
+        {outline ? <path d={OPENING} fill="none" /> : null}
 
         {/* the arms that carry the hinge pins */}
         {[TOP - 2.6, FOOT + 1.3].map((z) => (
@@ -537,12 +548,12 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
 
         <g ref={door} {...parts.hover("door", FEEL.solid)} data-hot="press" onClick={work}>
           <g ref={plug} data-paint="grey">
-            <OnDoor lay={lid(PLUG.u0, -SLAB, PLUG.z1)}>
-              <rect width={pw} height={PLUG.deep} fill="var(--top)" />
+            <OnDoor lay={lid(PLUG.u0, -back, PLUG.z1)}>
+              <rect width={pw} height={deep} fill="var(--top)" />
             </OnDoor>
-            <OnDoor lay={end(PLUG.u1, -SLAB, PLUG.z1)} side="end">
-              <rect width={PLUG.deep} height={ph} fill={WALL} />
-              <path d={`M0.03 0V${ph}`} stroke="#000" strokeWidth={0.09} opacity={0.4} />
+            <OnDoor lay={end(PLUG.u1, -back, PLUG.z1)} side="end">
+              <rect width={deep} height={ph} fill={WALL} />
+              <path data-shade="" d={`M0.03 0V${ph}`} stroke="#000" strokeWidth={0.09} opacity={0.4} />
             </OnDoor>
             {[...BOLTS].reverse().map((z) => (
               <Bolt key={z} z={z} />
@@ -550,10 +561,10 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
             <g ref={(el) => { faces.current.in = el; }}>
               <OnDoor lay={inner(PLUG.u1, -SLAB - PLUG.deep, PLUG.z1)} side="inner">
                 <rect width={pw} height={ph} fill={WALL} />
-                <rect width={pw} height={ph} fill={`url(#${id}sheet)`} />
-                <path d={`M0 ${ph}V0H${pw}`} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
+                <rect data-shade="" width={pw} height={ph} fill={`url(#${id}sheet)`} />
+                <path data-shade="" d={`M0 ${ph}V0H${pw}`} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
                 {/* the cover over the boltwork */}
-                <rect x={0.5} y={0.5} width={pw - 1} height={ph - 1} rx={0.16} fill="none" stroke="var(--rim)" strokeWidth={0.04} opacity={0.5} transform="translate(0.02 0.05)" />
+                <rect data-shade="" x={0.5} y={0.5} width={pw - 1} height={ph - 1} rx={0.16} fill="none" stroke="var(--rim)" strokeWidth={0.04} opacity={0.5} transform="translate(0.02 0.05)" />
                 <rect x={0.5} y={0.5} width={pw - 1} height={ph - 1} rx={0.16} fill="none" stroke="var(--seam)" strokeWidth={0.05} />
                 {[0.95, pw - 0.95].map((x) => [0.95, ph / 2, ph - 0.95].map((y) => <Screw key={`${x}${y}`} x={x} y={y} r={0.15} turn={(x * 37 + y * 23) % 90} />))}
                 <g transform={`translate(${pw / 2 - 2.15} 1.75)`} data-paint="paper">
@@ -561,11 +572,11 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
                   <Words x={0.3} y={0.72} width={3.7} size={0.92} weight={740} stretch={108} align="middle">
                     {brand}
                   </Words>
-                  {named ? <path d="M0.3 1.32h3.7" stroke="var(--print)" strokeWidth={0.04} opacity={0.5} /> : null}
+                  {named ? <path d="M0.3 1.32h3.7" stroke="var(--print)" strokeWidth={0.04} opacity={outline ? 1 : 0.5} /> : null}
                   <Words x={0.3} y={1.64} width={3.7} size={0.34} weight={600} align="middle">
                     Fire resistant 60 min
                   </Words>
-                  <Words x={0.3} y={2.08} width={3.7} size={0.34} weight={600} align="middle" tone="soft">
+                  <Words x={0.3} y={2.08} width={3.7} size={0.34} weight={600} align="middle" tone={outline ? "ink" : "soft"}>
                     Class 350 to 927 °C
                   </Words>
                 </g>
@@ -575,30 +586,30 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
 
           <g ref={slab} data-paint="charcoal">
             <OnDoor lay={lid(0, 0, TOP)}>
-              <rect width={W} height={SLAB} fill="var(--top)" />
-              <rect ref={(el) => { gaps.current[0] = el; }} y={SLAB} width={W} height={REVEAL + 0.03} fill="var(--seam)" />
+              <rect width={W} height={back} fill="var(--top)" />
+              <rect data-shade="" ref={(el) => { gaps.current[0] = el; }} y={SLAB} width={W} height={REVEAL + 0.03} fill="var(--seam)" />
             </OnDoor>
             <OnDoor lay={end(W, 0, TOP)} side="end">
-              <rect width={SLAB} height={H} fill={WALL} />
-              <rect ref={(el) => { gaps.current[1] = el; }} x={SLAB} width={REVEAL + 0.03} height={H} fill="var(--seam)" />
-              <path d={`M0 0H${SLAB}`} stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
+              <rect width={back} height={H} fill={WALL} />
+              <rect data-shade="" ref={(el) => { gaps.current[1] = el; }} x={SLAB} width={REVEAL + 0.03} height={H} fill="var(--seam)" />
+              <path data-shade="" d={`M0 0H${SLAB}`} stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
             </OnDoor>
             <g ref={(el) => { faces.current.out = el; }}>
               <OnDoor lay={outer(0, 0, TOP)} side="outer">
                 <rect width={W} height={H} fill={WALL} />
-                <rect width={W} height={H} fill={`url(#${id}sheet)`} />
-                <path d={`M0 0H${W}V${H}`} fill="none" stroke="var(--rim)" strokeWidth={0.055} opacity={0.75} />
-                <path d={`M0 0V${H}H${W}`} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.4} />
+                <rect data-shade="" width={W} height={H} fill={`url(#${id}sheet)`} />
+                <path data-shade="" d={`M0 0H${W}V${H}`} fill="none" stroke="var(--rim)" strokeWidth={0.055} opacity={0.75} />
+                <path data-shade="" d={`M0 0V${H}H${W}`} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.4} />
                 {/* a pressed border */}
                 <Pressed x={0.5} y={0.5} w={W - 1} h={H - 1} />
 
                 {named ? (
                   <>
                     <g data-paint="brass">
-                      <rect x={PLATE.x - 0.01} y={PLATE.y + 0.03} width={PLATE.w + 0.08} height={PLATE.h + 0.07} rx={0.17} fill="#000" opacity={0.5} />
+                      <rect data-shade="" x={PLATE.x - 0.01} y={PLATE.y + 0.03} width={PLATE.w + 0.08} height={PLATE.h + 0.07} rx={0.17} fill="#000" opacity={0.5} />
                       <rect x={PLATE.x} y={PLATE.y} width={PLATE.w} height={PLATE.h} rx={0.15} fill={`url(#${id}brass)`} />
-                      <rect x={PLATE.x + 0.025} y={PLATE.y + 0.025} width={PLATE.w - 0.05} height={PLATE.h - 0.05} rx={0.13} fill="none" stroke="var(--rim)" strokeWidth={0.05} />
-                      <Words x={PLATE.x + 0.72} y={PLATE.y + PLATE.h / 2} width={PLATE.w - 1.44} size={0.96} weight={720} stretch={110} align="middle" finish="engrave">
+                      <rect data-shade="" x={PLATE.x + 0.025} y={PLATE.y + 0.025} width={PLATE.w - 0.05} height={PLATE.h - 0.05} rx={0.13} fill="none" stroke="var(--rim)" strokeWidth={0.05} />
+                      <Words x={PLATE.x + 0.72} y={PLATE.y + PLATE.h / 2} width={PLATE.w - 1.44} size={0.96} weight={720} stretch={110} align="middle" finish={outline ? "print" : "engrave"}>
                         {brand}
                       </Words>
                     </g>
@@ -607,9 +618,9 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
                     ))}
                   </>
                 ) : null}
-                <circle cx={DIAL.u + 0.2} cy={TOP - DIAL.z + 0.3} r={DIAL.flange * 1.22} fill={`url(#${id}soft)`} />
-                <circle cx={WHEEL.u + 0.2} cy={TOP - WHEEL.z + 0.3} r={0.95} fill={`url(#${id}soft)`} />
-                <g transform={`translate(${WHEEL.u + 0.42} ${TOP - WHEEL.z + 0.55})`} opacity={0.26}>
+                <circle data-shade="" cx={DIAL.u + 0.2} cy={TOP - DIAL.z + 0.3} r={DIAL.flange * 1.22} fill={`url(#${id}soft)`} />
+                <circle data-shade="" cx={WHEEL.u + 0.2} cy={TOP - WHEEL.z + 0.3} r={0.95} fill={`url(#${id}soft)`} />
+                <g transform={`translate(${WHEEL.u + 0.42} ${TOP - WHEEL.z + 0.55})`} data-shade="" opacity={0.26}>
                   <g ref={cast}>
                     {[0, 120, 240].map((turn) => (
                       <g key={turn} transform={`rotate(${-turn})`}>
@@ -629,7 +640,7 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
             {[FOOT + 1.3, TOP - 2.6].map((z) => (
               <g key={z}>
                 <Cylinder x={PIN.x} y={PIN.y} radius={0.28} z={z} h={0.62} bevel={0} paint="steel" />
-                <Cylinder x={PIN.x} y={PIN.y} radius={0.28} z={z + 0.65} h={0.62} bevel={0} paint="steel" />
+                <Cylinder x={PIN.x} y={PIN.y} radius={0.28} z={z + (outline ? 0.62 : 0.65)} h={0.62} bevel={0} paint="steel" />
               </g>
             ))}
 
@@ -637,30 +648,30 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
               <Round bar={{ at: [DIAL.u, 0, DIAL.z], axis: "n", r: DIAL.flange, long: 0.16 }} paint="black" />
               <OnDoor lay={outer(DIAL.u, 0.16, DIAL.z)} data-paint="black">
                 <circle r={DIAL.flange} fill="var(--left)" />
-                <circle r={DIAL.flange - 0.025} fill="none" stroke="var(--rim)" strokeWidth={0.05} />
-                <path d={`M0 ${-DIAL.r - 0.02}l-0.1 -0.17h0.2Z`} fill="#f2f1ec" />
+                <circle data-shade="" r={DIAL.flange - 0.025} fill="none" stroke="var(--rim)" strokeWidth={0.05} />
+                <path d={outline ? `M0 ${-DIAL.r - 0.05}V${-DIAL.flange + 0.05}` : `M0 ${-DIAL.r - 0.02}l-0.1 -0.17h0.2Z`} fill="#f2f1ec" />
               </OnDoor>
               <Round bar={{ at: [DIAL.u, 0.16, DIAL.z], axis: "n", r: DIAL.r, long: 0.2 }} />
               <OnDoor lay={outer(DIAL.u, 0.36, DIAL.z)} data-paint="steel">
                 <circle r={DIAL.r} fill="var(--rim)" />
-                <circle r={DIAL.r - 0.03} fill={`url(#${id}turned)`} />
+                <circle data-shade="" r={DIAL.r - 0.03} fill={`url(#${id}turned)`} />
                 <g ref={(el) => { dials.current[0] = el; }}>
-                  <path d={FINE} stroke="var(--seam)" strokeWidth={0.022} />
-                  <path d={TENS} stroke="var(--print)" strokeWidth={0.04} />
+                  <path data-shade="" d={FINE} stroke="var(--seam)" strokeWidth={0.022} />
+                  <path d={outline ? LINE_TENS : TENS} stroke="var(--print)" strokeWidth={0.04} />
                   {Array.from({ length: 10 }, (_, i) => (
                     <text key={i} transform={`rotate(${i * 36})`} y={-DIAL.r + 0.42} textAnchor="middle" style={{ fontSize: 0.23, fontWeight: 700, fontStretch: "92%" }}>
                       {i * 10}
                     </text>
                   ))}
                 </g>
-                <circle cx={0.07} cy={0.1} r={DIAL.knob + 0.14} fill={`url(#${id}soft)`} />
+                <circle data-shade="" cx={0.07} cy={0.1} r={DIAL.knob + 0.14} fill={`url(#${id}soft)`} />
               </OnDoor>
               <Round bar={{ at: [DIAL.u, 0.36, DIAL.z], axis: "n", r: DIAL.knob, long: 0.5 }} />
               <OnDoor lay={outer(DIAL.u, 0.86, DIAL.z)} data-paint="steel">
                 <circle r={DIAL.knob} fill="var(--rim)" />
-                <circle r={DIAL.knob - 0.03} fill={`url(#${id}turned)`} />
+                <circle data-shade="" r={DIAL.knob - 0.03} fill={`url(#${id}turned)`} />
                 <g ref={(el) => { dials.current[1] = el; }}>
-                  <path d={GRIP} stroke="var(--seam)" strokeWidth={0.035} />
+                  <path data-shade="" d={GRIP} stroke="var(--seam)" strokeWidth={0.035} />
                   <path d={`M0 ${-DIAL.knob + 0.16}v0.2`} stroke="var(--seam)" strokeWidth={0.07} strokeLinecap="round" />
                 </g>
               </OnDoor>
@@ -673,14 +684,14 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
               <Round bar={{ at: [WHEEL.u, 0, WHEEL.z], axis: "n", r: WHEEL.hub + 0.24, long: 0.14 }} />
               <OnDoor lay={outer(WHEEL.u, 0.14, WHEEL.z)}>
                 <circle r={WHEEL.hub + 0.24} fill="var(--rim)" />
-                <circle r={WHEEL.hub + 0.21} fill={`url(#${id}turned)`} />
+                <circle data-shade="" r={WHEEL.hub + 0.21} fill={`url(#${id}turned)`} />
               </OnDoor>
               {[0, 1, 2].map((i) => <Rod key={i} ball={`${id}ball`} set={(el) => { rods.current[i] = el; }} />)}
               <Round bar={{ at: [WHEEL.u, 0.14, WHEEL.z], axis: "n", r: WHEEL.hub, long: 0.78 }} />
               <OnDoor lay={outer(WHEEL.u, 0.92, WHEEL.z)}>
                 <circle r={WHEEL.hub} fill="var(--rim)" />
-                <circle r={WHEEL.hub - 0.04} fill={`url(#${id}turned)`} />
-                <circle r={0.2} fill="none" stroke="var(--seam)" strokeWidth={0.035} opacity={0.6} />
+                <circle data-shade="" r={WHEEL.hub - 0.04} fill={`url(#${id}turned)`} />
+                <circle r={0.2} fill="none" stroke="var(--seam)" strokeWidth={0.035} opacity={outline ? 1 : 0.6} />
               </OnDoor>
               {[3, 4, 5].map((i) => <Rod key={i} ball={`${id}ball`} set={(el) => { rods.current[i] = el; }} />)}
             </g>
@@ -692,16 +703,17 @@ export function TheSafe({ brand = "Acme", contents = CONTENTS, accent = "#a83a2c
 }
 
 function InsideOfSlab() {
+  const back = backOf(useOutline());
   const el = React.useRef<SVGGElement>(null);
   useHinged((open) => {
     if (el.current) el.current.style.display = open > EDGE_ON ? "" : "none";
   });
   return (
     <g ref={el}>
-      <OnDoor lay={inner(W, -SLAB, TOP)} side="inner">
+      <OnDoor lay={inner(W, -back, TOP)} side="inner">
         <rect width={W} height={H} fill={WALL} />
-        <rect x={W - PLUG.u1 - 0.12} y={TOP - PLUG.z1 - 0.12} width={PLUG.u1 - PLUG.u0 + 0.24} height={PLUG.z1 - PLUG.z0 + 0.24} rx={0.1} fill="#000" opacity={0.4} />
-        <path d={`M0 ${H}V0H${W}`} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
+        <rect data-shade="" x={W - PLUG.u1 - 0.12} y={TOP - PLUG.z1 - 0.12} width={PLUG.u1 - PLUG.u0 + 0.24} height={PLUG.z1 - PLUG.z0 + 0.24} rx={0.1} fill="#000" opacity={0.4} />
+        <path data-shade="" d={`M0 ${H}V0H${W}`} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
       </OnDoor>
     </g>
   );
@@ -709,11 +721,12 @@ function InsideOfSlab() {
 
 /** One spoke. A round bar looks the same width from anywhere, so it is a line with a width. */
 function Rod({ set, ball }: { set: (el: SVGGElement | null) => void; ball: string }) {
+  const outline = useOutline();
   return (
     <g ref={set}>
-      <line stroke="color-mix(in oklab, var(--right) 70%, var(--seam))" strokeWidth={WHEEL.rod * 2 * K} />
-      <line stroke="var(--left)" strokeWidth={WHEEL.rod * 1.35 * K} />
-      <line stroke="var(--rim)" strokeWidth={WHEEL.rod * 0.45 * K} />
+      <line data-tube={outline ? "edge" : undefined} stroke="color-mix(in oklab, var(--right) 70%, var(--seam))" strokeWidth={WHEEL.rod * 2 * K} />
+      <line data-tube={outline ? "core" : undefined} stroke="var(--left)" strokeWidth={outline ? WHEEL.rod * 2 * K - 2.2 : WHEEL.rod * 1.35 * K} />
+      <line data-shade="" stroke="var(--rim)" strokeWidth={WHEEL.rod * 0.45 * K} />
       <circle r={WHEEL.ball * K} fill={`url(#${ball})`} />
     </g>
   );

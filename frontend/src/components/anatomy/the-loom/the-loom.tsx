@@ -16,6 +16,7 @@ import {
   place,
   Screw,
   Shadow,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
@@ -92,7 +93,11 @@ const planeAt = (origin: Point3, v: Point3) => {
 };
 
 /** A round bar lying along x. The end you see is the one at high x. */
-function Rod({ x, w, y, z, r, end = false }: { x: number; w: number; y: number; z: number; r: number; end?: boolean }) {
+function Rod(props: { x: number; w: number; y: number; z: number; r: number; end?: boolean }) {
+  return useOutline() ? <LineRod {...props} /> : <SolidRod {...props} />;
+}
+
+function SolidRod({ x, w, y, z, r, end = false }: { x: number; w: number; y: number; z: number; r: number; end?: boolean }) {
   const id = React.useId();
   // the bar turns out of sight where its surface runs along the line of sight
   const from = Math.atan2(0.5, 0.612) + Math.PI / 2;
@@ -121,6 +126,19 @@ function Rod({ x, w, y, z, r, end = false }: { x: number; w: number; y: number; 
   );
 }
 
+/** The same bar in lines: its two sides, and how each end meets what it stands on. */
+function LineRod({ x, w, y, z, r, end = false }: { x: number; w: number; y: number; z: number; r: number; end?: boolean }) {
+  const from = Math.atan2(0.5, 0.612) + Math.PI / 2;
+  const half = (first: number, along: number) =>
+    Array.from({ length: 17 }, (_, i) => first - (i / 16) * Math.PI).map((angle) => iso([along, y + r * Math.cos(angle), z + r * Math.sin(angle)], VIEW));
+  return (
+    <>
+      <path d={pathOf([...half(from, x), ...half(from - Math.PI, x + w)], true)} fill="var(--left)" />
+      {end ? <path d={pathOf(half(from, x + w))} fill="none" /> : null}
+    </>
+  );
+}
+
 /* ————— the warp: 86 ends, drawn as two sheets that change places ————— */
 
 const ENDS = 43;
@@ -129,6 +147,14 @@ const THREAD = 0.055;
 const SHEET = Array.from({ length: ENDS }, (_, i) => `M${(i * PITCH + 0.025).toFixed(3)} 0h${THREAD}v1h${-THREAD}Z`).join("");
 const HEDDLES = Array.from({ length: ENDS }, (_, i) => `M${(CLOTH.x - 1.2 + (i + 0.5) * PITCH).toFixed(3)} 0V3.05`).join("");
 const DENTS = Array.from({ length: 74 }, (_, i) => `M${(0.12 + i * 0.1326).toFixed(3)} 0V2.15`).join("");
+
+/* in lines, every other thread of the upper sheet: the sheet hides what is under it */
+const LINE_SHEET = Array.from({ length: Math.ceil(ENDS / 2) }, (_, i) => `M${(i * PITCH * 2 + 0.05).toFixed(3)} 0V1`).join("");
+const LINE_HEDDLES = Array.from({ length: Math.ceil(ENDS / 2) }, (_, i) => `M${(CLOTH.x - 1.2 + (i * 2 + 0.5) * PITCH).toFixed(3)} 0V1.9`).join("");
+/* one dent to a thread, so each thread runs up to its own */
+const LINE_DENTS = Array.from({ length: Math.ceil(ENDS / 2) }, (_, i) => `M${(CLOTH.x - 1.5 + i * PITCH * 2 + 0.05).toFixed(3)} 0.16V2`).join("");
+/** a flat face in the page colour with no edge of its own */
+const BLANK = { fill: "var(--ground)", stroke: "none" } as const;
 
 /** the ends that sing when a hand runs over them */
 const STRINGS = [2, 8, 14, 21, 28, 34, 40];
@@ -148,7 +174,7 @@ const PITCH_OF_CLOTH = 5.6;
  * the grid of picks and ends, and each pick floats wherever it covers a letter.
  */
 function weave(word: string, family: string) {
-  const none = { body: "", light: "" };
+  const none = { body: "", light: "", solid: "" };
   if (!word.trim()) return none;
   const fine = 4;
   const canvas = document.createElement("canvas");
@@ -171,7 +197,7 @@ function weave(word: string, family: string) {
     for (let y = 0; y < fine; y++) for (let x = 0; x < fine; x++) sum += data[((pick * fine + y) * canvas.width + end * fine + x) * 4 + 3]!;
     return sum > 127 * fine * fine;
   };
-  let [body, light] = ["", ""];
+  let [body, light, solid] = ["", "", ""];
   for (let pick = 0; pick < PICKS; pick++) {
     for (let end = 0; end < ENDS_ACROSS; end++) {
       if (!covered(end, pick)) continue;
@@ -179,14 +205,16 @@ function weave(word: string, family: string) {
       while (end < ENDS_ACROSS && covered(end, pick)) end++;
       const [x, y, w] = [from * END, pick * PICK, (end - from) * END];
       body += `M${x.toFixed(2)} ${(y + 0.004).toFixed(3)}h${w.toFixed(2)}v0.09h${(-w).toFixed(2)}Z`;
+      // a hair taller than a pick, so in lines the letters close up
+      solid += `M${x.toFixed(2)} ${(y - 0.006).toFixed(3)}h${w.toFixed(2)}v0.112h${(-w).toFixed(2)}Z`;
       light += `M${(x + 0.03).toFixed(2)} ${(y + 0.028).toFixed(3)}h${(w - 0.06).toFixed(2)}`;
     }
   }
-  return { body, light };
+  return { body, light, solid };
 }
 
 function useWoven(word: string, frame: React.RefObject<HTMLDivElement | null>) {
-  const [woven, setWoven] = React.useState({ body: "", light: "" });
+  const [woven, setWoven] = React.useState({ body: "", light: "", solid: "" });
   React.useLayoutEffect(() => {
     let live = true;
     const set = () => {
@@ -230,6 +258,17 @@ const STRIPS: Strip[] = (() => {
 })();
 const PICK_LINES = Array.from({ length: 84 }, (_, i) => `M0 ${(-PITCH_OF_CLOTH + i * 0.2).toFixed(1)}h${CLOTH.w}`).join("");
 
+/** the two long edges of the cloth and its last one, for the line drawing */
+const CLOTH_EDGE = (() => {
+  const side = (x: number) => {
+    const point = (y: number, z: number) => iso([x, y, z], VIEW);
+    const round = (bar: { y: number; z: number; r: number }, first: number, turn: number) =>
+      Array.from({ length: 13 }, (_, i) => first + (turn * i) / 12).map((angle) => point(bar.y + bar.r * Math.sin(angle), bar.z + bar.r * Math.cos(angle)));
+    return [point(FELL, CLOTH.z), ...round(BEAM, 0, Math.PI / 2), ...round(ROLL, Math.PI / 2, 0.88)];
+  };
+  return pathOf([...side(CLOTH.x), ...side(EDGE).reverse()], true);
+})();
+
 /* ————— the shuttle ————— */
 
 const HULL = (inset: number): Plane[] => {
@@ -240,9 +279,12 @@ const HULL = (inset: number): Plane[] => {
 };
 const HULLS = [0, 0.035, 0.09].map((inset, i) => extrude(HULL(inset), 0, SHUTTLE.h - 0.12 + [0, 0.08, 0.12][i]!, VIEW));
 
+const LINE_HULL = extrude(HULL(0), 0, SHUTTLE.h, VIEW);
+
 function Shuttle() {
   const id = React.useId();
   const [left, right] = [iso([-1.6, 0, 0], VIEW)[0], iso([1.6, 0, 0], VIEW)[0]];
+  const outline = useOutline();
   const well = { x: -0.78, y: -0.2, w: 1.56, h: 0.4 };
   return (
     <>
@@ -252,9 +294,9 @@ function Shuttle() {
           <stop offset="0.55" style={{ stopColor: "var(--left)" }} />
           <stop offset="1" style={{ stopColor: "var(--right)" }} />
         </linearGradient>
-        <path d={HULLS[0]!.fill} fill={`url(#${id})`} />
-        <path d={HULLS[1]!.top} fill="color-mix(in oklab, var(--top) 55%, var(--rim))" />
-        <path d={HULLS[2]!.top} fill="var(--top)" />
+        <path d={outline ? LINE_HULL.fill : HULLS[0]!.fill} fill={`url(#${id})`} />
+        <path data-shade="" d={HULLS[1]!.top} fill="color-mix(in oklab, var(--top) 55%, var(--rim))" />
+        <path d={outline ? LINE_HULL.top : HULLS[2]!.top} fill="var(--top)" />
       </g>
       <OnFace face="top" at={[0, 0, SHUTTLE.h]}>
         <clipPath id={`${id}w`}>
@@ -266,8 +308,8 @@ function Shuttle() {
           <path d="M-0.78 0.06H0.78" stroke="#c9ccd1" strokeWidth={0.06} />
           <g data-paint="accent">
             <rect x={-0.55} y={-0.1} width={1.1} height={0.32} rx={0.09} fill="var(--left)" />
-            <rect x={-0.5} y={-0.06} width={1} height={0.09} rx={0.04} fill="var(--rim)" opacity={0.6} />
-            <path d="M-0.36 -0.1v0.32M-0.18 -0.1v0.32M0 -0.1v0.32M0.18 -0.1v0.32M0.36 -0.1v0.32" stroke="var(--right)" strokeWidth={0.025} />
+            <rect x={-0.5} y={-0.06} width={1} height={0.09} rx={0.04} fill="var(--rim)" opacity={0.6} data-shade="" />
+            <path d={outline ? "M-0.27 -0.1v0.32M0 -0.1v0.32M0.27 -0.1v0.32" : "M-0.36 -0.1v0.32M-0.18 -0.1v0.32M0 -0.1v0.32M0.18 -0.1v0.32M0.36 -0.1v0.32"} stroke="var(--right)" strokeWidth={0.025} />
           </g>
         </g>
         <rect x={well.x} y={well.y} width={well.w} height={well.h} rx={0.2} fill="none" stroke="#38190a" strokeWidth={0.035} />
@@ -292,12 +334,12 @@ function Ratchet({ y, gear }: { y: number; gear: React.Ref<SVGGElement> }) {
   return (
     <g>
       <OnFace face="right" at={[W + 0.02, y, ROLL.z]}>
-        <circle r={0.57} cx={0.03} cy={0.05} fill="#3a2410" opacity={0.4} />
+        <circle r={0.57} data-shade="" cx={0.03} cy={0.05} fill="#3a2410" opacity={0.4} />
       </OnFace>
       <OnFace face="right" at={[W + 0.12, y, ROLL.z]} data-paint="steel">
         <path d="M-0.1 -0.92L0.1 -0.92L0.12 -0.6L0 -0.45L-0.1 -0.56Z" fill="var(--left)" stroke="var(--seam)" strokeWidth={0.03} strokeLinejoin="round" />
-        <Screw x={0} y={-0.8} r={0.09} turn={30} />
-        <circle r={0.47} cx={-0.05} cy={-0.041} fill="var(--right)" />
+        {useOutline() ? null : <Screw x={0} y={-0.8} r={0.09} turn={30} />}
+        <circle r={0.47} data-shade="" cx={-0.05} cy={-0.041} fill="var(--right)" />
         <g ref={gear}>
           
           <path d={GEAR} fill="var(--left)" stroke="var(--seam)" strokeWidth={0.02} />
@@ -306,7 +348,7 @@ function Ratchet({ y, gear }: { y: number; gear: React.Ref<SVGGElement> }) {
       {/* a turned beech knob */}
       <Rod x={W + 0.12} w={out} y={y} z={ROLL.z} r={0.29} end />
       <OnFace face="right" at={[W + 0.12 + out, y, ROLL.z]}>
-        <circle r={0.235} fill="color-mix(in oklab, var(--right) 70%, var(--left))" />
+        <circle r={0.235} data-shade="" fill="color-mix(in oklab, var(--right) 70%, var(--left))" />
         <Screw x={0} y={0} r={0.08} turn={50} />
       </OnFace>
     </g>
@@ -329,8 +371,8 @@ function Plank({ x, y, w, d, z, h, seat = false }: { x: number; y: number; w: nu
       <path d={pathOf([b, c, k, g], true)} fill="var(--right)" stroke="var(--right)" {...soft} />
       <path d={pathOf([a, b, g, f], true)} fill="var(--left)" stroke="var(--left)" {...soft} />
       <path d={pathOf([a, b, c, e], true)} fill="var(--top)" stroke="var(--top)" {...soft} />
-      <path d={pathOf([b, g])} stroke="color-mix(in oklab, var(--left) 60%, var(--right))" strokeWidth={2.2} strokeLinecap="round" />
-      <path d={pathOf([a, b, c])} fill="none" stroke="color-mix(in oklab, var(--top) 35%, var(--rim))" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={pathOf([b, g])} data-shade="" stroke="color-mix(in oklab, var(--left) 60%, var(--right))" strokeWidth={2.2} strokeLinecap="round" />
+      <path data-shade="" d={pathOf([a, b, c])} fill="none" stroke="color-mix(in oklab, var(--top) 35%, var(--rim))" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
       {seat ? <path className="figure-seat" d={pathOf([f, g, k])} /> : null}
     </>
   );
@@ -350,7 +392,7 @@ function Side({ x }: { x: number }) {
       ))}
       <Plank x={x} y={0} w={RAIL.w} d={D} z={RAIL.z} h={RAIL.h} seat />
       <OnFace face="left" at={[x, D, DECK]}>
-        <path d="M0.12 0.72Q0.45 0.36 0.78 0.72M0.12 0.5Q0.45 0.12 0.78 0.5" fill="none" stroke="var(--seam)" strokeWidth={0.025} opacity={0.28} />
+        <path d="M0.12 0.72Q0.45 0.36 0.78 0.72M0.12 0.5Q0.45 0.12 0.78 0.5" fill="none" stroke="var(--seam)" strokeWidth={0.025} opacity={0.28} data-shade="" />
       </OnFace>
     </>
   );
@@ -362,14 +404,18 @@ function Post({ x }: { x: number }) {
 
 function Shaft({ y, ref }: { y: number; ref: React.Ref<SVGGElement> }) {
   const [x, w] = [1.25, 10.3];
+  const outline = useOutline();
+  const low = <Plank x={x} y={y} w={w} d={0.18} z={1.6} h={0.36} />;
   return (
     <g ref={ref}>
-      <Plank x={x} y={y} w={w} d={0.18} z={1.6} h={0.36} />
+      {/* under the beater its lines would only crowd */}
+      {outline ? null : low}
       <OnFace face="left" at={[x, y + 0.09, 5]}>
-        <path d={HEDDLES} transform={`translate(${1.2 - x} 0)`} stroke="#7d828a" strokeWidth={0.032} />
-        <path d={HEDDLES} transform={`translate(${1.2 - x} 1.48)`} stroke="#e6e8eb" strokeWidth={0.075} strokeDasharray="0.2 9" />
-        <path d={`M0.12 0V3.1M${w - 0.12} 0V3.1`} stroke="#8d9299" strokeWidth={0.09} />
-        <path d="M2 -0.3V-1.45M8.3 -0.3V-1.45" stroke="#d8ccb2" strokeWidth={0.07} />
+        {outline ? <rect y={-0.36} width={w + 0.35} height={2.56} data-tube="" style={BLANK} /> : null}
+        <path d={outline ? LINE_HEDDLES : HEDDLES} transform={`translate(${1.2 - x} 0)`} stroke="#7d828a" strokeWidth={0.032} />
+        <path data-shade="" d={HEDDLES} transform={`translate(${1.2 - x} 1.48)`} stroke="#e6e8eb" strokeWidth={0.075} strokeDasharray="0.2 9" />
+        <path d={outline ? `M0.12 0V2.2M${w - 0.12} 0V2.2` : `M0.12 0V3.1M${w - 0.12} 0V3.1`} stroke="#8d9299" strokeWidth={0.09} />
+        <path data-shade="" d="M2 -0.3V-1.45M8.3 -0.3V-1.45" stroke="#d8ccb2" strokeWidth={0.07} />
       </OnFace>
       <Plank x={x} y={y} w={w} d={0.18} z={5} h={0.36} />
     </g>
@@ -377,17 +423,18 @@ function Shaft({ y, ref }: { y: number; ref: React.Ref<SVGGElement> }) {
 }
 
 function Beater() {
+  const outline = useOutline();
   return (
     <>
       <Plank x={1} y={BEATER.y} w={10.8} d={BEATER.d} z={2.35} h={0.5} />
       <Plank x={1} y={BEATER.y + 0.05} w={0.5} d={0.4} z={2.85} h={2.15} />
       <OnFace face="left" at={[1.5, BEATER.reed, 5]} data-paint="steel">
-        <rect width={9.8} height={2.15} fill="var(--right)" opacity={0.26} />
-        <path d={DENTS} stroke="var(--right)" strokeWidth={0.05} />
-        <path d={DENTS} transform="translate(-0.03 0)" stroke="var(--rim)" strokeWidth={0.02} />
+        <rect width={9.8} height={2.15} fill="var(--right)" opacity={outline ? 1 : 0.26} />
+        <path d={outline ? LINE_DENTS : DENTS} stroke="var(--right)" strokeWidth={0.05} />
+        <path data-shade="" d={DENTS} transform="translate(-0.03 0)" stroke="var(--rim)" strokeWidth={0.02} />
         <rect width={9.8} height={0.16} fill="var(--left)" />
         <rect y={2.0} width={9.8} height={0.15} fill="var(--left)" />
-        <path d="M0 0.16H9.8M0 2H9.8" stroke="var(--seam)" strokeWidth={0.03} opacity={0.7} />
+        <path d="M0 0.16H9.8M0 2H9.8" stroke="var(--seam)" strokeWidth={0.03} opacity={0.7} data-shade="" />
       </OnFace>
       <Plank x={11.3} y={BEATER.y + 0.05} w={0.5} d={0.4} z={2.85} h={2.15} />
       <Block x={0.92} y={BEATER.y - 0.05} w={10.96} d={0.6} z={BEATER.top} h={0.56} paint={NATURAL} r={0.2} bevel={0.2} />
@@ -457,7 +504,7 @@ function Strings({ parts, lines }: { parts: Parts; lines: React.RefObject<(SVGPa
   ));
 }
 
-export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86", playing = true, ...rest }: TheLoomProps) {
+export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86", playing = true, outline = false, ...rest }: TheLoomProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const shafts = React.useRef<(SVGGElement | null)[]>([]);
   const sheets = React.useRef<Record<string, SVGPathElement | null>>({});
@@ -492,8 +539,12 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
       const open = Math.abs(pose.shed) * SHED;
       const rise = (open * (FELL - reed)) / (FELL - EYES);
       [-1, 1].forEach((way) => {
-        const x = CLOTH.x + (way * pose.shed > 0 ? 0 : PITCH / 2);
-        const at = (name: string, matrix: string) => sheets.current[`${name}${way}`]?.setAttribute("transform", matrix);
+        const x = CLOTH.x + (outline || way * pose.shed > 0 ? 0 : PITCH / 2);
+        const at = (name: string, matrix: string) => {
+          sheets.current[`${name}${way}`]?.setAttribute("transform", matrix);
+          // the blank that hides what is under the upper sheet goes with it
+          if (way > 0) sheets.current[`${name}0`]?.setAttribute("transform", matrix);
+        };
         at("back", planeAt([x, BEAM.r + 0.1, CLOTH.z], [0, EYES - BEAM.r - 0.1, way * open]));
         at("mid", planeAt([x, EYES, CLOTH.z + way * open], [0, reed - EYES, way * (rise - open)]));
         at("front", planeAt([x, reed, CLOTH.z + way * rise], [0, FELL - reed, -way * rise]));
@@ -521,7 +572,7 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
       );
 
       STRINGS.forEach((end, i) => {
-        const x = CLOTH.x + end * PITCH + (pose.shed > 0 ? 0 : PITCH / 2) + 0.05;
+        const x = CLOTH.x + (outline ? end - (end % 2) + 0.05 : end + (pose.shed > 0 ? 0 : 0.5)) * PITCH + 0.05;
         const [a, b] = [iso([x, reed, CLOTH.z + rise], VIEW), iso([x, FELL, CLOTH.z], VIEW)];
         const off = parts.at(`string-${i}`) * 9;
         strings.current[i]?.setAttribute("d", `M${a[0]} ${a[1]}Q${(a[0] + b[0]) / 2 + off} ${(a[1] + b[1]) / 2 + off * 0.5} ${b[0]} ${b[1]}`);
@@ -534,32 +585,56 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
     if (clock.current < START || clock.current > DONE) jump(START);
   };
 
+  const blank = (name: string) =>
+    outline ? (
+      <path
+        ref={(el) => {
+          sheets.current[`${name}0`] = el;
+        }}
+        d={`M0 0H${CLOTH.w}V1H0Z`}
+        data-tube=""
+        style={BLANK}
+      />
+    ) : null;
   const sheet = (name: string, way: 1 | -1) => (
     <path
       ref={(el) => {
         sheets.current[`${name}${way}`] = el;
       }}
-      d={SHEET}
-      fill={way > 0 ? "var(--top)" : "var(--right)"}
+      // in lines the frame hides the threads behind it, and the upper sheet the lower
+      d={!outline ? SHEET : way > 0 && name !== "back" ? LINE_SHEET : undefined}
+      fill={outline ? "none" : way > 0 ? "var(--top)" : "var(--right)"}
     />
   );
   const spoken = [word.trim() ? `weaving the word ${word.trim()} into linen` : "weaving plain linen", maker.trim() ? `Plate: ${maker.trim()}` : ""].filter(Boolean).join(". ");
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A table loom ${spoken}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A table loom ${spoken}`}>
       <defs>
         {/* everything woven, laid out flat from the fell; the strips below show pieces of it */}
         <g id={`${id}ink`}>
           <g ref={cloth}>
-            <path d={PICK_LINES} stroke="#83775f" strokeWidth={0.03} opacity={0.12} />
+            {/* the outline's own rules do not reach into a <use>, so its lines are drawn here */}
+            {outline ? null : <path d={PICK_LINES} stroke="#83775f" strokeWidth={0.03} opacity={0.12} />}
             {[-1, 0, 1].map((k) => (
               <g key={k} transform={`translate(0 ${k * PITCH_OF_CLOTH})`} data-paint="accent">
-                <path d={`M0 0.34h${CLOTH.w}M0 3.56h${CLOTH.w}`} stroke="var(--left)" strokeWidth={0.11} />
+                <path
+                  d={`M0 0.34h${CLOTH.w}M0 3.56h${CLOTH.w}`}
+                  stroke={outline ? "var(--accent-line)" : "var(--left)"}
+                  strokeWidth={outline ? 1 : 0.11}
+                  vectorEffect={outline ? "non-scaling-stroke" : undefined}
+                />
                 <g transform={`translate(${(CLOTH.w - ROOM.w) / 2} ${ROOM.from})`}>
-                  {/* the thread stands a little proud of the linen */}
-                  <path d={woven.body} transform="translate(0.025 0.045)" fill="var(--right)" />
-                  <path d={woven.body} fill="var(--left)" />
-                  <path d={woven.light} stroke="var(--rim)" strokeWidth={0.022} opacity={0.34} />
+                  {outline ? (
+                    <path d={woven.solid} fill={outline ? "var(--accent-line)" : "var(--accent)"} />
+                  ) : (
+                    <>
+                      {/* the thread stands a little proud of the linen */}
+                      <path d={woven.body} transform="translate(0.025 0.045)" fill="var(--right)" />
+                      <path d={woven.body} fill="var(--left)" />
+                      <path d={woven.light} stroke="var(--rim)" strokeWidth={0.022} opacity={0.34} />
+                    </>
+                  )}
                 </g>
               </g>
             ))}
@@ -592,7 +667,7 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
           <Rod x={CLOTH.x} w={CLOTH.w} y={ROLL.y} z={ROLL.z} r={ROLL.r - 0.01} end />
           <OnFace face="right" at={[EDGE, ROLL.y, ROLL.z]}>
             {[0.45, 0.53, 0.61].map((r) => (
-              <circle key={r} r={r} fill="none" stroke="var(--seam)" strokeWidth={0.025} opacity={0.6} />
+              <circle key={r} r={r} fill="none" stroke="var(--seam)" strokeWidth={0.025} opacity={0.6} data-shade="" />
             ))}
           </OnFace>
         </g>
@@ -614,6 +689,7 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
         ))}
         <g style={LINEN}>
           {sheet("mid", -1)}
+          {blank("mid")}
           {sheet("mid", 1)}
         </g>
 
@@ -658,12 +734,12 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
         <OnFace face="left" at={[0, CASTLE.y + CASTLE.d, CASTLE.z + CASTLE.h]}>
           {maker.trim() ? (
             <g transform={`translate(${W / 2 - 1.9} 0.2)`} data-paint="brass">
-              <rect x={0.03} y={0.05} width={3.8} height={0.74} rx={0.1} fill="#3a2410" opacity={0.45} />
+              <rect x={0.03} y={0.05} width={3.8} height={0.74} rx={0.1} fill="#3a2410" opacity={0.45} data-shade="" />
               <rect width={3.8} height={0.74} rx={0.1} fill="var(--left)" />
-              <rect x={0.02} y={0.02} width={3.76} height={0.7} rx={0.09} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.8} />
+              <rect x={0.02} y={0.02} width={3.76} height={0.7} rx={0.09} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.8} data-shade="" />
               <Screw x={0.26} y={0.37} r={0.075} turn={25} />
               <Screw x={3.54} y={0.37} r={0.075} turn={70} />
-              <Words x={0.55} y={0.37} width={2.7} size={0.56} weight={700} stretch={112} align="middle" finish="engrave">
+              <Words x={0.55} y={0.37} width={2.7} size={0.56} weight={700} stretch={112} align="middle" finish={outline ? "print" : "engrave"}>
                 {maker}
               </Words>
             </g>
@@ -675,22 +751,26 @@ export function TheLoom({ word = "Together", maker = "Acme", accent = "#2f4c86",
 
       <g style={LINEN}>
         {sheet("front", -1)}
+        {blank("front")}
         <g ref={cast}>
           <path className="figure-cast" d={extrude(HULL(0), 0, 0, VIEW).top} transform="translate(1 3)" />
         </g>
-        <path ref={weft} fill="none" stroke="var(--accent)" strokeWidth={1.8} strokeLinejoin="round" />
+        <path ref={weft} data-paint="accent" fill="none" stroke="var(--accent)" strokeWidth={1.8} strokeLinejoin="round" />
+        {/* the raised threads run over the shuttle, but in lines they would only cross it */}
+        {outline ? sheet("front", 1) : null}
         <g ref={shuttle}>
           <Shuttle />
         </g>
-        {sheet("front", 1)}
+        {outline ? null : sheet("front", 1)}
 
+        {outline ? <path d={CLOTH_EDGE} fill="var(--top)" /> : null}
         {STRIPS.map((strip, i) => (
           <g key={i} transform={strip.at} clipPath={`url(#${id}s${i})`}>
-            <rect y={strip.from} width={CLOTH.w} height={strip.to - strip.from + 0.012} fill={strip.tone} />
+            <rect y={strip.from} width={CLOTH.w} height={strip.to - strip.from + 0.012} fill={strip.tone} data-shade="" />
             <use href={`#${id}ink`} />
-            <path d={`M0.03 ${strip.from}V${strip.to + 0.012}M${CLOTH.w - 0.03} ${strip.from}V${strip.to + 0.012}`} stroke="var(--seam)" strokeWidth={0.06} opacity={0.35} />
-            {strip.shade ? <rect y={strip.from} width={CLOTH.w} height={strip.to - strip.from + 0.012} fill="#2a1d0a" opacity={strip.shade} /> : null}
-            {i === 0 ? <rect width={CLOTH.w} height={FLAT} fill={`url(#${id}fell)`} /> : null}
+            <path d={`M0.03 ${strip.from}V${strip.to + 0.012}M${CLOTH.w - 0.03} ${strip.from}V${strip.to + 0.012}`} stroke="var(--seam)" strokeWidth={0.06} opacity={0.35} data-shade="" />
+            {strip.shade ? <rect y={strip.from} width={CLOTH.w} height={strip.to - strip.from + 0.012} fill="#2a1d0a" opacity={strip.shade} data-shade="" /> : null}
+            {i === 0 ? <rect width={CLOTH.w} height={FLAT} fill={`url(#${id}fell)`} data-shade="" /> : null}
           </g>
         ))}
 

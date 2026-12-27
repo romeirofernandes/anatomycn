@@ -17,6 +17,7 @@ import {
   Screw,
   Seam,
   Shadow,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
@@ -100,7 +101,9 @@ const share = (point: Flat) => point[0] * ACROSS[0] + point[1] * ACROSS[1];
 const tone = (a: string, part: number, b: string) => `color-mix(in oklab, var(--${a}) ${part}%, var(--${b}))`;
 
 /** A length of the body, `grow` proud of it. */
-function Barrel({ from, to, foot = 0, grow = 0 }: { from: number; to: number; foot?: number; grow?: number }) {
+function Barrel({ from, to, foot = 0, grow: proud = 0 }: { from: number; to: number; foot?: number; grow?: number }) {
+  // in lines a hoop lies flush, or its ends would stick out past the skyline
+  const grow = useOutline() ? 0 : proud;
   const id = React.useId();
   const { d, near, skyline, line, stops } = React.useMemo(() => {
     const radius = R + grow;
@@ -140,11 +143,11 @@ function Barrel({ from, to, foot = 0, grow = 0 }: { from: number; to: number; fo
       <path d={d} fill={`url(#${id})`} />
       {grow ? (
         <>
-          <path className="figure-seam" d={near} style={{ opacity: 0.5 }} />
+          <path data-shade="" className="figure-seam" d={near} style={{ opacity: 0.5 }} />
           <path className="figure-rim" d={near} transform={`translate(${(from - to) * 14} ${(from - to) * 7})`} style={{ opacity: 0.7 }} />
         </>
       ) : (
-        <path d={skyline} stroke="var(--seam)" strokeWidth={0.8} opacity={0.5} />
+        <path data-shade="" d={skyline} stroke="var(--seam)" strokeWidth={0.8} opacity={0.5} />
       )}
     </g>
   );
@@ -197,6 +200,7 @@ type DoorHandle = { set: (turn: number, base: number, shown: boolean) => void };
 
 function Door({ ref, parts, act, shade }: { ref: React.Ref<DoorHandle>; parts: Parts; act: () => void; shade?: React.Ref<SVGPathElement> }) {
   const id = React.useId();
+  const outline = useOutline();
   const root = React.useRef<SVGGElement>(null);
   const el = (name: string) => root.current?.querySelector<SVGElement>(`[data-part="${name}"]`);
   React.useImperativeHandle(ref, () => {
@@ -260,25 +264,25 @@ function Door({ ref, parts, act, shade }: { ref: React.Ref<DoorHandle>; parts: P
         </clipPath>
       </defs>
       <path data-part="hit" fill="transparent" />
-      <path data-part="walls" fill={`url(#${id}w)`} stroke="var(--seam)" strokeOpacity={0.45} strokeWidth={0.7} />
+      <path data-part="walls" fill={`url(#${id}w)`} stroke="var(--seam)" strokeOpacity={outline ? 1 : 0.45} strokeWidth={0.7} />
       <path data-part="tongue" data-paint="steel" fill="var(--left)" stroke="var(--seam)" strokeWidth={0.6} />
       <g data-part="front">
-        <path data-part="face" stroke="var(--rim)" strokeWidth={0.9} strokeOpacity={0.7} />
+        <path data-part="face" stroke="var(--rim)" strokeWidth={0.9} strokeOpacity={outline ? 1 : 0.7} />
         <g data-part="art">
-          <path d={PRESSED} transform="translate(0.06 0.08)" fill="none" stroke="var(--rim)" strokeWidth={0.07} opacity={0.75} />
-          <path d={PRESSED} fill="none" stroke="var(--seam)" strokeWidth={0.07} opacity={0.75} />
+          <path data-shade="" d={PRESSED} transform="translate(0.06 0.08)" fill="none" stroke="var(--rim)" strokeWidth={0.07} opacity={0.75} />
+          <path d={PRESSED} fill="none" stroke="var(--seam)" strokeWidth={0.07} opacity={outline ? 1 : 0.75} />
           <Pull />
         </g>
       </g>
       <g data-part="back">
         <path data-part="lip" fill="var(--rim)" />
-        <path data-part="pan" fill={tone("left", 45, "right")} />
+        <path data-shade="" data-part="pan" fill={tone("left", 45, "right")} />
         <g clipPath={`url(#${id}p)`}>
           <path data-part="floor" />
           {shade ? <path ref={shade} className="figure-cast" d={UNDER} /> : null}
           <g data-part="inside">
-            <path d={PRESSED} transform="translate(0.06 0.06)" fill="none" stroke="var(--rim)" strokeWidth={0.07} />
-            <path d={PRESSED} fill="none" stroke="var(--seam)" strokeWidth={0.06} opacity={0.6} />
+            <path data-shade="" d={PRESSED} transform="translate(0.06 0.06)" fill="none" stroke="var(--rim)" strokeWidth={0.07} />
+            <path d={PRESSED} fill="none" stroke="var(--seam)" strokeWidth={0.06} opacity={outline ? 1 : 0.6} />
             <Screw x={R - 0.75} y={2.35} r={0.15} turn={12} />
             <Screw x={R + 0.75} y={2.35} r={0.15} turn={50} />
           </g>
@@ -294,12 +298,12 @@ const UNDER = quad([L - 1, MAIL.y + 0.5, Z - 0.1], [OUT + MAIL.w, MAIL.y + 0.5, 
 /** The tab a finger goes under: folded steel on two rivets. */
 const Pull = () => (
   <g transform={`translate(${R} 2.5)`}>
-    <rect x={-1.18} y={0.02} width={2.6} height={1.32} rx={0.2} fill="var(--seam)" opacity={0.4} />
+    <rect data-shade="" x={-1.18} y={0.02} width={2.6} height={1.32} rx={0.2} fill="var(--seam)" opacity={0.4} />
     <g data-paint="steel">
       <rect x={-1.35} y={-0.62} width={2.7} height={1.0} rx={0.14} fill="var(--left)" />
       <path d="M-1.35 0.3H1.35L1.17 1.12Q1.13 1.24 1 1.24H-1Q-1.13 1.24 -1.17 1.12Z" fill="var(--top)" />
-      <path d="M-1.35 0.3H1.35" stroke="var(--rim)" strokeWidth={0.07} />
-      <path d="M-1.08 1.2H1.08" stroke="var(--right)" strokeWidth={0.09} strokeLinecap="round" />
+      <path data-shade="" d="M-1.35 0.3H1.35" stroke="var(--rim)" strokeWidth={0.07} />
+      <path data-shade="" d="M-1.08 1.2H1.08" stroke="var(--right)" strokeWidth={0.09} strokeLinecap="round" />
     </g>
     <Screw x={-0.8} y={-0.16} r={0.17} turn={30} />
     <Screw x={0.8} y={-0.16} r={0.17} turn={71} />
@@ -314,7 +318,7 @@ const PADDLE = `M-0.32 0.2V${-FLAG.reach + 0.2}Q-0.32 ${-FLAG.reach} -0.12 ${-FL
 
 const STAMP = { x: 8.9, y: 0.52, w: 2, h: 2.35 };
 /* perforations: a bite out of the edge at every step */
-const perforated = (w: number, h: number) => {
+const perforated = (w: number, h: number, across = 9, down = 11) => {
   const run = (length: number, count: number, dx: number, dy: number) => {
     const step = length / count;
     const [gap, bite] = [step * 0.46, step * 0.54];
@@ -325,15 +329,17 @@ const perforated = (w: number, h: number) => {
       }).join(""),
     );
   };
-  return `M0 0${run(w, 9, 1, 0)}${run(h, 11, 0, 1)}${run(w, 9, -1, 0)}${run(h, 11, 0, -1)}Z`;
+  return `M0 0${run(w, across, 1, 0)}${run(h, down, 0, 1)}${run(w, across, -1, 0)}${run(h, down, 0, -1)}Z`;
 };
 const PERFORATED = perforated(STAMP.w, STAMP.h);
+const FEWER = perforated(STAMP.w, STAMP.h, 5, 6);
 const WAVES = [0, 1, 2, 3].map((i) => `M0 ${i * 0.4}q0.36 -0.26 0.72 0t0.72 0t0.72 0t0.72 0`).join("");
+const SHORT_WAVES = [0, 1, 2, 3].map((i) => `M0.06 ${i * 0.4}q0.29 -0.22 0.58 0`).join("");
 /* the sorting office's bars along the foot */
 const BARS = Array.from({ length: 24 }, (_, i) => {
   const kind = (i * 7 + (i >> 2) * 5) % 4;
   return `M${(i * 0.105).toFixed(3)} ${kind & 1 ? 0 : 0.1}V${kind & 2 ? 0.36 : 0.24}`;
-}).join("");
+});
 
 const PAD = 0.75;
 const ROOM = MAIL.w - PAD * 2;
@@ -353,6 +359,7 @@ function setLines(text: string) {
 }
 
 const Envelope = React.memo(function Envelope({ message, note }: { message: string; note: string }) {
+  const outline = useOutline();
   const { lines, size } = setLines(message);
   const middle = (note ? 4.84 : 5.4) - (note && lines.length > 1 ? 0.22 : 0);
   const { w, h, thick } = MAIL;
@@ -360,11 +367,12 @@ const Envelope = React.memo(function Envelope({ message, note }: { message: stri
   const [ix, iy] = [thick, -0.8165 * thick];
   return (
     <g data-paint="paper">
-      <path d={`M0 0L${ix} ${iy}H${w + ix}L${w} 0Z`} fill="var(--rim)" stroke="var(--seam)" strokeWidth={0.02} />
-      <path d={`M${w} 0L${w + ix} ${iy}V${h + iy}L${w} ${h}Z`} fill="var(--right)" />
+      <path data-shade="" d={`M0 0L${ix} ${iy}H${w + ix}L${w} 0Z`} fill="var(--rim)" stroke="var(--seam)" strokeWidth={0.02} />
+      <path data-shade="" d={`M${w} 0L${w + ix} ${iy}V${h + iy}L${w} ${h}Z`} fill="var(--right)" />
       <rect className="figure-edge" width={w} height={h} rx={0.08} fill="var(--left)" />
       {/* the flaps folded behind, just showing through */}
       <path
+        data-shade=""
         d={`M0.1 0.1L${w / 2 - 0.4} ${h * 0.56}Q${w / 2} ${h * 0.62} ${w / 2 + 0.4} ${h * 0.56}L${w - 0.1} 0.1M0.1 ${h - 0.1}L${w * 0.36} ${h * 0.45}M${w - 0.1} ${h - 0.1}L${w * 0.64} ${h * 0.45}`}
         fill="none"
         stroke="var(--seam)"
@@ -372,31 +380,37 @@ const Envelope = React.memo(function Envelope({ message, note }: { message: stri
         opacity={0.22}
       />
       <g transform={`translate(${STAMP.x} ${STAMP.y})`}>
-        <path d={PERFORATED} transform="translate(0.05 0.06)" fill="#000000" opacity={0.18} />
-        <path d={PERFORATED} fill="#ffffff" stroke="var(--seam)" strokeWidth={0.025} />
+        <path data-shade="" d={PERFORATED} transform="translate(0.05 0.06)" fill="#000000" opacity={0.18} />
+        <path d={outline ? FEWER : PERFORATED} fill="#ffffff" stroke="var(--seam)" strokeWidth={0.025} />
         <Picture />
       </g>
-      <g fill="none" stroke="#34363c" strokeWidth={0.065} opacity={0.72} transform="translate(7.05 1.7)">
+      <g fill="none" stroke="#34363c" strokeWidth={0.065} opacity={outline ? 1 : 0.72} transform="translate(7.05 1.7)">
         <circle r={0.98} />
         <circle r={0.66} strokeWidth={0.045} />
         <path d="M-0.36 -0.14H0.36M-0.24 0.14H0.24" strokeWidth={0.09} />
-        <path d={WAVES} transform="translate(1.06 -0.6)" />
+        {/* in the outline the cancellation stops at the stamp */}
+        <path d={outline ? SHORT_WAVES : WAVES} transform="translate(1.06 -0.6)" />
       </g>
       {lines.map((line, i) => (
         <Words key={i} x={PAD} y={middle + (i - (lines.length - 1) / 2) * size * 0.98} width={ROOM} size={size} weight={740} stretch={104}>
           {line}
         </Words>
       ))}
-      <Words x={PAD} y={7.5} width={note ? 6.3 : 1} size={0.78} weight={540} stretch={102} tone="soft">
+      <Words x={PAD} y={7.5} width={note ? 6.3 : 1} size={0.78} weight={540} stretch={102} tone={outline ? "ink" : "soft"}>
         {note}
       </Words>
-      <path d={BARS} transform={`translate(${w - PAD - 23 * 0.105} 7.18)`} stroke="var(--print)" strokeWidth={0.045} opacity={0.7} />
+      <path d={(outline ? BARS.filter((_, i) => i % 3 === 0) : BARS).join("")} transform={`translate(${w - PAD - 23 * 0.105} 7.18)`} stroke="var(--print)" strokeWidth={0.045} opacity={outline ? 1 : 0.7} />
     </g>
   );
 });
 
 /** A two-ink landscape: what small stamps have always had on them. */
-const Picture = () => (
+const Picture = () => useOutline() ? (
+  <g transform="translate(0.22 0.24)">
+    <circle cx={1.08} cy={0.52} r={0.23} fill="#fffaf0" />
+    <path d="M0 1.5L0.48 0.86L0.86 1.3L1.08 1.08L1.56 1.5" fill="none" stroke="var(--seam)" />
+  </g>
+) : (
   <g transform="translate(0.22 0.24)">
     <rect width={1.56} height={1.87} fill="#c9d8e2" />
     <circle cx={1.08} cy={0.52} r={0.23} fill="#fffaf0" />
@@ -425,6 +439,7 @@ export function Mailbox({
   note = "Open when ready",
   accent = "#d1332a",
   playing = true,
+  outline = false,
   ...rest
 }: MailboxProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -482,6 +497,7 @@ export function Mailbox({
   return (
     <Figure
       {...rest}
+      outline={outline}
       accent={accent}
       view={VIEW}
       frame={frame}
@@ -489,10 +505,10 @@ export function Mailbox({
     >
       <defs>
         <clipPath id={`${id}mouth`}>
-          <path d={MOUTH} />
+          <path d={outline ? END : MOUTH} />
         </clipPath>
         <clipPath id={`${id}seen`}>
-          <path d={MOUTH} />
+          <path d={outline ? END : MOUTH} />
           <path d={PAST} />
         </clipPath>
         {/* the flag's shadow thins out as the side curves away under it */}
@@ -516,7 +532,8 @@ export function Mailbox({
 
       <Shadow x={7.6} y={0.6} w={7} d={7} r={0.4} />
       <Post under={`${id}under`} />
-      <Block x={1.4} y={0.7} w={L - 3} d={B - 1.4} r={0.1} z={POST} h={TRAY} bevel={0.04} paint="charcoal" />
+      {/* the tray under it would only double the bottom edge of the box */}
+      {outline ? null : <Block x={1.4} y={0.7} w={L - 3} d={B - 1.4} r={0.1} z={POST} h={TRAY} bevel={0.04} paint="charcoal" />}
 
       <Barrel from={0} to={L} />
       {[1.1, 2.1, 20.9, 21.9].map((x) => (
@@ -524,8 +541,8 @@ export function Mailbox({
       ))}
       <OnFace face="left" at={[0, B, Z + H]} data-paint={BODY}>
         {/* the hem, and the screws that hold the box to its tray */}
-        <path d={`M0 ${H - 0.62}H${L}`} stroke="var(--seam)" strokeWidth={0.05} opacity={0.55} />
-        <path d={`M0 ${H - 0.56}H${L}`} stroke="var(--rim)" strokeWidth={0.05} opacity={0.8} />
+        <path d={`M0 ${H - 0.62}H${L}`} stroke="var(--seam)" strokeWidth={0.05} opacity={outline ? 1 : 0.55} />
+        <path data-shade="" d={`M0 ${H - 0.56}H${L}`} stroke="var(--rim)" strokeWidth={0.05} opacity={0.8} />
         {[4, 11.7, 19.4].map((x, i) => (
           <Screw key={x} x={x} y={H - 0.31} r={0.15} turn={20 + i * 37} />
         ))}
@@ -538,11 +555,12 @@ export function Mailbox({
       <g data-paint={BODY}>
         <path d={END} fill="var(--rim)" stroke="var(--seam)" strokeWidth={0.6} />
         <g clipPath={`url(#${id}mouth)`}>
-          <path d={MOUTH} fill={`url(#${id}deep)`} />
-          <path d={FLOOR} fill="#ffffff" opacity={0.12} />
+          <path data-shade="" d={MOUTH} fill={`url(#${id}deep)`} />
+          <path data-shade="" d={FLOOR} fill="#ffffff" opacity={0.12} />
           {[1.4, 2.8, 4.1, 5.5, 6.9].map((y) => (
-            <path key={y} d={quad([L, y, Z + SKIN], [L - 14, y, Z + SKIN])} stroke="#000000" strokeWidth={1} opacity={0.3} />
+            <path key={y} data-shade="" d={quad([L, y, Z + SKIN], [L - 14, y, Z + SKIN])} stroke="#000000" strokeWidth={1} opacity={0.3} />
           ))}
+          {outline ? <path d={pathOf([at([L, 0, Z + SKIN]), at([L - 14, 0, Z + SKIN])])} fill="none" stroke="var(--seam)" /> : null}
         </g>
       </g>
 
@@ -565,7 +583,7 @@ export function Mailbox({
         <g mask={`url(#${id}wall)`}>
           <g transform={`translate(${FLAG.x + 0.25} ${H - FLAG.z + 0.35})`}>
             <g ref={flag(0)}>
-              <path d={PADDLE} fill="#000000" opacity={0.2} />
+              <path data-shade="" d={PADDLE} fill="#000000" opacity={0.2} />
             </g>
           </g>
         </g>
@@ -578,15 +596,15 @@ export function Mailbox({
           </g>
           <g transform={`translate(${FLAG.thick} ${-0.8165 * FLAG.thick})`}>
             <g ref={flag(1)}>
-              <path d={PADDLE} fill="var(--right)" stroke="var(--right)" strokeWidth={0.05} />
+              <path data-shade="" d={PADDLE} fill="var(--right)" stroke="var(--right)" strokeWidth={0.05} />
             </g>
           </g>
           <g ref={flag(2)}>
             <path d={PADDLE} fill="var(--left)" />
-            <path d={PADDLE} fill="none" stroke="var(--rim)" strokeWidth={0.045} opacity={0.55} />
-            <rect x={0.42} y={-FLAG.reach + 0.42} width={2.46} height={1.56} rx={0.14} fill="none" stroke="var(--right)" strokeWidth={0.07} opacity={0.7} />
+            <path data-shade="" d={PADDLE} fill="none" stroke="var(--rim)" strokeWidth={0.045} opacity={0.55} />
+            <rect x={0.42} y={-FLAG.reach + 0.42} width={2.46} height={1.56} rx={0.14} fill="none" stroke="var(--right)" strokeWidth={0.07} opacity={outline ? 1 : 0.7} />
           </g>
-          <circle r={0.62} fill="var(--right)" />
+          <circle data-shade="" r={0.62} fill="var(--right)" />
           <circle r={0.58} cx={-0.05} cy={0.04} fill="var(--left)" />
           <Screw x={-0.05} y={0.04} r={0.27} turn={38} />
         </OnFace>
@@ -598,6 +616,7 @@ export function Mailbox({
 /** A square steel post on a bolted plate. */
 const Post = React.memo(function Post({ under }: { under: string }) {
   const [x, y, w] = [9.5, 2.55, 3.2];
+  const outline = useOutline();
   return (
     <>
       <Block x={7.6} y={0.6} w={7} d={7} r={0.4} h={0.36} bevel={0.06} paint="charcoal" />
@@ -606,13 +625,13 @@ const Post = React.memo(function Post({ under }: { under: string }) {
           <Screw key={i} x={a!} y={b!} r={0.32} turn={15 + i * 31} />
         ))}
       </OnFace>
-      <Block x={x} y={y} w={w} d={w} r={0.22} z={0.36} h={POST - 0.36} bevel={0} paint="charcoal" seat />
-      <Seam x={x} y={y} w={w} d={w} r={0.22} z={0.6} paint="charcoal" />
+      <Block x={x} y={y} w={w} d={w} r={0.22} z={0.36} h={(outline ? Z : POST) - 0.36} bevel={0} paint="charcoal" seat />
+      {outline ? null : <Seam x={x} y={y} w={w} d={w} r={0.22} z={0.6} paint="charcoal" />}
       <OnFace face="left" at={[x, y + w, POST]}>
-        <rect x={0.09} width={w - 0.13} height={4.4} fill={`url(#${under})`} />
+        <rect data-shade="" x={0.09} width={w - 0.13} height={4.4} fill={`url(#${under})`} />
       </OnFace>
       <OnFace face="right" at={[x + w, y + w, POST]}>
-        <rect x={0.04} width={w - 0.13} height={4.4} fill={`url(#${under})`} />
+        <rect data-shade="" x={0.04} width={w - 0.13} height={4.4} fill={`url(#${under})`} />
       </OnFace>
     </>
   );

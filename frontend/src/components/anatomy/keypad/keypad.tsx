@@ -19,6 +19,8 @@ import {
   Recess,
   Screw,
   Shadow,
+  Tube,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
@@ -110,6 +112,12 @@ const hullOf = (points: Flat[]) => {
 };
 const lift = (ring: Plane[], z: number) => ring.map(([x, y]) => iso([x, y, z], VIEW));
 
+/** The point of a ring that is closest to the reader. */
+const nearest = (ring: Plane[], z: number) => {
+  const [x, y] = ring.reduce((a, b) => (b[0] + b[1] > a[0] + a[1] ? b : a));
+  return iso([x, y, z], VIEW);
+};
+
 const blend = (a: string, share: number, b: string) => `color-mix(in oklab, ${a} ${share}%, ${b})`;
 
 /** One tone on the left wall, one on the right, and the turn of the corner between them. */
@@ -144,8 +152,13 @@ const BRIDGE = (() => {
   });
   const flank: Plane[] = ring(0).filter(([x, y]) => x > W - 0.31 && y < STEP - 0.15);
   const last = levels.at(-1)!;
+  const side = ring(0).filter(([x, y]) => x > W - 0.06 && y < STEP);
   return {
     walls: extrude(ring(0), DECK, TOP - soft - DECK, VIEW).fill,
+    // for the outline: the whole height, one top edge and the corner nearest the reader
+    line: extrude(ring(0), DECK, TOP - DECK, VIEW),
+    side: pathOf([...lift(side, DECK - 0.35), ...lift(side, TOP).reverse()], true),
+    corner: pathOf([iso([W - 0.05, STEP - 0.05, TOP], VIEW), iso([W - 0.05, STEP - 0.05, DECK], VIEW)]),
     // the side wall runs on down past the step, all one piece with the lower half
     flank: pathOf([...lift(flank, DECK - 0.35), ...lift(flank, TOP - soft).reverse()], true),
     foot: pathOf([iso([0.16, STEP, DECK], VIEW), iso([W - 0.16, STEP, DECK], VIEW)]),
@@ -158,6 +171,15 @@ const BRIDGE = (() => {
 function Bridge() {
   const id = React.useId();
   const box: [number, number, number, number] = [0, 0, W, STEP];
+  if (useOutline())
+    return (
+      <g data-paint="steel">
+        <path d={BRIDGE.line.fill} fill="var(--left)" />
+        <path d={BRIDGE.side} fill="var(--right)" style={{ "--line": "transparent" } as React.CSSProperties} />
+        <path d={BRIDGE.line.top} fill="var(--top)" />
+        <path d={BRIDGE.corner} fill="none" stroke="var(--seam)" />
+      </g>
+    );
   return (
     <g data-paint="steel">
       <Turn id={`${id}w`} box={box} r={0.16} />
@@ -200,6 +222,8 @@ const shapeOf = (i: number) => {
     hit: pathOf(hullOf([...skirt, ...lift(last.ring, CAP.z + CAP.h)]), true),
     hem: extrude(ringOf(plan, 8), CAP.z, 0.001, VIEW).crease,
     bands: levels.map(({ part, ring, up }) => ({ part, d: extrude(ring, edge, up, VIEW).fill })),
+    top: extrude(last.ring, CAP.z + CAP.h, 0, VIEW).top,
+    corner: pathOf([nearest(last.ring, CAP.z + CAP.h), nearest(ringOf(plan, 8), CAP.z)]),
     rim: extrude(last.ring, CAP.z + CAP.h, 0.001, VIEW).crease,
   };
 };
@@ -219,21 +243,28 @@ function Key({ i, word, size, accent, parts, act, cap }: {
   const shape = SHAPES[i]!;
   const box: [number, number, number, number] = [x, y, CAP.w, CAP.d];
   const inset = CAP.taper + CAP.roll;
+  const outline = useOutline();
   return (
     <g {...parts.press(`key${i}`, act)}>
-      <Block x={x + 0.3} y={y + 0.3} w={CAP.w - 0.6} d={CAP.d - 0.6} r={0.16} z={PLATE} h={0.13} bevel={0} paint="black" />
-      <Block x={x + 0.4} y={y + 0.4} w={CAP.w - 0.8} d={CAP.d - 0.8} r={0.12} z={PLATE + 0.13} h={0.5} bevel={0} paint="grey" />
+      {outline ? null : <Block x={x + 0.3} y={y + 0.3} w={CAP.w - 0.6} d={CAP.d - 0.6} r={0.16} z={PLATE} h={0.13} bevel={0} paint="black" />}
+      <Block x={x + 0.4} y={y + 0.4} w={CAP.w - 0.8} d={CAP.d - 0.8} r={0.12} z={outline ? PLATE : PLATE + 0.13} h={outline ? 0.63 : 0.5} bevel={0} paint="grey" />
       <path d={shape.hit} fill="transparent" />
       <g ref={cap} data-paint={accent ? "accent" : "white"}>
         <Turn id={`${id}w`} box={box} r={CAP.r} up={6} />
-        <path d={shape.walls} fill={`url(#${id}w)`} />
-        <path d={shape.hem} fill="none" stroke="var(--seam)" strokeWidth={0.8} opacity={0.4} />
+        <path d={outline ? shape.hit : shape.walls} fill={`url(#${id}w)`} />
+        <path data-shade="" d={shape.hem} fill="none" stroke="var(--seam)" strokeWidth={0.8} opacity={0.4} />
         {shape.bands.map(({ part, d }) => (
           <React.Fragment key={part}>
             <Turn id={`${id}${part}`} box={box} r={0.6} up={part * 90} />
-            <path d={d} fill={`url(#${id}${part})`} />
+            <path data-shade="" d={d} fill={`url(#${id}${part})`} />
           </React.Fragment>
         ))}
+        {outline ? (
+          <>
+            <path d={shape.top} fill="var(--top)" />
+            <path d={shape.corner} fill="none" stroke="var(--seam)" />
+          </>
+        ) : null}
         <OnFace face="top" at={[x + inset, y + inset, CAP.z + CAP.h]}>
           {/* the dish: the wall nearest the light is the one in shade */}
           <linearGradient id={`${id}d`} x1="0" y1="0.35" x2="1" y2="0.65">
@@ -242,7 +273,7 @@ function Key({ i, word, size, accent, parts, act, cap }: {
             <stop offset="0.72" style={{ stopColor: "var(--top)" }} />
             <stop offset="1" style={{ stopColor: blend("var(--top)", 45, "var(--rim)") }} />
           </linearGradient>
-          <rect x={0.05} y={0.05} width={FACE.w - 0.1} height={FACE.d - 0.1} rx={0.3} fill={`url(#${id}d)`} />
+          <rect data-shade="" x={0.05} y={0.05} width={FACE.w - 0.1} height={FACE.d - 0.1} rx={0.3} fill={`url(#${id}d)`} />
           <Words x={0.12} y={FACE.d / 2 + 0.05} width={FACE.w - 0.24} size={size} weight={740} stretch={word.length > 6 ? 86 : 104} align="middle">
             {word}
           </Words>
@@ -256,12 +287,14 @@ function Key({ i, word, size, accent, parts, act, cap }: {
 /* ————— the knob ————— */
 
 const TEETH = 64;
+/* few enough in the outline that each cut is its own line */
+const FEW = 36;
 /** The knurl the reader can see, turned by `angle`. */
-const knurlOf = (angle: number, shift: number) =>
-  Array.from({ length: TEETH }, (_, i) => {
-    const a = ((i + shift) / TEETH) * Math.PI * 2 + angle;
+const knurlOf = (angle: number, shift: number, teeth = TEETH) =>
+  Array.from({ length: teeth }, (_, i) => {
+    const a = ((i + shift) / teeth) * Math.PI * 2 + angle;
     const [nx, ny] = [Math.cos(a), Math.sin(a)];
-    if (nx + ny < 0.12) return "";
+    if (nx + ny < (teeth === FEW ? 0.6 : 0.12)) return "";
     const [px, py] = [KNOB.x + KNOB.r * nx, KNOB.y + KNOB.r * ny];
     return pathOf([iso([px, py, KNOB.z + 0.14], VIEW), iso([px, py, KNOB.z + KNOB.h - 0.2], VIEW)]);
   }).join("");
@@ -326,6 +359,7 @@ export function Keypad({
   brand = "Acme",
   accent = "#f2602b",
   playing = true,
+  outline = false,
   ...rest
 }: KeypadProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -340,6 +374,7 @@ export function Keypad({
   /* the key somebody pressed by hand, until the next round starts */
   const chosen = React.useRef<number | null>(null);
   const parts = useParts();
+  const teeth = outline ? FEW : TEETH;
 
   const words = KEYS.map((_, i) => keys[i]?.trim() ?? "");
   const named = words.flatMap((word, i) => (word ? [i] : []));
@@ -387,7 +422,7 @@ export function Keypad({
       place(knob.current, VIEW, [0, 0, -0.09 * Math.max(0, parts.at("knob"))]);
       if (angle !== drawn.current.angle) {
         drawn.current.angle = angle;
-        cuts.current.forEach((cut, i) => cut?.setAttribute("d", knurlOf(angle, i * 0.42)));
+        cuts.current.forEach((cut, i) => cut?.setAttribute("d", knurlOf(angle, i * 0.42, teeth)));
       }
       mark.current?.setAttribute("transform", `rotate(${(angle * 180) / Math.PI})`);
 
@@ -416,6 +451,7 @@ export function Keypad({
   return (
     <Figure
       {...rest}
+      outline={outline}
       accent={accent}
       view={VIEW}
       frame={frame}
@@ -435,17 +471,23 @@ export function Keypad({
       }
     >
       <Shadow x={0} y={0} w={W} d={D} r={R} />
-      <path ref={ground} d={LEAD_AT_REST.ground} {...cord} stroke="var(--shadow)" strokeWidth={CORD * 2 * K} opacity={0.34} transform="translate(0 3)" style={{ filter: "blur(2.5px)" }} />
+      <path ref={ground} data-shade="" d={LEAD_AT_REST.ground} {...cord} stroke="var(--shadow)" strokeWidth={CORD * 2 * K} opacity={0.34} transform="translate(0 3)" style={{ filter: "blur(2.5px)" }} />
 
       {/* the lead, and the plug at the far end of it */}
       <g {...parts.hover("lead", SWAY)}>
         <g ref={lead} data-paint="charcoal">
-          <path d={LEAD_AT_REST.d} {...cord} stroke="var(--seam)" strokeWidth={CORD * 2 * K} />
-          <path d={LEAD_AT_REST.d} {...cord} stroke="var(--left)" strokeWidth={CORD * 1.8 * K} />
-          <path d={LEAD_AT_REST.d} {...cord} stroke="var(--top)" strokeWidth={CORD * 0.9 * K} transform="translate(-0.8 -1.6)" />
-          <path data-weave="" d={LEAD_AT_REST.weave} {...cord} stroke="var(--rim)" strokeWidth={0.8} opacity={0.6} />
+          {outline ? (
+            <Tube d={LEAD_AT_REST.d} width={CORD * 2 * K} />
+          ) : (
+            <>
+              <path d={LEAD_AT_REST.d} {...cord} stroke="var(--seam)" strokeWidth={CORD * 2 * K} />
+              <path d={LEAD_AT_REST.d} {...cord} stroke="var(--left)" strokeWidth={CORD * 1.8 * K} />
+              <path d={LEAD_AT_REST.d} {...cord} stroke="var(--top)" strokeWidth={CORD * 0.9 * K} transform="translate(-0.8 -1.6)" />
+              <path data-weave="" d={LEAD_AT_REST.weave} {...cord} stroke="var(--rim)" strokeWidth={0.8} opacity={0.6} />
+            </>
+          )}
         </g>
-        <path d={LEAD_AT_REST.d} {...cord} stroke="transparent" strokeWidth={26} />
+        <path data-tube="hit" d={LEAD_AT_REST.d} {...cord} stroke="transparent" strokeWidth={26} />
       </g>
       <Block x={PLUG.x - 0.24} y={PLUG.y - 0.55} w={0.48} d={0.7} r={0.2} z={0.02} h={0.42} bevel={0} paint="rubber" />
       <Block x={PLUG.x - 0.55} y={PLUG.y} w={1.1} d={1.75} r={0.24} h={0.6} bevel={0.2} paint="charcoal" />
@@ -476,7 +518,7 @@ export function Keypad({
         <Recess face="right" x={7.3} y={0.78} w={1.24} h={0.46} r={0.23} depth={0.12} paint="steel" floor="black">
           <g data-paint="charcoal">
             <rect x={0.72} y={0.08} width={0.5} height={0.42} rx={0.14} fill="var(--top)" />
-            <path d="M0.88 0.18V0.4M0.97 0.18V0.4M1.06 0.18V0.4" stroke="var(--seam)" strokeWidth={0.035} />
+            <path d={outline ? "M0.97 0.2V0.4" : "M0.88 0.18V0.4M0.97 0.18V0.4M1.06 0.18V0.4"} stroke="var(--seam)" strokeWidth={0.035} />
           </g>
         </Recess>
         <Screw x={1.5} y={2.16} r={0.15} turn={24} />
@@ -490,11 +532,14 @@ export function Keypad({
           <g transform={`translate(${GLASS.w - MARGIN - MAP} ${GLASS.h / 2 - PIP.h - PIP.gap / 2})`}>
             {KEYS.map((_, i) => {
               const spot = { x: (i % 3) * (PIP.w + PIP.gap), y: Math.floor(i / 3) * (PIP.h + PIP.gap), width: PIP.w, height: PIP.h, rx: 0.07 };
+              // smaller in the outline, so two neighbours never share a line
+              if (outline) Object.assign(spot, { x: spot.x + 0.04, y: spot.y + 0.03, width: PIP.w - 0.08, height: PIP.h - 0.06, rx: 0.03 });
               return (
                 <React.Fragment key={i}>
-                  <rect {...spot} fill="var(--print)" opacity={0.2} />
+                  <rect {...spot} fill="var(--print)" opacity={outline ? 1 : 0.2} />
                   <rect
                     {...spot}
+                    data-paint={outline ? "accent" : undefined}
                     ref={(el) => {
                       pips.current[i] = el;
                     }}
@@ -509,11 +554,13 @@ export function Keypad({
 
       <Cast x={KNOB.x - KNOB.r + 0.3} y={KNOB.y - KNOB.r + 0.12} w={KNOB.r * 2} d={KNOB.r * 2} r={KNOB.r} z={TOP} />
       <OnFace face="top" at={[KNOB.x, KNOB.y, TOP]} data-paint="steel">
-        <circle r={KNOB.r + 0.12} fill="var(--seam)" opacity={0.8} />
+        <circle data-shade="" r={KNOB.r + 0.12} fill="var(--seam)" opacity={0.8} />
       </OnFace>
       <g {...parts.press("knob", again)}>
         <g {...parts.hover("turn", TWIST)}>
-          <Cylinder x={KNOB.x} y={KNOB.y} radius={KNOB.r + 0.06} z={TOP} h={0.12} bevel={0} paint="black" />
+          <g data-shade="">
+            <Cylinder x={KNOB.x} y={KNOB.y} radius={KNOB.r + 0.06} z={TOP} h={0.12} bevel={0} paint="black" />
+          </g>
           <g ref={knob}>
             <Cylinder x={KNOB.x} y={KNOB.y} radius={KNOB.r} z={KNOB.z} h={KNOB.h} bevel={0.14} paint="charcoal" />
             <g data-paint="charcoal" fill="none" strokeLinecap="round">
@@ -523,7 +570,8 @@ export function Keypad({
                   ref={(el) => {
                     cuts.current[i] = el;
                   }}
-                  d={knurlOf(0, i * 0.42)}
+                  data-shade={i ? "" : undefined}
+                  d={knurlOf(0, i * 0.42, teeth)}
                   stroke={stroke}
                   strokeWidth={i ? 0.7 : 1.3}
                   opacity={i ? 0.5 : 0.75}
@@ -532,7 +580,7 @@ export function Keypad({
             </g>
             <OnFace face="top" at={[KNOB.x, KNOB.y, KNOB.z + KNOB.h]} data-paint="charcoal">
               <circle r={0.82} fill="var(--left)" />
-              <circle r={0.82} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.5} />
+              <circle data-shade="" r={0.82} fill="none" stroke="var(--rim)" strokeWidth={0.03} opacity={0.5} />
               <g ref={mark}>
                 <path d="M0.34 0H0.66" stroke="var(--print)" strokeWidth={0.12} strokeLinecap="round" />
               </g>

@@ -16,11 +16,13 @@ import {
   place,
   Screw,
   Upright,
+  useOutline,
   useParts,
   useTimeline,
   useView,
   viewOf,
   Words,
+  fade,
 } from "@/components/anatomy/figure-kit/figure-kit";
 import { extrude, iso, pathOf, ringOf, type Flat, type Plane, type Point3 } from "@/components/anatomy/iso-kit";
 
@@ -211,16 +213,22 @@ const deckEnd = (x: number) => shape([[x, SKIRT.to, 0], [x + 2, SKIRT.to, 0], [x
 const FOOTING = shape([[W, LIFT_OFF, GROUND], [W, END, GROUND], [W, END, GROUND + 0.28], [W, LIFT_OFF - 0.48, GROUND + 0.28]]);
 
 /** a break in the cladding, carried on down from the glass */
-const seam = (y: number): Point3[] => {
+const seam = (y: number, below = false): Point3[] => {
   let [ty, tz] = [y, line(y) + DECK - 0.42];
-  while (tz > under(ty)) [ty, tz] = [ty - lean(y) * 0.05, tz - 0.05];
-  return [[W, y, line(y) + DECK - 0.42], [W, ty, tz]];
+  const step = () => void ([ty, tz] = [ty - lean(y) * 0.05, tz - 0.05]);
+  // the line drawing has an edge under the deck, and the break starts at that
+  while (below && tz > line(ty) - 0.1) step();
+  const from: Point3 = [W, ty, tz];
+  while (tz > under(ty)) step();
+  return [from, [W, ty, tz]];
 };
 
 /* ——— the steps ——— */
 const CLEAT = 0.3;
 const CLEATS = Array.from({ length: Math.round((OUT - IN) / CLEAT) - 1 }, (_, i) => (i + 1) * ((OUT - IN) / Math.round((OUT - IN) / CLEAT)));
 const cleats = (from: number, to: number) => CLEATS.map((x) => `M${x.toFixed(3)} ${from}V${to}`).join("");
+/* a few of them in lines */
+const FEW = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (i * (OUT - IN)) / 10);
 const TREAD = cleats(0, PITCH);
 const RISER_H = PITCH * SIN;
 const RISER = cleats(0, RISER_H);
@@ -269,6 +277,20 @@ const MARKS = 7;
 
 function Step({ tread, riser }: { tread: React.Ref<SVGGElement>; riser: React.Ref<SVGGElement> }) {
   const w = OUT - IN;
+  if (useOutline())
+    return (
+      <g ref={tread} data-paint="steel">
+        <OnFace face="left" at={[IN, 0, 0]}>
+          <g ref={riser}>
+            <rect width={w} height={RISER_H} fill="var(--left)" />
+          </g>
+        </OnFace>
+        <OnFace face="top" at={[IN, -PITCH, 0]}>
+          <rect width={w} height={PITCH} fill="var(--top)" />
+          <path d={FEW.map((x) => `M${x} 0V${PITCH}`).join("")} fill="none" />
+        </OnFace>
+      </g>
+    );
   return (
     <g ref={tread} data-paint="steel">
       <OnFace face="left" at={[IN, 0, 0]}>
@@ -292,6 +314,15 @@ function Step({ tread, riser }: { tread: React.Ref<SVGGElement>; riser: React.Re
 /** A floor plate with its comb, inside a top face. The comb is at y = 0 and the plate runs away from it. */
 function Landing({ y, z, deep, turned }: { y: number; z: number; deep: number; turned?: boolean }) {
   const w = OUT - IN;
+  if (useOutline())
+    return (
+      <OnFace face="top" at={[IN, y, z]} data-paint="steel">
+        <g transform={turned ? "scale(1 -1)" : undefined}>
+          <rect width={w} height={deep - 0.4} fill="var(--top)" />
+          <path d={`M0 1.15H${w}${Array.from({ length: Math.floor((deep - 2) / 0.8) }, (_, i) => `M0.6 ${(2 + i * 0.8).toFixed(2)}H${w - 0.6}`).join("")}`} fill="none" />
+        </g>
+      </OnFace>
+    );
   return (
     <OnFace face="top" at={[IN, y, z]} data-paint="steel">
       <g transform={turned ? "scale(1 -1)" : undefined}>
@@ -319,11 +350,11 @@ function Landing({ y, z, deep, turned }: { y: number; z: number; deep: number; t
 function Rail({ of }: { of: ReturnType<typeof railOf> }) {
   return (
     <g data-paint="rubber">
-      <path d={of.channel} data-paint="steel" fill="none" stroke="var(--left)" strokeWidth={2} />
+      <path d={of.channel} data-shade="" data-paint="steel" fill="none" stroke="var(--left)" strokeWidth={2} />
       <path d={of.inner} fill="#0e0e0f" />
       <path d={of.outer} fill="var(--top)" />
       <path d={of.side} fill="var(--right)" />
-      <path d={of.edge} fill="none" stroke="#6b6b70" strokeWidth={0.8} opacity={0.8} />
+      <path d={of.edge} data-shade="" fill="none" stroke="#6b6b70" strokeWidth={0.8} opacity={0.8} />
     </g>
   );
 }
@@ -335,24 +366,25 @@ function Inlet({ x, y, z }: { x: number; y: number; z: number }) {
 
 function Carton({ name, faces }: { name: string; faces: (el: SVGGElement | null, face: "top" | "left" | "right") => void }) {
   const { w, d, h } = BOX;
+  const outline = useOutline();
   const rest = rocked(0);
   return (
     <g data-paint="cardboard">
       <g ref={(el) => faces(el, "right")} transform={rest.right}>
         <rect width={d} height={h} fill="var(--right)" />
-        <path d={`M0.05 0.2H${d - 0.05}M0.05 ${h - 0.2}H${d - 0.05}`} stroke="var(--seam)" strokeWidth={0.05} opacity={0.4} />
+        <path data-shade="" d={`M0.05 0.2H${d - 0.05}M0.05 ${h - 0.2}H${d - 0.05}`} stroke="var(--seam)" strokeWidth={0.05} opacity={0.4} />
         <rect x={d / 2 - 0.4} width={0.8} height={1.5} fill="color-mix(in oklab, var(--right) 55%, var(--rim))" />
       </g>
       <g ref={(el) => faces(el, "top")} transform={rest.top}>
         <rect width={w} height={d} fill="var(--top)" />
-        <rect y={d / 2 - 0.4} width={w} height={0.8} fill="var(--rim)" opacity={0.75} />
-        <path d={`M0 ${d / 2}H${w}`} stroke="var(--seam)" strokeWidth={0.06} opacity={0.4} />
+        <rect y={d / 2 - 0.4} width={w} height={0.8} fill="var(--rim)" opacity={outline ? 1 : 0.75} />
+        <path data-shade="" d={`M0 ${d / 2}H${w}`} stroke="var(--seam)" strokeWidth={0.06} opacity={0.4} />
       </g>
       <g ref={(el) => faces(el, "left")} transform={rest.left}>
         <rect width={w} height={h} fill="var(--left)" />
-        <path d={`M0.05 0.2H${w - 0.05}M0.05 ${h - 0.2}H${w - 0.05}`} stroke="var(--seam)" strokeWidth={0.05} opacity={0.32} />
-        <path d={`M0 0H${w}`} stroke="var(--rim)" strokeWidth={0.1} />
-        <path d={`M${w} 0V${h}`} stroke="var(--rim)" strokeWidth={0.07} opacity={0.6} />
+        <path data-shade="" d={`M0.05 0.2H${w - 0.05}M0.05 ${h - 0.2}H${w - 0.05}`} stroke="var(--seam)" strokeWidth={0.05} opacity={0.32} />
+        <path data-shade="" d={`M0 0H${w}`} stroke="var(--rim)" strokeWidth={0.1} />
+        <path data-shade="" d={`M${w} 0V${h}`} stroke="var(--rim)" strokeWidth={0.07} opacity={0.6} />
         <Words x={0.6} y={1.68} width={6.4} size={2.15} weight={800} stretch={88}>
           {name}
         </Words>
@@ -363,7 +395,7 @@ function Carton({ name, faces }: { name: string; faces: (el: SVGGElement | null,
           fill="none"
           stroke="var(--print)"
           strokeWidth={0.14}
-          opacity={0.82}
+          opacity={outline ? 1 : 0.82}
         />
       </g>
     </g>
@@ -382,7 +414,7 @@ function Ground() {
   );
 }
 
-export function TheEscalator({ steps = STEPS, sign = "Level 2", accent = "#cf3a2e", playing = true, ...rest }: TheEscalatorProps) {
+export function TheEscalator({ steps = STEPS, sign = "Level 2", accent = "#cf3a2e", playing = true, outline = false, ...rest }: TheEscalatorProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const treads = React.useRef<(SVGGElement | null)[]>([]);
   const risers = React.useRef<(SVGGElement | null)[]>([]);
@@ -429,9 +461,9 @@ export function TheEscalator({ steps = STEPS, sign = "Level 2", accent = "#cf3a2
         const [into, away] = [share(q, FIRST + 8 * PITCH, 33.2), share(q, 7.4, 5.5)];
         const seen = Math.min(share(into, 0, 0.16), 1 - share(away, 0.1, 1));
         box.style.display = seen > 0 ? "" : "none";
-        box.style.opacity = String(seen);
+        fade(box, seen, outline);
         const [y, z] = track(q - slack * PITCH);
-        place(box, VIEW, [0, y - 0.1, z - 0.1 + 1.5 * (1 - into) ** 2 + 0.6 * away ** 2]);
+        place(box, VIEW, [0, outline ? y : y - 0.1, z - 0.1 + 1.5 * (1 - into) ** 2 + 0.6 * away ** 2]);
         const at = rocked(parts.at(`box-${i}`) * 0.06);
         for (const face of ["top", "left", "right"] as const) faces.current[`${k}${face}`]?.setAttribute("transform", at[face]);
       }
@@ -470,7 +502,7 @@ export function TheEscalator({ steps = STEPS, sign = "Level 2", accent = "#cf3a2
   const order = [...names.keys()].reverse();
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={label}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={label}>
       <defs>
         <clipPath id={`${id}g`}>
           <path d={NEAR.glass} />
@@ -491,9 +523,9 @@ export function TheEscalator({ steps = STEPS, sign = "Level 2", accent = "#cf3a2
         <path d={shape([[0, 0, RISE], [W, 0, RISE], [W, TOP_COMB, RISE], [0, TOP_COMB, RISE]])} fill="var(--left)" />
         <path d={strip(0, IN, SKIRT.from, SKIRT.to, DECK)} fill="var(--top)" />
         <path d={band(IN, TOP_COMB, SKIRT.to, DECK, -2.6)} fill="var(--right)" />
-        <path d={follow(IN, TOP_COMB, SKIRT.to, DECK - 0.05)} fill="none" stroke="var(--rim)" strokeWidth={0.9} />
+        <path d={follow(IN, TOP_COMB, SKIRT.to, DECK - 0.05)} data-shade="" fill="none" stroke="var(--rim)" strokeWidth={0.9} />
       </g>
-      <path d={FAR.glass} fill="#a9c3c4" opacity={0.16} />
+      <path data-shade="" d={FAR.glass} fill="#a9c3c4" opacity={0.16} />
       <Inlet x={FAR_X} y={TURN.low - 1.7} z={0} />
       <Rail of={FAR} />
       <Inlet x={FAR_X} y={TURN.top} z={RISE} />
@@ -511,7 +543,7 @@ export function TheEscalator({ steps = STEPS, sign = "Level 2", accent = "#cf3a2
         <>
           {[SIGN.x + 0.9, SIGN.x + SIGN.w - 0.9].map((x) => (
             <React.Fragment key={x}>
-              <Cylinder x={x} y={0.65} radius={0.42} z={RISE} h={0.14} bevel={0} paint="steel" />
+              {outline ? null : <Cylinder x={x} y={0.65} radius={0.42} z={RISE} h={0.14} bevel={0} paint="steel" />}
               <Cylinder x={x} y={0.65} radius={0.17} z={RISE + 0.14} h={SIGN.z - RISE} bevel={0} paint="steel" />
             </React.Fragment>
           ))}
@@ -537,33 +569,33 @@ export function TheEscalator({ steps = STEPS, sign = "Level 2", accent = "#cf3a2
         <path d={SIDE} fill="var(--right)" />
         <path d={band(W, SKIRT.from, SKIRT.to, DECK, -0.1)} fill="var(--right)" />
         {JOINTS.map((y) => (
-          <path key={y} className="figure-seam" d={shape(seam(y), false)} />
+          <path key={y} className="figure-seam" d={shape(seam(y, outline), false)} fill="none" />
         ))}
         <path d={shape([[0, END, GROUND], [W, END, GROUND], [W, END, 0], [0, END, 0]])} fill="var(--left)" />
-        <path d={FOOTING} fill="#1b1c1e" />
-        <path d={shape([[0, END, GROUND], [W, END, GROUND], [W, END, GROUND + 0.28], [0, END, GROUND + 0.28]])} fill="#26272a" />
+        <path data-shade="" d={FOOTING} fill="#1b1c1e" />
+        <path d={shape([[0, END, GROUND], [W, END, GROUND], [W, END, GROUND + 0.28], [0, END, GROUND + 0.28]])} fill="#26272a" data-shade="" />
       </g>
       <g data-paint="steel">
-        <path d={shape([[0, END, 0], [W, END, 0], [W, END, -0.3], [0, END, -0.3]])} fill="var(--left)" />
-        <path d={band(W, SKIRT.to, END, 0, -0.3)} fill="var(--right)" />
-        <path d={band(W, 0, SKIRT.from, 0, -0.3)} fill="var(--right)" />
+        <path d={shape([[0, END, 0], [W, END, 0], [W, END, -0.3], [0, END, -0.3]])} fill="var(--left)" data-shade="" />
+        <path data-shade="" d={band(W, SKIRT.to, END, 0, -0.3)} fill="var(--right)" />
+        <path data-shade="" d={band(W, 0, SKIRT.from, 0, -0.3)} fill="var(--right)" />
         <path d={strip(OUT, W, SKIRT.from, SKIRT.to, DECK)} fill="var(--top)" />
         <path d={deckEnd(OUT)} fill="var(--left)" />
-        <path d={band(W, SKIRT.from, SKIRT.to, DECK, DECK - 0.42)} fill="var(--right)" />
-        <path d={follow(W, SKIRT.from, SKIRT.to, DECK)} fill="none" stroke="var(--rim)" strokeWidth={0.9} />
+        <path data-shade="" d={band(W, SKIRT.from, SKIRT.to, DECK, DECK - 0.42)} fill="var(--right)" />
+        <path data-shade="" d={follow(W, SKIRT.from, SKIRT.to, DECK)} fill="none" stroke="var(--rim)" strokeWidth={0.9} />
       </g>
 
-      <path d={NEAR.glass} fill="#a9c3c4" opacity={0.14} />
+      <path data-shade="" d={NEAR.glass} fill="#a9c3c4" opacity={0.14} />
       {PANELS.map((panel, i) => (
         <g key={i} clipPath={`url(#${id}p${i})`} {...parts.hover(`glass-${i}`, FEEL.heavy)}>
           <path d={NEAR.glass} fill="transparent" />
           <g ref={(el) => void (streaks.current[i] = el)}>
-            <path d={panel.streaks} fill="#ffffff" opacity={0.22} />
+            <path data-shade="" d={panel.streaks} fill="#ffffff" opacity={0.22} />
           </g>
         </g>
       ))}
       {JOINTS.map((y) => (
-        <g key={y} fill="none" style={{ pointerEvents: "none" }}>
+        <g key={y} data-shade="" fill="none" style={{ pointerEvents: "none" }}>
           <path d={shape(joint(NEAR_X, y), false)} stroke="#5f7678" strokeWidth={1.3} opacity={0.75} />
           <path d={shape(joint(NEAR_X, y), false)} stroke="#ffffff" strokeWidth={0.7} opacity={0.7} transform="translate(1 0)" />
         </g>
@@ -585,17 +617,17 @@ export function TheEscalator({ steps = STEPS, sign = "Level 2", accent = "#cf3a2
       {/* the start button, and the lamp that says it is running */}
       <OnFace face="right" at={[W, SKIRT.to - 0.6, 0.3]} data-paint="charcoal">
         <rect width={3.9} height={1.56} rx={0.2} fill="var(--right)" />
-        <rect width={3.9} height={1.56} rx={0.2} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
+        <rect data-shade="" width={3.9} height={1.56} rx={0.2} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
         <Lamp x={2.95} y={0.78} r={0.21} color="#3ecf6e" ref={lamp} />
         <g {...parts.press("button")} onClick={again} data-paint="accent">
           <circle cx={1.15} cy={0.78} r={1.3} fill="transparent" />
           <g transform="translate(1.15 0.78)">
             <circle r={0.7} data-paint="steel" fill="var(--left)" />
-            <circle r={0.6} fill="#111" />
-            <path ref={stem} stroke="var(--right)" strokeWidth={1.08} strokeLinecap="round" />
+            <circle data-shade="" r={0.6} fill="#111" />
+            <path ref={stem} data-shade="" stroke="var(--right)" strokeWidth={1.08} strokeLinecap="round" />
             <g ref={button}>
               <circle r={0.54} fill="var(--left)" />
-              <circle r={0.49} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
+              <circle data-shade="" r={0.49} fill="none" stroke="var(--rim)" strokeWidth={0.05} opacity={0.6} />
             </g>
           </g>
         </g>

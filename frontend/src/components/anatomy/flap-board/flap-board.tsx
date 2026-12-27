@@ -202,6 +202,14 @@ const halfFlap = (s: 1 | -1) => {
 };
 const ABOVE = halfFlap(-1);
 const BELOW = halfFlap(1);
+/* in lines: the same half with square sides, meeting the other in one line, and a letter that stops clear of it */
+const lineHalf = (s: 1 | -1) => {
+  const { r, w } = TILE;
+  const turn = s < 0 ? 1 : 0;
+  return `M0 0V${s * (HALF - r)}a${r} ${r} 0 0 ${turn} ${r} ${s * r}H${w - r}a${r} ${r} 0 0 ${turn} ${r} ${-s * r}V0Z`;
+};
+const CLEAR = 0.07;
+const lineClip = (s: 1 | -1) => `M0 ${s * CLEAR}V${s * HALF}H${TILE.w}V${s * CLEAR}Z`;
 const EDGE = `M${TILE.r} ${-HALF + 0.012}H${TILE.w - TILE.r}`;
 
 const INK = "#f2f0e8";
@@ -213,7 +221,7 @@ const ROOM = TILE.w * 0.79;
 
 /* ————————————————————————————— the board ————————————————————————————— */
 
-export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = "#ffb01f", playing = true, ...rest }: FlapBoardProps) {
+export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = "#ffb01f", playing = true, outline = false, ...rest }: FlapBoardProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const probe = React.useRef<SVGTextElement>(null);
   const pieces = React.useRef<Pieces[]>([]);
@@ -368,6 +376,7 @@ export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = 
     jump(turn * TURN + HOLD + 0.001);
   };
 
+  const [above, below] = outline ? [lineHalf(-1), lineHalf(1)] : [ABOVE, BELOW];
   /* everything on the black face is measured from its own top left corner */
   const spots = Array.from({ length: ROWS * cols }, (_, i) => ({
     i,
@@ -377,7 +386,8 @@ export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = 
   const hinge = ({ x, y }: { x: number; y: number }) => `translate(${x + WELL + AIR} ${y + AIR + STACK + HALF})`;
   const letter = {
     x: TILE.w / 2,
-    dy: "0.36em",
+    // in lines, up a hair: the bar of an E then ends at the split and leaves no sliver under it
+    dy: outline ? "0.33em" : "0.36em",
     textAnchor: "middle" as const,
     lengthAdjust: "spacingAndGlyphs",
     textRendering: "geometricPrecision",
@@ -389,18 +399,18 @@ export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = 
   const spoken = [title.trim(), (JSON.parse(key) as string[]).join(", then ")].filter(Boolean).join(": ");
 
   const top = LEG + H;
-  const joint = pathOf([iso([0.05, DEPTH - 0.42, top], view), iso([W, DEPTH - 0.42, top], view), iso([W, DEPTH - 0.42, LEG], view)]);
+  const joint = pathOf([iso([outline ? 0.12 : 0.05, DEPTH - 0.42, top], view), iso([W, DEPTH - 0.42, top], view), iso([W, DEPTH - 0.42, LEG], view)]);
   const feet = [1.35, W - 1.35 - PLATE.w];
   const onFace = { face: "left" as const, at: [LIP + SUNK, DEPTH, top - LIP + SUNK * RISE] as [number, number, number] };
 
   return (
-    <Figure {...rest} accent={accent} view={view} frame={frame} label={`A split-flap board reading ${spoken || "nothing yet"}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={view} frame={frame} label={`A split-flap board reading ${spoken || "nothing yet"}`}>
       <defs>
         <clipPath id={`${id}a`}>
-          <path d={ABOVE} />
+          <path d={outline ? lineClip(-1) : ABOVE} />
         </clipPath>
         <clipPath id={`${id}b`}>
-          <path d={BELOW} />
+          <path d={outline ? lineClip(1) : BELOW} />
         </clipPath>
         {/* matt black, under a light from above: the upper half leans into it, the lower one away */}
         <linearGradient id={`${id}u`} x1="0" y1="0" x2="0" y2="1">
@@ -433,7 +443,7 @@ export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = 
       {/* the case, and the joint where the front frame lifts off it */}
       <Upright x={0} z={LEG} w={W} h={H} r={0.14} front={DEPTH} back={0} bevel={0.045} paint="steel" />
       <g data-paint="steel">
-        <path className="figure-seam" d={joint} style={{ opacity: 0.7 }} />
+        <path className="figure-seam" fill="none" d={joint} style={{ opacity: outline ? 1 : 0.7 }} />
       </g>
 
       <OnFace face="top" at={[0, DEPTH - 0.42, top]}>
@@ -448,17 +458,17 @@ export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = 
         <Screw x={DEPTH - 0.3} y={0.34} r={0.075} turn={63} />
         <Screw x={0.72} y={H - 0.34} r={0.075} turn={8} />
         <Screw x={DEPTH - 0.3} y={H - 0.34} r={0.075} turn={41} />
-        {Array.from({ length: 7 }, (_, n) => (
-          <Recess key={n} face="right" x={0.86} y={H - 2.5 + n * 0.22} w={1.15} h={0.1} r={0.05} depth={0.05} paint="steel" floor="black" />
+        {Array.from({ length: outline ? 4 : 7 }, (_, n) => (
+          <Recess key={n} face="right" x={0.86} y={H - 2.5 + n * (outline ? 0.44 : 0.22)} w={1.15} h={outline ? 0.16 : 0.1} r={outline ? 0.08 : 0.05} depth={0.05} paint="steel" floor="black" />
         ))}
         <g {...parts.hover("latch", FEEL.loose)}>
           <circle cx={1.435} cy={1.5} r={0.42} fill="transparent" />
           <g transform="translate(1.435 1.5)">
-            <circle r={0.27} fill="var(--seam)" opacity={0.7} />
+            <circle data-shade="" r={0.27} fill="var(--seam)" opacity={0.7} />
             <circle r={0.24} fill="var(--left)" />
-            <circle r={0.17} fill="var(--right)" />
+            <circle data-shade="" r={0.17} fill="var(--right)" />
             <g ref={latch}>
-              <rect x={-0.045} y={-0.15} width={0.09} height={0.3} rx={0.03} fill="var(--seam)" />
+              {outline ? <path d="M0 -0.14V0.14" /> : <rect x={-0.045} y={-0.15} width={0.09} height={0.3} rx={0.03} fill="var(--seam)" />}
             </g>
           </g>
         </g>
@@ -468,8 +478,9 @@ export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = 
       <OnFace face="left" at={[LIP, DEPTH, top - LIP]}>
         <Recess face="left" w={face.w} h={face.h} r={0.05} depth={SUNK} paint="steel" floor="black">
           <path d={`M0 ${HEADER - 0.1}H${face.w}`} stroke="var(--seam)" strokeWidth={0.035} />
-          <path d={`M0 ${HEADER - 0.07}H${face.w}`} stroke="var(--rim)" strokeWidth={0.02} opacity={0.4} />
-          {spots.map(({ i, x, y }) => (
+          <path data-shade="" d={`M0 ${HEADER - 0.07}H${face.w}`} stroke="var(--rim)" strokeWidth={0.02} opacity={0.4} />
+          {/* in lines the flaps say it all: the hole's edge would run right beside theirs */}
+          {outline ? null : spots.map(({ i, x, y }) => (
             <Recess key={i} face="left" x={x} y={y} w={OPEN.w} h={OPEN.h} r={0.07} depth={WELL} paint="black" floor="glass">
               {/* flaps waiting their turn above, spent ones below, and the axle they all hang on */}
               <g transform={`translate(${AIR} ${WELL * RISE + AIR + STACK + HALF})`}>
@@ -508,20 +519,20 @@ export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = 
         </g>
       </OnFace>
 
-      <OnFace {...onFace}>
+      <OnFace {...onFace} data-paint="black">
         {spots.map((spot) => (
           <g key={spot.i} transform={hinge(spot)}>
-            <path d={ABOVE} fill={`url(#${id}u)`} />
-            <path d={EDGE} stroke="#6d6f75" strokeWidth={0.02} />
+            <path d={above} fill={`url(#${id}u)`} />
+            <path data-shade="" d={EDGE} stroke="#6d6f75" strokeWidth={0.02} />
             <g clipPath={`url(#${id}a)`}>
               <text ref={hold(spot.i, "upper")} {...letter} style={{ ...type, fill: INK }} />
             </g>
-            <path ref={hold(spot.i, "hush")} d={ABOVE} fill="#000000" opacity={0} />
-            <path d={BELOW} fill={`url(#${id}l)`} />
+            <path data-shade="" ref={hold(spot.i, "hush")} d={ABOVE} fill="#000000" opacity={0} />
+            <path d={below} fill={`url(#${id}l)`} />
             <g clipPath={`url(#${id}b)`}>
               <text ref={hold(spot.i, "lower")} {...letter} style={{ ...type, fill: INK_LOW }} />
             </g>
-            <path ref={hold(spot.i, "shade")} d={BELOW} fill="#000000" opacity={0} />
+            <path data-shade="" ref={hold(spot.i, "shade")} d={BELOW} fill="#000000" opacity={0} />
           </g>
         ))}
         {/* a falling flap leans out over the one below and to its left, so the far ones go first */}
@@ -530,16 +541,20 @@ export function FlapBoard({ messages = MESSAGES, title = "Departures", accent = 
           .map((spot) => (
             <g key={spot.i} transform={hinge(spot)}>
               <g ref={hold(spot.i, "flap")} display="none">
-                <g ref={hold(spot.i, "front")} clipPath={`url(#${id}a)`}>
-                  <path d={ABOVE} fill={`url(#${id}u)`} />
-                  <text ref={hold(spot.i, "frontText")} {...letter} style={{ ...type, fill: INK }} />
-                  <path ref={hold(spot.i, "dim")} d={ABOVE} fill="#000000" opacity={0} />
-                  <path d={EDGE} stroke="#85878d" strokeWidth={0.03} />
+                <g ref={hold(spot.i, "front")} clipPath={outline ? undefined : `url(#${id}a)`}>
+                  <path d={above} fill={`url(#${id}u)`} />
+                  <g clipPath={outline ? `url(#${id}a)` : undefined}>
+                    <text ref={hold(spot.i, "frontText")} {...letter} style={{ ...type, fill: INK }} />
+                  </g>
+                  <path data-shade="" ref={hold(spot.i, "dim")} d={ABOVE} fill="#000000" opacity={0} />
+                  <path data-shade="" d={EDGE} stroke="#85878d" strokeWidth={0.03} />
                 </g>
-                <g ref={hold(spot.i, "back")} clipPath={`url(#${id}b)`}>
-                  <path d={BELOW} fill={`url(#${id}l)`} />
-                  <text ref={hold(spot.i, "backText")} {...letter} style={{ ...type, fill: INK_LOW }} />
-                  <g ref={hold(spot.i, "light")} opacity={0}>
+                <g ref={hold(spot.i, "back")} clipPath={outline ? undefined : `url(#${id}b)`}>
+                  <path d={below} fill={`url(#${id}l)`} />
+                  <g clipPath={outline ? `url(#${id}b)` : undefined}>
+                    <text ref={hold(spot.i, "backText")} {...letter} style={{ ...type, fill: INK_LOW }} />
+                  </g>
+                  <g data-shade="" ref={hold(spot.i, "light")} opacity={0}>
                     <path d={BELOW} fill="#ffffff" opacity={0.2} />
                     <path d={EDGE} transform="scale(1 -1)" stroke="#a4a6ac" strokeWidth={0.03} />
                   </g>

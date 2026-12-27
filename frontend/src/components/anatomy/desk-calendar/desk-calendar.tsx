@@ -11,6 +11,7 @@ import {
   type FigureBaseProps,
   mix,
   Shadow,
+  useOutline,
   useParts,
   useTimeline,
   viewOf,
@@ -155,7 +156,7 @@ function drawRun(path: Element | null, fade: Element | null, run: Step[], printe
 /* ————— the rings ————— */
 
 /** both rings between two angles; `open` parts the jaws at the top */
-function wire(from: number, to: number, open: number) {
+function wire(from: number, to: number, open: number, gap = 1.2) {
   if (to - from < 0.5) return "";
   const half = (x: number, a: number, b: number, side: number) => {
     if (b - a < 0.5) return "";
@@ -168,10 +169,17 @@ function wire(from: number, to: number, open: number) {
       }),
     );
   };
-  return RINGS.map((x) => half(x, from, Math.min(to, 88.8), 1) + half(x, Math.max(from, 91.2), to, -1)).join("");
+  return RINGS.map((x) => half(x, from, Math.min(to, 90 - gap), 1) + half(x, Math.max(from, 90 + gap), to, -1)).join("");
 }
 
 function Wire({ ref }: { ref: React.Ref<SVGGElement> }) {
+  if (useOutline())
+    return (
+      <g ref={ref} data-paint="steel" style={{ pointerEvents: "none" }}>
+        <path data-tube="edge" fill="none" style={{ strokeWidth: 6.2 }} />
+        <path data-tube="core" fill="none" style={{ strokeWidth: 4 }} />
+      </g>
+    );
   return (
     <g ref={ref} data-paint="steel" fill="none" strokeLinejoin="round" style={{ pointerEvents: "none" }}>
       <path stroke="#4c5057" strokeWidth={6.2} />
@@ -183,6 +191,15 @@ function Wire({ ref }: { ref: React.Ref<SVGGElement> }) {
 }
 const bend = (el: Element | null | undefined, d: string) => {
   if (el) for (const path of el.children) path.setAttribute("d", d);
+};
+/** in the outline the edge of a ring starts a hair before its middle, which closes it off in the hole */
+const bendWire = (el: Element | null, from: number, to: number, open: number, end: "from" | "to") => {
+  if (!el?.querySelector("[data-tube]")) return bend(el, wire(from, to, open));
+  const extra = to - from < 0.5 ? 0 : 2.2;
+  // the jaws close into one line, and show their cut ends when they part
+  const parted = open > 0.02;
+  el.children[0]!.setAttribute("d", wire(end === "from" ? from - extra : from, end === "to" ? to + extra : to, open, parted ? 0 : -1));
+  el.children[1]!.setAttribute("d", wire(from, to, open, parted ? 2.2 : -1));
 };
 
 /* ————— the days before ————— */
@@ -214,32 +231,37 @@ function dayBefore(by: number, month: string, day: string, weekday: string) {
 
 /* ————— what is printed on a page ————— */
 
+/* the kit's outline rules stop at a <use>, so a page brings its own */
+const LINES = { stroke: "var(--line)", strokeWidth: "var(--line-width)", vectorEffect: "non-scaling-stroke" } as const;
+const inkOf = (ink: string) => ({ "--print": ink, "--line": ink }) as React.CSSProperties;
+
 function Print({ month, day, weekday, event = "" }: { month: string; day: string; weekday: string; event?: string }) {
+  const outline = useOutline();
   return (
-    <>
-      <g data-paint="accent">
-        <rect width={PAGE.w} height={BAND} fill="var(--left)" />
+    <g style={outline ? ({ "--print": "var(--line)" } as React.CSSProperties) : undefined}>
+      <g data-paint="accent" style={outline ? inkOf("var(--accent-line)") : undefined}>
+        <rect width={PAGE.w} height={BAND} fill="var(--left)" style={outline ? { ...LINES, fill: "var(--ground)" } : undefined} />
         <Words x={3.35} y={1.27} width={8.3} size={1.75} weight={720} stretch={108} align="middle">
           {month}
         </Words>
       </g>
       {RINGS.map((x) => (
         <g key={x}>
-          <circle cx={x} cy={HOLE} r={0.36} fill="#17181a" />
-          <path d={`M${x - 0.36} ${HOLE}a0.36 0.36 0 0 0 0.72 0`} fill="none" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={0.05} />
+          <circle cx={x} cy={HOLE} r={0.36} fill="#17181a" style={outline ? { ...LINES, fill: "var(--ground)" } : undefined} />
+          <path data-shade="" style={outline ? { display: "none" } : undefined} d={`M${x - 0.36} ${HOLE}a0.36 0.36 0 0 0 0.72 0`} fill="none" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={0.05} />
         </g>
       ))}
-      <Words x={1.5} y={3.22} width={12} size={1.08} weight={560} stretch={106} align="middle" tone="soft">
+      <Words x={1.5} y={3.22} width={12} size={1.08} weight={560} stretch={106} align="middle" tone={outline ? "ink" : "soft"}>
         {weekday}
       </Words>
       <Words x={1.5} y={6.3} width={12} size={4.75} weight={740} stretch={104} align="middle">
         {day}
       </Words>
-      <path d="M1.5 8.42H13.5" stroke="var(--print)" strokeWidth={0.05} opacity={0.35} />
+      <path d="M1.5 8.42H13.5" stroke="var(--print)" strokeWidth={0.05} opacity={outline ? 1 : 0.35} style={outline ? LINES : undefined} />
       <Words x={1.8} y={9.42} width={11.2} size={1.62} weight={680} stretch={104} align="middle">
         {event}
       </Words>
-    </>
+    </g>
   );
 }
 
@@ -297,6 +319,7 @@ export function DeskCalendar({
   event = "Launch day",
   accent = "#d6362b",
   playing = true,
+  outline = false,
   ...rest
 }: DeskCalendarProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -320,8 +343,8 @@ export function DeskCalendar({
       const poses = FLIPS.map((_, i) => leafAt(i, now));
       const open = Math.max(0, parts.at("rings"));
 
-      bend(get("ring-top"), wire(EDGE_ON, RING_TO, open));
-      bend(get("ring-front"), wire(RING_FROM, EDGE_ON, open));
+      bendWire(get("ring-top"), EDGE_ON, RING_TO, open, "to");
+      bendWire(get("ring-front"), RING_FROM, EDGE_ON, open, "from");
 
       poses.forEach((pose, i) => {
         const { root, tail } = pose;
@@ -378,8 +401,8 @@ export function DeskCalendar({
           holes.setAttribute("transform", matrixOf(at(0, y, z), at(1, y, z), at(0, y + Math.cos(turn), z + Math.sin(turn))));
         }
         const slide = slideOf(root);
-        bend(get(`ring-over${i}`), front ? "" : wire(EDGE_ON, slide, open));
-        bend(get(`ring-print${i}`), front ? wire(slide, EDGE_ON, open) : "");
+        bendWire(get(`ring-over${i}`), EDGE_ON, front ? EDGE_ON : slide, open, "to");
+        bendWire(get(`ring-print${i}`), front ? slide : EDGE_ON, EDGE_ON, open, "from");
       });
 
       // a page on its way up keeps the light off the one under it
@@ -395,7 +418,7 @@ export function DeskCalendar({
       get("head")?.setAttribute("transform", matrixOf(inStack(0, THICK, 0, slip), inStack(1, THICK, 0, slip), inStack(0, THICK - 1, 0, slip)));
 
       // the corner: hinged on the diagonal, curling as it comes up
-      const lift = Math.max(0, 0.12 + 0.68 * parts.at("page") + 0.24 * parts.at("pinch"));
+      const lift = Math.max(0, (outline ? 0 : 0.12) + 0.68 * parts.at("page") + 0.24 * parts.at("pinch"));
       const angle = lift * 1.15;
       const deep = CORNER / Math.SQRT2;
       const tipAt = (part: number, bent: number) => {
@@ -414,6 +437,8 @@ export function DeskCalendar({
       get("corner-gloom")?.setAttribute("d", pathOf([left, right, flatTip], true));
       get("corner")?.setAttribute("d", `M${p(left)}Q${p(c1)} ${p(tip)}Q${p(c2)} ${p(right)}Z`);
       get("corner-edge")?.setAttribute("d", `M${p(left)}Q${p(c1)} ${p(tip)}Q${p(c2)} ${p(right)}`);
+      // flat, its edge is the edge of the page
+      if (outline) for (const name of ["corner", "corner-edge"]) (get(name) as SVGElement | null)?.style.setProperty("display", lift < 0.06 ? "none" : "");
       const curl = get("curl");
       const hinge: Flat = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2];
       curl?.setAttribute("x1", String(hinge[0]));
@@ -444,11 +469,11 @@ export function DeskCalendar({
   );
   const blank = (name: string, gradient: string) => <path className="figure-edge" ref={hold(name)} fill={`url(#${id}${gradient})`} />;
   const edges = (length: number, along: boolean) =>
-    SHEETS.map((n) => (along ? `M${n} 0V${length}` : `M0 ${n}H${length}`)).join("");
+    (outline ? [THICK / 2] : SHEETS).map((n) => (along ? `M${n} 0V${length}` : `M0 ${n}H${length}`)).join("");
   const spoken = [weekday, [month, day].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A desk calendar open at ${spoken}${event ? `: ${event}` : ""}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A desk calendar open at ${spoken}${event ? `: ${event}` : ""}`}>
       <defs>
         {FLIPS.map((_, i) => (
           <React.Fragment key={i}>
@@ -496,11 +521,11 @@ export function DeskCalendar({
         <path ref={hold("back-inner")} fill="color-mix(in oklab, var(--right) 82%, #6d6a63)" />
         <g ref={hold("back-head")}>
           <rect width={PAGE.w} height={THICK} fill="var(--top)" />
-          <path d={edges(PAGE.w, false)} stroke="var(--seam)" strokeWidth={0.03} opacity={0.7} />
+          <path d={edges(PAGE.w, false)} stroke="var(--seam)" strokeWidth={0.03} opacity={outline ? 1 : 0.7} />
         </g>
         <g ref={hold("back-side")}>
           <rect width={THICK} height={PAGE.h} fill="var(--right)" />
-          <path d={edges(PAGE.h, true)} stroke="var(--seam)" strokeWidth={0.035} opacity={0.75} />
+          <path d={edges(PAGE.h, true)} stroke="var(--seam)" strokeWidth={0.035} opacity={outline ? 1 : 0.75} />
         </g>
       </g>
       {FLIPS.map((_, i) => (
@@ -521,30 +546,31 @@ export function DeskCalendar({
       <g data-paint="charcoal" {...parts.hover("behind", FEEL.loose)}>
         <path d={wedge(END, 0)} fill="var(--right)" />
         <path d={wedge(END, 0.55)} fill="color-mix(in oklab, var(--right) 82%, var(--seam))" stroke="var(--seam)" strokeWidth={1.1} strokeLinejoin="round" />
-        <path d={wedge(END, 0.55)} fill="none" stroke="var(--rim)" strokeWidth={0.8} strokeLinejoin="round" opacity={0.3} transform="translate(0.6 1.1)" />
+        <path data-shade="" d={wedge(END, 0.55)} fill="none" stroke="var(--rim)" strokeWidth={0.8} strokeLinejoin="round" opacity={0.3} transform="translate(0.6 1.1)" />
       </g>
 
       {/* the pages still to come, and today on top */}
       <g data-paint="paper">
         <g ref={hold("side")}>
           <rect width={THICK} height={PAGE.h} fill="var(--right)" />
-          <path d={edges(PAGE.h, true)} stroke="var(--seam)" strokeWidth={0.035} opacity={0.75} />
+          <path d={edges(PAGE.h, true)} stroke="var(--seam)" strokeWidth={0.035} opacity={outline ? 1 : 0.75} />
           {/* ink that runs off the page shows on its edge */}
-          <path d={edges(BAND, true)} stroke="var(--accent)" strokeWidth={0.05} opacity={0.75} />
+          <path data-shade="" d={edges(BAND, true)} stroke="var(--accent)" strokeWidth={0.05} opacity={0.75} />
         </g>
         <g ref={hold("head")}>
           <rect width={PAGE.w} height={THICK} fill="var(--top)" />
-          <path d={edges(PAGE.w, false)} stroke="var(--seam)" strokeWidth={0.03} opacity={0.7} />
+          <path data-shade="" d={edges(PAGE.w, false)} stroke="var(--seam)" strokeWidth={0.03} opacity={0.7} />
         </g>
         <g ref={hold("page")}>
           <rect className="figure-edge" width={PAGE.w} height={PAGE.h} fill="var(--left)" />
           <Print month={month} day={day} weekday={weekday} event={event} />
         </g>
-        <path ref={hold("corner-under")} fill="#e9e6df" />
-        <path ref={hold("corner-gloom")} fill="#2a261f" opacity={0.16} />
-        <path ref={hold("corner")} fill={`url(#${id}curl)`} />
+        <path data-shade="" ref={hold("corner-under")} fill="#e9e6df" />
+        <path data-shade="" ref={hold("corner-gloom")} fill="#2a261f" opacity={0.16} />
+        <path ref={hold("corner")} fill={`url(#${id}curl)`} style={{ "--line": "transparent" } as React.CSSProperties} />
         <path className="figure-edge" ref={hold("corner-edge")} fill="none" />
         <rect
+          data-shade=""
           ref={hold(`gloom${LEAVES}`)}
           width={PAGE.w}
           height={PAGE.h}
@@ -558,16 +584,17 @@ export function DeskCalendar({
       {[3, 2, 1, 0].map((i) => (
         <React.Fragment key={i}>
           <g ref={hold(`print${i}`)} data-paint="paper">
-            <path className="figure-edge" ref={hold(`paper${i}`)} fill="var(--left)" />
+            <path className="figure-edge" ref={hold(`paper${i}`)} fill="var(--left)" style={outline ? ({ "--line-width": 0.8 } as React.CSSProperties) : undefined} />
             <use ref={hold(`whole${i}`)} href={`#${id}print${i}`} />
             {Array.from({ length: SLICES }, (_, k) => (
               <g key={k} ref={hold(`slice${i}-${k}`)}>
                 <use href={`#${id}print${i}`} clipPath={`url(#${id}cut${k})`} />
               </g>
             ))}
-            <path ref={hold(`shade${i}`)} fill={`url(#${id}shade${i})`} />
+            <path data-shade="" ref={hold(`shade${i}`)} fill={`url(#${id}shade${i})`} />
             {i ? (
               <rect
+                data-shade=""
                 ref={hold(`gloom${i}`)}
                 width={PAGE.w}
                 height={PAGE.h}
@@ -596,7 +623,7 @@ export function DeskCalendar({
         onClick={again}
         style={{ cursor: "pointer" }}
       />
-      <path d={wire(RING_FROM, RING_TO, 0)} fill="none" stroke="transparent" strokeWidth={22} {...parts.hover("rings", FEEL.solid)} />
+      <path data-tube="hit" d={wire(RING_FROM, RING_TO, 0)} fill="none" stroke="transparent" strokeWidth={22} {...parts.hover("rings", FEEL.solid)} />
     </Figure>
   );
 }

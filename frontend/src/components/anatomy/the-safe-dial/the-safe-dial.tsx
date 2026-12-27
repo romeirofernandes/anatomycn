@@ -103,6 +103,12 @@ const BOLT_BAR = barOf("x", [BOLT.wall - 1, BOLT.y, MID], BOLT.r - 0.001, 1);
 const BOLT_CLIP = barOf("x", [BOLT.wall, BOLT.y, MID], BOLT.r, 4).d;
 const BOLT_BODY = barOf("x", [BOLT.wall - 3, BOLT.y, MID], BOLT.r, 2.88);
 const BOLT_NOSE = barOf("x", [BOLT.wall - 0.12, BOLT.y, MID], BOLT.r - 0.1, 0.12);
+/** the whole bolt in lines, and what of it shows; both a hair wide of the round, so no line is cut in half */
+const BOLT_LINE = barOf("x", [BOLT.wall - 3, BOLT.y, MID], BOLT.r, 3).d;
+const BOLT_LINE_CLIP = barOf("x", [BOLT.wall + 0.07, BOLT.y, MID], BOLT.r + 0.05, 4).d;
+/** where the bolt leaves its sleeve: the half of the hole it does not cover */
+const BOLT_MOUTH = `M${BOLT.r * 0.6325} ${-BOLT.r * 0.7746}A${BOLT.r} ${BOLT.r} 0 0 0 ${-BOLT.r * 0.6325} ${BOLT.r * 0.7746}`;
+const KNOB_LINE_CLIP = barOf("y", [RING.x, SKIRT.front, MID], KNOB.r + 0.06, KNOB.front - SKIRT.front + 0.4).d;
 const KNOB_CLIP = barOf("y", [RING.x, SKIRT.front, MID], KNOB.r + 0.02, KNOB.front - SKIRT.front + 0.4).d;
 
 /** a round part standing out of the plate; its front is drawn by whoever uses it */
@@ -140,6 +146,7 @@ const marks = (keep: (n: number) => boolean, from: number, to: number) =>
   }).join("");
 const EDGE = DIAL - 0.12;
 const ONES = marks((n) => n % 5 !== 0, EDGE, EDGE - 0.24);
+const EVENS = marks((n) => n % 2 === 0 && n % 10 !== 0, EDGE, EDGE - 0.26);
 const FIVES = marks((n) => n % 10 === 5, EDGE, EDGE - 0.36);
 const TENS = marks((n) => n % 10 === 0, EDGE, EDGE - 0.44);
 
@@ -155,12 +162,12 @@ const CAP = (() => {
   return `M${points.join("L")}Z`;
 })();
 /** the flutes a reader can see with the knob at `turned`, `shift` flutes along */
-const flutesAt = (turned: number, shift: number) => {
+const flutesAt = (turned: number, shift: number, every = 1, rim = 0.06) => {
   let d = "";
-  for (let i = 0; i < FLUTES; i++) {
+  for (let i = 0; i < FLUTES; i += every) {
     const a = degrees(-turned) - ((i + shift) / FLUTES) * Math.PI * 2;
     const [c, s] = [Math.cos(a), Math.sin(a)];
-    if (c * 0.612 + s * 0.5 < 0.06) continue;
+    if (c * 0.612 + s * 0.5 < rim) continue;
     const from = iso([RING.x + c * KNOB.r, SKIRT.front + 0.06, MID + s * KNOB.r], VIEW);
     const to = iso([RING.x + c * KNOB.r, KNOB.front, MID + s * KNOB.r], VIEW);
     d += `M${f2(from[0])} ${f2(from[1])}L${f2(to[0])} ${f2(to[1])}`;
@@ -199,6 +206,7 @@ export function TheSafeDial({
   unlocked = "Unlocked",
   accent = "#1f8a5b",
   playing = true,
+  outline = false,
   ...rest
 }: TheSafeDialProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -252,7 +260,7 @@ export function TheSafeDial({
         const spin = `rotate(${f2(turned % 360)})`;
         face.current?.setAttribute("transform", spin);
         cap.current?.setAttribute("transform", spin);
-        cuts.current?.setAttribute("d", flutesAt(turned, 0));
+        cuts.current?.setAttribute("d", outline ? flutesAt(turned, 0, 2, 0.3) : flutesAt(turned, 0));
         lights.current?.setAttribute("d", flutesAt(turned, 0.24));
       }
       place(knob.current, VIEW, [0, -PUSH * hand, 0]);
@@ -281,16 +289,18 @@ export function TheSafeDial({
     if (clock.current > free + THROW || clock.current < SHUT) jump(SHUT);
   };
 
+  // in lines the layers are flush, so each joint is one line
+  const [fill, hard] = outline ? [0, 0] : [FILL.in, HARD.in];
   const spoken = `A combination dial${brand.trim() ? ` by ${brand}` : ""} turning to ${a}, ${b}, ${c}: ${locked}, then ${unlocked}`;
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={spoken}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={spoken}>
       <defs>
         <clipPath id={`${id}bolt`}>
-          <path d={BOLT_CLIP} />
+          <path d={outline ? BOLT_LINE_CLIP : BOLT_CLIP} />
         </clipPath>
         <clipPath id={`${id}knob`}>
-          <path d={KNOB_CLIP} />
+          <path d={outline ? KNOB_LINE_CLIP : KNOB_CLIP} />
         </clipPath>
         {/* brushed steel: the grain runs across, so the light gathers in upright bands */}
         <linearGradient id={`${id}brush`} x1="0" y1="0" x2="1" y2="0.12">
@@ -328,17 +338,17 @@ export function TheSafeDial({
       ))}
 
       {/* the door, sawn through: each layer in its own material */}
-      <Block x={0} y={0} w={W} d={SHEET} r={0.03} z={FOOT} h={H} bevel={0.03} paint="steel" />
-      <Block x={FILL.in} y={FILL.y} w={W - FILL.in * 2} d={FILL.d} r={0.02} z={FOOT + FILL.in} h={H - FILL.in * 2} bevel={0.02} paint="charcoal" />
-      <Block x={HARD.in} y={HARD.y} w={W - HARD.in * 2} d={HARD.d} r={0.02} z={FOOT + HARD.in} h={H - HARD.in * 2} bevel={0.02} paint="brass" />
-      <Block x={0} y={FACE.y} w={W} d={FACE.d} r={0.06} z={FOOT} h={H} bevel={0.06} paint="steel" />
+      <Block x={0} y={0} w={W} d={SHEET} r={outline ? 0 : 0.03} z={FOOT} h={H} bevel={0.03} paint="steel" />
+      <Block x={fill} y={FILL.y} w={W - fill * 2} d={FILL.d} r={outline ? 0 : 0.02} z={FOOT + fill} h={H - fill * 2} bevel={0.02} paint="charcoal" />
+      <Block x={hard} y={HARD.y} w={W - hard * 2} d={HARD.d} r={outline ? 0 : 0.02} z={FOOT + hard} h={H - hard * 2} bevel={0.02} paint="brass" />
+      <Block x={0} y={FACE.y} w={W} d={FACE.d} r={outline ? 0 : 0.06} z={FOOT} h={H} bevel={0.06} paint="steel" />
 
       {/* the bolt, through its sleeve */}
       <g {...parts.hover("bolt", FEEL.heavy)} onClick={again} style={{ cursor: "pointer" }}>
         <OnFace face="right" at={[BOLT.wall, BOLT.y, MID]} data-paint="steel">
-          <circle r={BOLT.r + 0.27} fill="var(--seam)" opacity={0.6} />
-          <circle r={BOLT.r + 0.22} fill="var(--left)" />
-          <circle r={BOLT.r + 0.05} fill="#08090a" />
+          <circle r={BOLT.r + 0.27} data-shade="" fill="var(--seam)" opacity={0.6} />
+          <circle r={BOLT.r + (outline ? 0.17 : 0.22)} fill="var(--left)" />
+          <circle r={BOLT.r + 0.05} data-shade="" fill="#08090a" />
         </OnFace>
         <g clipPath={`url(#${id}bolt)`}>
           <g ref={bolt} data-paint="steel">
@@ -347,28 +357,34 @@ export function TheSafeDial({
                 <stop key={offset} offset={offset} style={{ stopColor }} />
               ))}
             </linearGradient>
-            <path d={BOLT_BODY.d} fill={`url(#${id}bar)`} />
-            <path d={BOLT_NOSE.d} fill={`url(#${id}bar)`} />
-            <OnFace face="right" at={[BOLT.wall - 0.12, BOLT.y, MID]}>
+            {outline ? <path d={BOLT_LINE} fill="var(--left)" /> : null}
+            <path d={BOLT_BODY.d} fill={`url(#${id}bar)`} data-shade="" />
+            <path d={BOLT_NOSE.d} fill={`url(#${id}bar)`} data-shade="" />
+            <OnFace face="right" at={[BOLT.wall - 0.12, BOLT.y, MID]} data-shade="">
               <circle r={BOLT.r} fill="var(--top)" />
             </OnFace>
             <OnFace face="right" at={[BOLT.wall, BOLT.y, MID]}>
-              <circle r={BOLT.r - 0.1} fill="var(--left)" />
-              <circle r={0.13} fill="var(--seam)" opacity={0.7} />
+              <circle r={outline ? BOLT.r : BOLT.r - 0.1} fill="var(--left)" />
+              <circle r={0.13} fill="var(--seam)" opacity={outline ? 1 : 0.7} />
             </OnFace>
           </g>
         </g>
+        {outline ? (
+          <OnFace face="right" at={[BOLT.wall, BOLT.y, MID]}>
+            <path d={BOLT_MOUTH} fill="none" />
+          </OnFace>
+        ) : null}
         <path d={BOLT_CLIP} fill="transparent" />
       </g>
 
       {/* the face plate */}
       <OnFace face="left" at={[0, D, TOP]} data-paint="steel">
-        <rect x={0.06} y={0.06} width={W - 0.12} height={H - 0.12} fill={`url(#${id}brush)`} />
+        <rect x={0.06} y={0.06} width={W - 0.12} height={H - 0.12} fill={`url(#${id}brush)`} data-shade="" />
         {[24, 71, 112, 50].map((turn, i) => (
           <Screw key={turn} x={i % 2 ? W - SCREW : SCREW} y={i > 1 ? H - SCREW : SCREW} r={0.24} turn={turn} />
         ))}
-        <circle cx={RING.x + 0.42} cy={H / 2 + 0.42} r={RING.r * 1.1} fill={`url(#${id}cast)`} />
-        <Words x={COLUMN.x} y={2.25} width={COLUMN.w} size={1.16} weight={720} stretch={104} finish="engrave">
+        <circle cx={RING.x + 0.42} cy={H / 2 + 0.42} r={RING.r * 1.1} fill={`url(#${id}cast)`} data-shade="" />
+        <Words x={COLUMN.x} y={2.25} width={COLUMN.w} size={1.16} weight={720} stretch={104} finish={outline ? "print" : "engrave"}>
           {brand}
         </Words>
         <g {...parts.hover("flag", FEEL.loose)}>
@@ -383,18 +399,19 @@ export function TheSafeDial({
             fill="none"
             stroke="var(--rim)"
             strokeWidth={0.05}
+            data-shade=""
           />
           <Recess face="left" x={COLUMN.x + 0.2} y={H / 2 - WINDOW.h / 2} w={WINDOW.w} h={WINDOW.h} r={0.12} depth={WINDOW.depth} paint="black" floor="black">
             {/* one plate behind the window, two words on it; the bolt carries it up and down */}
             <g ref={flag}>
               <g data-paint="paper">
-                <rect x={-0.4} width={WINDOW.w + 0.8} height={WINDOW.h + FLAG_GAP} fill="var(--left)" />
+                <rect x={-0.4} width={WINDOW.w + 0.8} height={WINDOW.h + FLAG_GAP} fill="var(--left)" data-shade="" />
                 <Words x={0.42} y={WINDOW.h / 2 + 0.1} width={WINDOW.w - WINDOW.depth - 0.84} size={0.88} weight={700} stretch={92} align="middle">
                   {locked}
                 </Words>
               </g>
               <g data-paint="accent" transform={`translate(0 ${WINDOW.h + FLAG_GAP})`}>
-                <rect x={-0.4} width={WINDOW.w + 0.8} height={WINDOW.h + 0.6} fill="var(--left)" />
+                <rect x={-0.4} width={WINDOW.w + 0.8} height={WINDOW.h + 0.6} fill="var(--left)" data-shade="" />
                 <Words x={0.42} y={WINDOW.h / 2 + 0.1} width={WINDOW.w - WINDOW.depth - 0.84} size={0.88} weight={700} stretch={92} align="middle">
                   {unlocked}
                 </Words>
@@ -410,25 +427,25 @@ export function TheSafeDial({
         <Drum r={RING.r} back={D} front={RING.front} />
         <OnFace face="left" at={[RING.x, RING.front, MID]} data-paint="black">
           <circle r={RING.r} fill={`url(#${id}lip)`} />
-          <circle r={RING.r - 0.1} fill="var(--left)" />
-          <circle r={RING.r - 0.1} fill={`url(#${id}satin)`} />
+          <circle r={RING.r - 0.1} data-shade="" fill="var(--left)" />
+          <circle r={RING.r - 0.1} data-shade="" fill={`url(#${id}satin)`} />
           <path d={`M0 ${-DIAL - 0.1}L-0.17 ${-DIAL - 0.44}H0.17Z`} fill="var(--print)" />
-          <circle r={DIAL + 0.05} fill="var(--seam)" />
+          <circle r={DIAL + 0.05} data-shade="" fill="var(--seam)" />
           <circle r={DIAL} fill="var(--right)" />
-          <circle r={DIAL} fill={`url(#${id}satin)`} />
-          <circle r={DIAL - 0.03} fill="none" stroke={`url(#${id}lip)`} strokeWidth={0.05} />
-          <circle cx={0.3} cy={0.3} r={SKIRT.r * 1.3} fill={`url(#${id}cast)`} />
+          <circle r={DIAL} fill={`url(#${id}satin)`} data-shade="" />
+          <circle r={DIAL - 0.03} data-shade="" fill="none" stroke={`url(#${id}lip)`} strokeWidth={0.05} />
+          <circle cx={0.3} cy={0.3} r={SKIRT.r * 1.3} fill={`url(#${id}cast)`} data-shade="" />
           <g ref={face}>
-            <path d={ONES} stroke="var(--print)" strokeWidth={0.045} />
-            <path d={FIVES} stroke="var(--print)" strokeWidth={0.06} />
+            <path d={outline ? EVENS : ONES} stroke="var(--print)" strokeWidth={0.045} />
+            <path data-shade="" d={FIVES} stroke="var(--print)" strokeWidth={0.06} />
             <path d={TENS} stroke="var(--print)" strokeWidth={0.09} />
             {Array.from({ length: 10 }, (_, i) => (
               <text
                 key={i}
-                transform={`rotate(${i * 36}) translate(0 ${-DIAL + 0.98})`}
+                transform={`rotate(${i * 36}) translate(0 ${-DIAL + (outline ? 0.88 : 0.98)})`}
                 dy="0.35em"
                 textAnchor="middle"
-                style={{ fontSize: 0.76, fontWeight: 640, fontStretch: "104%" }}
+                style={{ fontSize: outline ? 0.66 : 0.76, fontWeight: 640, fontStretch: "104%" }}
               >
                 {i * 10}
               </text>
@@ -436,25 +453,26 @@ export function TheSafeDial({
           </g>
         </OnFace>
 
-        <Drum r={SKIRT.r} back={RING.front} front={SKIRT.front} />
+        {/* too thin a step for two lines */}
+        {outline ? null : <Drum r={SKIRT.r} back={RING.front} front={SKIRT.front} />}
         <OnFace face="left" at={[RING.x, SKIRT.front, MID]} data-paint="black">
           <circle r={SKIRT.r} fill={`url(#${id}lip)`} />
-          <circle r={SKIRT.r - 0.06} fill="var(--right)" />
+          <circle r={SKIRT.r - 0.06} data-shade="" fill="var(--right)" />
         </OnFace>
         <g clipPath={`url(#${id}knob)`}>
           <g ref={knob}>
             <Drum r={KNOB.r} back={SKIRT.front} front={KNOB.front} paint="charcoal" />
             <g data-paint="black" fill="none">
               <path ref={cuts} stroke="var(--seam)" strokeWidth={2} />
-              <path ref={lights} stroke="var(--rim)" strokeWidth={0.8} opacity={0.7} />
+              <path ref={lights} data-shade="" stroke="var(--rim)" strokeWidth={0.8} opacity={0.7} />
             </g>
             <OnFace face="left" at={[RING.x, KNOB.front, MID]} data-paint="black">
               <circle r={KNOB.r} fill="var(--seam)" />
               <g ref={cap}>
-                <path d={CAP} fill="var(--top)" />
+                <path data-shade="" d={CAP} fill="var(--top)" />
               </g>
-              <circle r={KNOB.r - KNOB.bevel} fill={`url(#${id}lip)`} />
-              <circle r={KNOB.r - KNOB.bevel - 0.09} fill="var(--left)" />
+              <circle r={KNOB.r - KNOB.bevel} data-shade="" fill={`url(#${id}lip)`} />
+              <circle r={KNOB.r - KNOB.bevel - 0.09} data-shade="" fill="var(--left)" />
               <circle r={KNOB.r - 0.52} fill={`url(#${id}dish)`} />
             </OnFace>
           </g>

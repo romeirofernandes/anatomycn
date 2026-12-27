@@ -22,8 +22,9 @@ import {
   useTimeline,
   viewOf,
   Words,
+  fade,
 } from "@/components/anatomy/figure-kit/figure-kit";
-import { iso, pathOf } from "@/components/anatomy/iso-kit";
+import { iso, pathOf, sideSeam } from "@/components/anatomy/iso-kit";
 
 export type ReceiptPrinterProps = FigureBaseProps & {
   title?: string;
@@ -78,6 +79,17 @@ const code = (width: number, height: number) => {
   }).join("");
 };
 
+/** the same code in lines: one to a bar, a heavier one where the bar is wide */
+const codeLines = (width: number, height: number, wide: boolean) => {
+  const unit = width / BARS.reduce((sum, bar) => sum + bar, 0);
+  let x = 0;
+  return BARS.map((bar, i) => {
+    const from = x;
+    x += bar * unit;
+    return i % 2 || bar > 1 !== wide ? "" : `M${from + (bar * unit) / 2} 0v${height}`;
+  }).join("");
+};
+
 /* the way a sheet leaves the reader's side of its slot: top forward, foot held */
 const lean = (by: number, foot: number) => `matrix(1 0 ${by} ${1 - 0.8165 * by} ${-by * foot} ${0.8165 * by * foot})`;
 
@@ -91,6 +103,7 @@ export function ReceiptPrinter({
   total = TOTAL,
   accent = "#1f8f5f",
   playing = true,
+  outline = false,
   ...rest
 }: ReceiptPrinterProps) {
   const frame = React.useRef<HTMLDivElement>(null);
@@ -121,7 +134,7 @@ export function ReceiptPrinter({
       const out = feeds.reduce((sum, feed, i) => sum + feed * during(now, START + i * BEAT, FEED, ease.out), 0);
       const tear = during(now, torn, 0.4, ease.in);
       place(paper.current, VIEW, [0, tear * 0.6, out - height + tear * 1.2]);
-      if (paper.current) paper.current.style.opacity = String(1 - tear);
+      fade(paper.current, 1 - tear, outline);
       // a long sheet can lean further than one that has only just started
       const by = 0.02 + parts.at("paper") * 0.1 * Math.min(1, out / 5) + tear * 0.08;
       bend.current?.setAttribute("transform", lean(by, out));
@@ -141,7 +154,7 @@ export function ReceiptPrinter({
   const foot = height - FOOT;
 
   return (
-    <Figure {...rest} accent={accent} view={VIEW} frame={frame} label={`A receipt printing: ${spoken}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A receipt printing: ${spoken}`}>
       <defs>
         <clipPath id={clip}>
           <path d={ABOVE} />
@@ -162,7 +175,7 @@ export function ReceiptPrinter({
       <Cylinder x={W - 0.95} y={D - 0.95} radius={0.6} z={-0.3} h={0.5} bevel={0.05} paint="rubber" />
 
       <Block x={0} y={0} w={W} d={D} r={1.1} h={H} bevel={0.34} />
-      <Seam x={0} y={0} w={W} d={D} r={1.1} z={LID} />
+      {outline ? <path d={sideSeam({ x: 0, y: 0, w: W, d: D, r: 1.1 }, LID, VIEW)} fill="none" /> : <Seam x={0} y={0} w={W} d={D} r={1.1} z={LID} />}
 
       {/* the end: a grille over the power board, the switch, two screws */}
       <OnFace face="right" at={[W, D, H]} data-paint="white">
@@ -170,10 +183,11 @@ export function ReceiptPrinter({
           <Recess key={i} face="right" x={1.5 + i * 0.42} y={2.36} w={0.22} h={1.2} r={0.11} depth={0.07} floor="black" />
         ))}
         <Recess face="right" x={5.5} y={2.42} w={1.36} h={0.86} r={0.12} depth={0.14} floor="black">
-          <rect x={0.06} y={0.06} width={0.62} height={0.74} rx={0.06} fill="var(--top)" />
-          <rect x={0.68} y={0.06} width={0.62} height={0.74} rx={0.06} fill="var(--right)" />
+          <rect x={0.06} y={0.06} width={0.62} height={0.74} rx={0.06} fill="var(--top)" data-shade="" />
+          <rect x={0.68} y={0.06} width={0.62} height={0.74} rx={0.06} fill="var(--right)" data-shade="" />
+          {outline ? <path d="M0.68 0V0.86" fill="none" /> : null}
           <path d="M0.37 0.26V0.6" stroke="var(--print)" strokeWidth={0.07} strokeLinecap="round" />
-          <circle cx={0.99} cy={0.43} r={0.15} fill="none" stroke="var(--print)" strokeWidth={0.06} opacity={0.7} />
+          <circle cx={0.99} cy={0.43} r={0.15} fill="none" stroke="var(--print)" strokeWidth={0.06} opacity={outline ? 1 : 0.7} />
         </Recess>
         <Screw x={1.3} y={1.24} r={0.16} turn={24} />
         <Screw x={D - 1.3} y={1.24} r={0.16} turn={63} />
@@ -182,14 +196,14 @@ export function ReceiptPrinter({
       {/* the front: a finger pull under the lid */}
       <OnFace face="left" at={[0, D, H]} data-paint="white">
         <Recess face="left" x={3.6} y={H - LID - 0.02} w={2.8} h={0.46} r={0.2} depth={0.3} floor="charcoal" />
-        <Words x={5} y={3.36} width={3.9} size={0.78} weight={760} stretch={112} align="end" finish="emboss">
+        <Words x={5} y={3.36} width={3.9} size={0.78} weight={760} stretch={112} align="end" finish={outline ? "print" : "emboss"}>
           {title}
         </Words>
       </OnFace>
 
       {/* the slot, then the paper that stands in it, then the steel that cuts it */}
       <OnFace face="top" at={[PAPER.x - 0.45, SLOT_Y - 0.5, H]}>
-        <Recess face="top" w={PAPER.w + 0.9} h={0.86} r={0.14} depth={0.3} floor="black" />
+        <Recess face="top" w={PAPER.w + 0.9} h={0.86} r={0.14} depth={outline ? 0 : 0.3} floor="black" />
       </OnFace>
       <g clipPath={`url(#${clip})`}>
         <g ref={paper} {...parts.hover("paper", FEEL.loose)} onClick={again} style={{ cursor: "pointer" }}>
@@ -212,15 +226,16 @@ export function ReceiptPrinter({
                     stroke="var(--print)"
                     strokeWidth={0.025}
                     opacity={i === rows.length - 1 ? 0 : 0.22}
+                    data-shade=""
                   />
                 </React.Fragment>
               ))}
               <path
-                d={`M${MARGIN} ${foot + 0.2}H${PAPER.w - MARGIN}`}
+                d={outline ? Array.from({ length: 16 }, (_, i) => `M${MARGIN + (i * inner) / 15.6} ${foot + 0.2}h${inner / 26}`).join("") : `M${MARGIN} ${foot + 0.2}H${PAPER.w - MARGIN}`}
                 stroke="var(--print)"
                 strokeWidth={0.05}
-                strokeDasharray="0.16 0.11"
-                opacity={0.7}
+                strokeDasharray={outline ? undefined : "0.16 0.11"}
+                opacity={outline ? 1 : 0.7}
               />
               <Words x={MARGIN} y={foot + 0.86} width={inner * 0.5} size={0.8} weight={740}>
                 {total.label}
@@ -228,25 +243,36 @@ export function ReceiptPrinter({
               <Words x={MARGIN + inner * 0.52} y={foot + 0.86} width={inner * 0.48} size={0.8} weight={740} align="end">
                 {total.value}
               </Words>
-              <path d={code(inner, 0.86)} transform={`translate(${MARGIN} ${foot + 1.52})`} fill="var(--print)" opacity={0.92} />
-              <path ref={shade} d={sheet(height)} fill={`url(#${curl})`} style={{ pointerEvents: "none" }} />
+              {outline
+                ? [false, true].map((wide) => (
+                    <path
+                      key={String(wide)}
+                      d={codeLines(inner, 0.86, wide)}
+                      transform={`translate(${MARGIN} ${foot + 1.52})`}
+                      fill="none"
+                      style={{ "--line-width": wide ? 2.4 : 1.1, strokeLinecap: "butt" } as React.CSSProperties}
+                    />
+                  ))
+                : null}
+              <path data-shade="" d={code(inner, 0.86)} transform={`translate(${MARGIN} ${foot + 1.52})`} fill="var(--print)" opacity={0.92} />
+              <path ref={shade} data-shade="" d={sheet(height)} fill={`url(#${curl})`} style={{ pointerEvents: "none" }} />
             </g>
           </OnFace>
         </g>
       </g>
       <OnFace face="top" at={[PAPER.x - 0.2, SLOT_Y + 0.02, H]} data-paint="steel">
-        <path d={`M0 0.12${teeth(PAPER.w + 0.4, 0.12)}V0.36H0Z`} fill="var(--top)" />
-        <path d={`M0 0.36H${PAPER.w + 0.4}`} stroke="var(--seam)" strokeWidth={0.05} />
+        <path d={outline ? `M0.2 0H${PAPER.w + 0.2}` : `M0 0.12${teeth(PAPER.w + 0.4, 0.12)}V0.36H0Z`} fill="var(--top)" />
+        <path data-shade="" d={`M0 0.36H${PAPER.w + 0.4}`} stroke="var(--seam)" strokeWidth={0.05} />
       </OnFace>
 
       {/* the front of the lid, clear of the paper */}
       <OnFace face="top" at={[0, 0, H]} data-paint="white">
         <Lamp x={1.5} y={6.75} r={0.13} ref={lamp} />
-        <Words x={1.85} y={6.75} width={2} size={0.48} weight={620} stretch={106} finish="engrave">
+        <Words x={1.85} y={6.75} width={2} size={0.48} weight={620} stretch={106} finish={outline ? "print" : "engrave"}>
           Ready
         </Words>
-        <circle cx={8.1} cy={6.75} r={0.84} fill="var(--seam)" opacity={0.75} />
-        <Words x={4.9} y={6.75} width={2} size={0.48} weight={620} stretch={106} align="end" finish="engrave">
+        <circle cx={8.1} cy={6.75} r={0.84} fill="var(--seam)" opacity={0.75} data-shade="" />
+        <Words x={outline ? 4.72 : 4.9} y={6.75} width={2} size={0.48} weight={620} stretch={106} align="end" finish={outline ? "print" : "engrave"}>
           Feed
         </Words>
       </OnFace>
