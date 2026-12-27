@@ -495,7 +495,7 @@ A drawer rolls out and the right folder comes up.
 - `line` (string, 28 characters): Small line
 - `tabs` (string[], up to 4, 14 characters): Folder tabs, the last is found
 - `drawers` (string[], up to 3, 16 characters): Drawers
-- good for: A document storage or search product; A knowledge base or help centre; A records, contracts or paperwork section; An archive or resources page
+- good for: A product that stores or searches files; A knowledge base or help centre; A records, contracts or paperwork section; An archive or resources page
 
 ```tsx
 <FilingCabinet
