@@ -17,6 +17,14 @@ export const SPRING_PRESS = {
   mass: 0.6,
 } as const;
 
+/** Playful pops: badges, checkmarks and counts that land with a small overshoot. */
+export const SPRING_BOUNCE = {
+  type: "spring",
+  stiffness: 480,
+  damping: 24,
+  mass: 0.7,
+} as const;
+
 /** Content swaps — label/icon slots trading places inside a control. */
 export const SPRING_SWAP = {
   type: "spring",
@@ -54,4 +62,12 @@ export const SPRING_GLIDE = {
   stiffness: 700,
   damping: 50,
   mass: 0.5,
+} as const;
+
+/** Shared-surface morphs: a trigger growing into its panel and back on one
+ * weighted spring, so opening and closing travel the same path. */
+export const SPRING_MORPH = {
+  type: "spring",
+  duration: 0.5,
+  bounce: 0.22,
 } as const;
