@@ -1,6 +1,6 @@
 ---
 name: anatomycn
-description: Pick, install and set up animated isometric illustrations from anatomycn in a React project - a laptop, phone, receipt printer, card terminal, flap board, lighthouse, loom and more, each with the user's own words on it. Use when someone wants an illustration, animated graphic, hero visual or feature art for a landing page, pricing, integrations, security, uptime, onboarding, testimonial or AI product section, when they mention anatomycn, or when a page needs something better than stock art or an icon.
+description: Pick, install and set up animated isometric illustrations from anatomycn in a React project - a laptop, phone, receipt printer, card terminal, trophy, shop front, parcel, robot arm and more, each with the user's own words on it. Use when someone wants an illustration, animated graphic, hero visual or feature art for a landing page, pricing, integrations, security, uptime, onboarding, testimonial or AI product section, when they mention anatomycn, or when a page needs something better than stock art or an icon.
 ---
 
 # anatomycn

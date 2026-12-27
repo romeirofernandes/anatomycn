@@ -6,8 +6,8 @@ shadcn cli.
 
 live at [anatomycn.vercel.app](https://anatomycn.vercel.app).
 
-tldr; twenty-four figures - a laptop, a phone, a receipt printer, a card terminal, an
-x-ray scanner, a lighthouse and eighteen more. real objects in their real colours, all of
+tldr; thirty-eight figures - a laptop, a phone, a receipt printer, a trophy, a little
+shop, a robot arm and thirty-two more. real objects in their real colours, all of
 them react to the pointer, and every word on them is a prop. no svg files to hunt
 down and no runtime dependency on this site.
 
@@ -24,8 +24,8 @@ which is funny, because the anthropic models are supposedly the good ones at
 exactly this. hehe maybe deepseek is just distilled anthropic models :p
 
 the first ten came out of that run, as dark line drawings. i didn't end up liking
-them much, so all ten have been redrawn from scratch and fourteen new ones sit next
-to them. the projection underneath still comes from
+them much, so all ten have been redrawn from scratch and twenty-eight new ones sit
+next to them. the projection underneath still comes from
 [wheresryan22](https://github.com/wheresryan22/anatomy) and the skill he wrote.
 
 ## the idea
@@ -70,6 +70,20 @@ figure has something you can press to make it go again.
 | `the-escalator` | milestones, a roadmap, onboarding |
 | `the-loom` | many things made into one, several words woven in a row |
 | `the-scanner` | security, reviews, checks |
+| `trophy` | an award, a ranking, a milestone you want to show off |
+| `shop-front` | an online store, opening day, a local business |
+| `parcel` | shipping, orders, a thank you |
+| `microphone` | a podcast, transcripts, voice |
+| `card-stack` | three plans, or three kinds of member |
+| `robot-arm` | automation, a build pipeline, three steps |
+| `vending-machine` | plans and prices, one of them picked |
+| `whiteboard` | a roadmap, a kanban board, planning |
+| `thermostat` | one number that matters, usage, performance |
+| `passport` | verification, membership, approvals |
+| `filing-cabinet` | documents, search, records |
+| `bookshelf` | docs, guides, a course, a library |
+| `desk-bell` | support, a front desk, notifications |
+| `ticket-machine` | a queue, a waitlist, an event |
 
 not sure which one you need? type what you're building into the box on the site and
 it picks one for you. it matches words and not meaning, so be a little literal with
@@ -120,7 +134,7 @@ without you reading any of this:
 npx skills add romeirofernandes/anatomycn
 ```
 
-it knows all twenty-four, what each prop takes and how much text fits, plus the
+it knows all thirty-eight, what each prop takes and how much text fits, plus the
 setup bits people trip on.
 
 ## how it's put together
@@ -140,7 +154,7 @@ src/catalog/         what the site says about each figure, and its controls
 ```
 
 a figure stops its own loop once it scrolls out of view, which is what makes a grid
-of twenty-four of them bearable. every one of them checks `prefers-reduced-motion`
+of thirty-eight of them bearable. every one of them checks `prefers-reduced-motion`
 before it moves.
 
 ## running it

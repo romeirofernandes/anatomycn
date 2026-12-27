@@ -22,6 +22,26 @@ Your website builds itself on screen, then somebody presses the button.
 />
 ```
 
+## Trophy
+
+Engraves your win on the plate, one letter at a time.
+
+- slug: `trophy`, component: `Trophy`, accent: `#c4232f`
+- `title` (string, 24 characters): Plate
+- `line` (string, 30 characters): Second line
+- `number` (string, 4 characters): On the cup
+- `brand` (string, 14 characters): Brand
+- good for: An award, a launch ranking or a review badge worth showing off; A milestone: a user count, a funding round, an anniversary; A customer win or a case study, with their name on the plate; The top of a leaderboard, or a congratulations screen
+
+```tsx
+<Trophy
+  title="Best new product"
+  line="Voted by 2,400 teams"
+  number="1"
+  brand="Acme"
+/>
+```
+
 ## Receipt Printer
 
 Prints your line items one at a time, then the total.
@@ -37,6 +57,28 @@ Prints your line items one at a time, then the total.
   title="Acme"
   items={[{"label":"Pro plan","value":"$29"},{"label":"Extra seat","value":"$12"},{"label":"Launch offer","value":"-$10"}]}
   total={{"label":"Total","value":"$31"}}
+/>
+```
+
+## Shop Front
+
+Rolls out the awning, turns on the lights and opens for the day.
+
+- slug: `shop-front`, component: `ShopFront`, accent: `#2f7457`
+- `name` (string, 20 characters): Shop name
+- `line` (string, 24 characters): Window
+- `open` (string, 9 characters): Open sign
+- `closed` (string, 9 characters): Closed sign
+- `board` (string, 28 characters): Pavement board
+- good for: The top of an online store or marketplace; A launch or opening announcement; A local business page, with the offer on the board; A page that invites sellers to set up shop
+
+```tsx
+<ShopFront
+  name="Acme Store"
+  line="Everyday goods"
+  open="Open"
+  closed="Closed"
+  board="New in this week"
 />
 ```
 
@@ -76,6 +118,28 @@ Flips your headline from one line to the next, letter by letter.
 />
 ```
 
+## Parcel
+
+The tape peels, the flaps swing open and your card comes up.
+
+- slug: `parcel`, component: `Parcel`, accent: `#1f6f54`
+- `brand` (string, 14 characters): Brand
+- `message` (string, 28 characters): Card
+- `status` (string, 18 characters): Status
+- `to` (string, 16 characters): To
+- `tracking` (string, 20 characters): Tracking number
+- good for: An order confirmation or thank-you page; A delivery or tracking section; A shop that wants to show what arrives at the door; A product launch or release that has just shipped
+
+```tsx
+<Parcel
+  brand="Acme"
+  message="Thanks for your order"
+  status="Delivered"
+  to="Robin Hale"
+  tracking="AC 4096 1822 07"
+/>
+```
+
 ## Chat Machine
 
 Types your prompt, thinks for a second, then answers it.
@@ -90,6 +154,26 @@ Types your prompt, thinks for a second, then answers it.
 <ChatMachine
   prompt="Plan my launch week"
   answer="Done. Five posts, two emails and one demo, ready by Monday."
+  brand="Acme"
+/>
+```
+
+## Microphone
+
+The light comes on, somebody speaks, and the words appear.
+
+- slug: `microphone`, component: `Microphone`, accent: `#e5352b`
+- `line` (string, 52 characters): What is said
+- `show` (string, 24 characters): Show or name
+- `sign` (string, 12 characters): Words on the light
+- `brand` (string, 12 characters): Name on the microphone
+- good for: The hero of a podcast, with the line that sells the show; A voice AI, dictation or transcription product; An interview or customer story, in their own words; A page for a live event, webinar or audio course
+
+```tsx
+<Microphone
+  line="Good ideas start with a good conversation."
+  show="The Morning Talk"
+  sign="On air"
   brand="Acme"
 />
 ```
@@ -120,6 +204,24 @@ A card taps the reader, and your price is approved.
 />
 ```
 
+## Card Stack
+
+Three metal cards in a stand, each taking its turn at the front.
+
+- slug: `card-stack`, component: `CardStack`, accent: `#d9482f`
+- `cards` ({ label, value }[], up to 3, 14 / 14 characters): Cards
+- `holder` (string, 22 characters): Name on the cards
+- `brand` (string, 14 characters): Brand
+- good for: A pricing section with up to three plans; A membership, rewards or loyalty page; A wallet, card or payments product; A gift card or pass for a shop, club or studio
+
+```tsx
+<CardStack
+  cards={[{"label":"Starter","value":"$9 a month"},{"label":"Team","value":"$29 a month"},{"label":"Studio","value":"$79 a month"}]}
+  holder="Alex Morgan"
+  brand="Acme"
+/>
+```
+
 ## Desk Calendar
 
 Flips through its pages and stops on your date.
@@ -137,6 +239,24 @@ Flips through its pages and stops on your date.
   day="14"
   weekday="Thursday"
   event="Launch day"
+/>
+```
+
+## Robot Arm
+
+Picks up your words one at a time and sets them in a row.
+
+- slug: `robot-arm`, component: `RobotArm`, accent: `#2f6fde`
+- `words` (string[], up to 3, 10 characters): Blocks
+- `brand` (string, 12 characters): Name on the arm
+- `task` (string, 26 characters): Label on the base
+- good for: A how it works section told in three steps; The hero of an automation, workflow or AI agent product; An integrations page that shows the work being done for you; A short promise set down one word at a time
+
+```tsx
+<RobotArm
+  words={["Plan","Build","Ship"]}
+  brand="Acme"
+  task="Launch day"
 />
 ```
 
@@ -180,6 +300,24 @@ Your work goes in one end, gets X-rayed, and comes out cleared.
 />
 ```
 
+## Vending Machine
+
+Key in a code and your pick drops into the tray.
+
+- slug: `vending-machine`, component: `VendingMachine`, accent: `#d4502a`
+- `brand` (string, 22 characters): Sign
+- `items` ({ label, value }[], up to 6, 10 / 7 characters): Products
+- `chosen` (string, 10 characters): Bought product
+- good for: A pricing section where every plan sits on a shelf; A shop or product range, with one item picked out; A feature or template library people help themselves to; Anything self-serve: choose it, get it, no waiting
+
+```tsx
+<VendingMachine
+  brand="Pick your plan"
+  items={[{"label":"Free","value":"$0"},{"label":"Basic","value":"$9"},{"label":"Plus","value":"$19"},{"label":"Pro","value":"$29"},{"label":"Team","value":"$49"},{"label":"Studio","value":"$79"}]}
+  chosen="Pro"
+/>
+```
+
 ## Switchboard
 
 Plugs your customers' apps into your product, one by one.
@@ -193,6 +331,24 @@ Plugs your customers' apps into your product, one by one.
 <Switchboard
   hub="Acme"
   apps={["Slack","Notion","Stripe","GitHub","Linear","Figma"]}
+/>
+```
+
+## Whiteboard
+
+Sticky notes peel off, cross the board and get ticked off.
+
+- slug: `whiteboard`, component: `Whiteboard`, accent: `#ff9d8a`
+- `title` (string, 24 characters): Title
+- `columns` (string[], up to 3, 12 characters): Columns
+- `notes` (string[], up to 5, 16 characters): Notes, furthest along first
+- good for: A roadmap or what's next section; A project management or planning product; A how we work page for a studio or freelancer; A team or collaboration feature
+
+```tsx
+<Whiteboard
+  title="Roadmap"
+  columns={["To do","Doing","Done"]}
+  notes={["Plan","Design","Build","Launch"]}
 />
 ```
 
@@ -232,6 +388,30 @@ Presses your features one key at a time and ends on the one that matters.
 />
 ```
 
+## Thermostat
+
+The ring turns, and the number climbs to yours.
+
+- slug: `thermostat`, component: `Thermostat`, accent: `#ff7a2f`
+- `value` (string, 7 characters): Value
+- `unit` (string, 4 characters): Unit
+- `max` (string, 7 characters): Top of the scale
+- `label` (string, 18 characters): Label
+- `status` (string, 24 characters): Status line
+- `brand` (string, 18 characters): Brand
+- good for: A usage limit, a quota or a spending cap people set themselves; A settings or controls section, where one dial does the job; A performance or efficiency number worth turning up; A goal, and how far along you are
+
+```tsx
+<Thermostat
+  value="72"
+  unit="%"
+  max="100"
+  label="Performance"
+  status="Running smoothly"
+  brand="Acme"
+/>
+```
+
 ## The Lighthouse
 
 A steady beam, with your promise on the brass plate.
@@ -245,6 +425,30 @@ A steady beam, with your promise on the brass plate.
 <TheLighthouse
   title="Always on"
   note="99.99% uptime"
+/>
+```
+
+## Passport
+
+Stamps your word across a member's page.
+
+- slug: `passport`, component: `Passport`, accent: `#2f56c9`
+- `name` (string, 26 characters): Name
+- `role` (string, 28 characters): Role
+- `stamp` (string, 14 characters): Stamp
+- `date` (string, 16 characters): Date
+- `brand` (string, 18 characters): Brand
+- `fields` (string[], up to 3, 18 characters): Captions
+- good for: The moment an account, an application or a payment is approved; An identity check or verification step; Sign up and onboarding, with the new member's name on the page; A membership, a club or an early access list; Any product with reviews and approvals
+
+```tsx
+<Passport
+  name="Robin Hale"
+  role="Founding member"
+  stamp="Approved"
+  date="12 Oct 2026"
+  brand="Acme"
+  fields={["Name","Role","Issued"]}
 />
 ```
 
@@ -282,6 +486,26 @@ Picks the right one out of the pile and hands it over.
 />
 ```
 
+## Filing Cabinet
+
+A drawer rolls out and the right folder comes up.
+
+- slug: `filing-cabinet`, component: `FilingCabinet`, accent: `#2f74c0`
+- `title` (string, 28 characters): Found document
+- `line` (string, 28 characters): Small line
+- `tabs` (string[], up to 4, 14 characters): Folder tabs, the last is found
+- `drawers` (string[], up to 3, 16 characters): Drawers
+- good for: A document storage or search product; A knowledge base or help centre; A records, contracts or paperwork section; An archive or resources page
+
+```tsx
+<FilingCabinet
+  title="Annual report"
+  line="Found in seconds"
+  tabs={["Contracts","Invoices","Projects","Reports"]}
+  drawers={["Documents","Archive"]}
+/>
+```
+
 ## The Turntable
 
 The arm swings over, the needle drops, your record plays.
@@ -313,6 +537,26 @@ A conveyor stamps your steps onto boxes, one at a time.
 <Conveyor
   steps={["Connect","Build","Ship"]}
   startLabel="Start"
+/>
+```
+
+## Bookshelf
+
+Pulls one book off the shelf and shows its cover.
+
+- slug: `bookshelf`, component: `Bookshelf`, accent: `#c4552f`
+- `title` (string, 24 characters): Book that comes out
+- `line` (string, 40 characters): Line on its cover
+- `brand` (string, 18 characters): Author or brand
+- `books` (string[], up to 6, 18 characters): Other spines
+- good for: Documentation, a handbook or a help center; A course, an academy or a set of lessons; A free guide or ebook people can download; A blog, a library or a resources page; An author's or a publisher's list
+
+```tsx
+<Bookshelf
+  title="Getting started"
+  line="A short guide to your first week"
+  brand="Acme"
+  books={["Basics","How it works","Guides","Templates","Stories","Answers"]}
 />
 ```
 
@@ -350,6 +594,26 @@ A canvas pouch unzips and your words come up out of it.
 />
 ```
 
+## Desk Bell
+
+Somebody rings, and your answer comes up.
+
+- slug: `desk-bell`, component: `DeskBell`, accent: `#1f6b52`
+- `sign` (string, 20 characters): Sign
+- `reply` (string, 22 characters): Reply
+- `note` (string, 26 characters): Small line
+- `brand` (string, 16 characters): Name on the plate
+- good for: A support section that promises how fast you answer; A contact or front desk page; A booking or appointment product; An alerts or notifications feature
+
+```tsx
+<DeskBell
+  sign="Ring for help"
+  reply="Here in 2 minutes"
+  note="Front desk"
+  brand="Acme"
+/>
+```
+
 ## The Escalator
 
 An escalator carries your milestones up, a step at a time.
@@ -381,6 +645,28 @@ A server slides out for a drive repair and comes back online.
   status="All systems normal"
   fixing="Fixing"
   services={["Website","Payments","Database","Storage"]}
+/>
+```
+
+## Ticket Machine
+
+Press the button and it prints your ticket.
+
+- slug: `ticket-machine`, component: `TicketMachine`, accent: `#f2b01e`
+- `event` (string, 28 characters): Event
+- `date` (string, 20 characters): Date
+- `place` (string, 20 characters): Place
+- `number` (string, 7 characters): Number
+- `brand` (string, 14 characters): Brand
+- good for: An event, conference or webinar page, with the date and the place; A waitlist or early access sign up that hands out a place in line; A booking or appointment confirmation; A raffle, giveaway or prize draw
+
+```tsx
+<TicketMachine
+  event="Opening night"
+  date="Fri 14 Nov, 7 pm"
+  place="Main hall"
+  number="A042"
+  brand="Acme"
 />
 ```
 
