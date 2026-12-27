@@ -121,9 +121,11 @@ export function Hero({
               <TextMorph as="span" className="block text-base font-medium">
                 {line}
               </TextMorph>
-              <span className="block truncate text-sm text-white/65">
-                {matches && !best ? "Try other words, or ask for it below" : (best?.reason ?? shown.tagline)}
-              </span>
+              {matches ? (
+                <span className="block truncate text-sm text-white/65">
+                  {best ? best.reason : "Try other words, or ask for it below"}
+                </span>
+              ) : null}
             </p>
             {matches && !best ? null : (
               <Link
