@@ -1,6 +1,6 @@
 @import "tailwindcss";
-/* ——— Anatomy kit tokens and drawing styles live in the kit's own stylesheet,
-       src/components/anatomy/iso.css, which arrives with the figure ——— */
+/* The drawings' own tokens live in src/components/anatomy/iso.css, which
+   arrives with the figure. */
 
 /* Vendored beUI files use Tailwind's `dark:`. Point it at the sheet's own
    theme attribute so the drawing and the components flip together, instead of
@@ -10,12 +10,10 @@
    theme instead of the dark one. */
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
-/* ——— Type: Geist for everything, Geist Pixel for the masthead ——— */
 @theme {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system,
+  --font-sans: "Mona Sans Variable", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --font-pixel: "Geist Pixel Variable", var(--font-sans);
 
   /* the manual install tab swaps a one-line placeholder for a tall block */
   --animate-install-fade: install-fade 150ms ease-out;
@@ -27,155 +25,110 @@
   }
 }
 
-/* Geist Pixel ships five shapes on one axis (ELSH 0–100). Keep square as the
-   default and switch shape with one of these classes. */
-.font-pixel {
-  font-variation-settings: "ELSH" 0;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-}
-.pixel-square {
-  font-variation-settings: "ELSH" 0;
-}
-.pixel-grid {
-  font-variation-settings: "ELSH" 25;
-}
-.pixel-circle {
-  font-variation-settings: "ELSH" 50;
-}
-.pixel-triangle {
-  font-variation-settings: "ELSH" 75;
-}
-.pixel-line {
-  font-variation-settings: "ELSH" 100;
-}
-
 /*
-  The sheet's three text tones and its hairline, named for the utilities. beUI
-  speaks shadcn's token names, so the rest of the map keeps both languages
-  working off the one set of anatomy variables. `inline` makes Tailwind write
-  the variable straight into the utility, so a class follows the theme instead
-  of freezing at load.
+  The site's own surfaces. The kit's `--anatomy-*` tokens belong to the drawings
+  and change with whichever theme a figure is set to, so the page keeps a
+  separate set and speaks shadcn's names on top of it.
 */
-@theme inline {
-  --color-background: var(--anatomy-page);
-  --color-foreground: var(--anatomy-strong);
-  --color-body: var(--anatomy-text);
-  --color-card: var(--anatomy-card);
-  --color-card-foreground: var(--anatomy-strong);
-  --color-popover: var(--anatomy-card);
-  --color-popover-foreground: var(--anatomy-strong);
-  --color-primary: var(--anatomy-strong);
-  --color-primary-foreground: var(--anatomy-page);
-  --color-secondary: var(--anatomy-faint);
-  --color-secondary-foreground: var(--anatomy-strong);
-  --color-muted: var(--anatomy-faint);
-  --color-muted-foreground: var(--anatomy-muted);
-  --color-accent: var(--anatomy-faint);
-  --color-accent-foreground: var(--anatomy-strong);
-  --color-destructive: var(--anatomy-red);
-  --color-destructive-foreground: var(--anatomy-page);
-  --color-border: var(--anatomy-lo);
-  --color-input: var(--anatomy-lo);
-  --color-ring: var(--anatomy-hi);
-}
-
-/* One wave, tiled under a credit and painted in the credit's own colour. A
-   token rather than a utility: it is a data URI, and the mask stays in the
-   markup next to the credit it draws. */
 :root {
-  --squiggle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4' viewBox='0 0 8 4'%3E%3Cpath d='M0 2Q2 0 4 2T8 2' fill='none' stroke='white' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
-  /* The one blue the chrome is allowed to use: the wordmark's `cn`, the field's
-     ceiling, and the ring a card answers the pointer with. The drawings keep the
-     kit's own `--anatomy-blue`, which is a different hue. */
-  --site-blue: #38bdf8;
+  --ui-page: #0a0b10;
+  --ui-card: #13141b;
+  --ui-raised: #1e2029;
+  --ui-line: #2b2d38;
+  --ui-strong: #f3f2ef;
+  --ui-text: #c3c3c9;
+  --ui-muted: #9596a1;
+  --ui-focus: #7d9bff;
 }
 
-/*
-  The base under everything. The sheet is transparent and the gradient field is
-  transparent at its dark end, so this is what shows through the margins. Left
-  to the browser the canvas is a different colour in each engine - Chrome
-  #121212, Firefox #1c1b22 - and none of them black. Plain colours keyed off
-  `data-theme` rather than light-dark(): an engine that doesn't apply that
-  function to the root background falls back to the light #fff, which under the
-  field's navy reads as a blue wash.
-*/
+[data-theme="light"] {
+  --ui-page: #ffffff;
+  --ui-card: #f7f7f8;
+  --ui-raised: #efeff2;
+  --ui-line: #e4e4e9;
+  --ui-strong: #0b0c12;
+  --ui-text: #3b3c45;
+  --ui-muted: #60616c;
+  --ui-focus: #1f45f0;
+}
+
+@theme inline {
+  --color-background: var(--ui-page);
+  --color-foreground: var(--ui-strong);
+  --color-body: var(--ui-text);
+  --color-card: var(--ui-card);
+  --color-card-foreground: var(--ui-strong);
+  --color-popover: var(--ui-card);
+  --color-popover-foreground: var(--ui-strong);
+  --color-primary: var(--ui-strong);
+  --color-primary-foreground: var(--ui-page);
+  --color-secondary: var(--ui-raised);
+  --color-secondary-foreground: var(--ui-strong);
+  --color-muted: var(--ui-raised);
+  --color-muted-foreground: var(--ui-muted);
+  --color-accent: var(--ui-raised);
+  --color-accent-foreground: var(--ui-strong);
+  --color-destructive: #e5484d;
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--ui-line);
+  --color-input: var(--ui-line);
+  --color-ring: var(--ui-focus);
+}
+
 html {
-  background-color: #ffffff;
+  background-color: var(--ui-page);
 }
 
-html[data-theme="dark"] {
-  --site-blue: #38bdf8;
-  background-color: #000000;
-}
-
-html[data-theme="light"] {
-  --site-blue: #1e3fd8;
-}
-
-/*
-  Scrollbars: six pixels, and invisible until the pointer is over the thing that
-  scrolls, so the only chrome on the sheet is its own hairlines. Blink and WebKit
-  take the pseudo-elements; the standard properties are fenced off for Firefox,
-  because Chrome drops the pseudo-element rules the moment `scrollbar-width` is
-  anything but `auto`.
-*/
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 999px;
-}
-
-*:hover::-webkit-scrollbar-thumb {
-  background: var(--anatomy-lo);
-}
-
-@supports (-moz-appearance: none) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  *:hover {
-    scrollbar-color: var(--anatomy-lo) transparent;
-  }
-}
-
-/*
-  The window never scrolls: the middle of the sheet owns the scroll, so the
-  header and the footer stay where they are and the climb past either end of the
-  column stops at the column.
-*/
-html,
 body {
-  overflow: hidden;
-  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
 }
 
-/*
-  Focus lands on <main> after a route change and from the skip link. It is a
-  container, not a control, so the ring would only trace the whole page. The
-  ring rule below is `.sheet :focus-visible`, which outranks a bare
-  `main:focus`, so both states have to be named or a route change paints a box
-  around the content.
-*/
+/* the colour picker's thumbs ride on full-width layers that reach past the page */
+.sheet {
+  overflow-x: clip;
+}
+
 .sheet :focus-visible {
-  outline: 1px solid var(--anatomy-hi);
-  outline-offset: 5px;
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
 }
 
-main:focus,
-.sheet main:focus-visible {
+/* the whole box is the field, so the box takes the ring */
+.sheet .finder input:focus-visible {
   outline: none;
+}
+
+.finder:focus-within {
+  outline: 3px solid #7d9bff;
+  outline-offset: 2px;
+}
+
+/* focus lands here after a route change; it is a container, not a control */
+.sheet main:focus {
+  outline: none;
+}
+
+/* beUI's fields draw their own ring round the whole box */
+.sheet [data-state] > input:focus-visible {
+  outline: none;
+}
+
+/* every control that takes a press answers it */
+.press {
+  transition:
+    transform 160ms var(--anatomy-ease, ease-out),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.press:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press:active {
+    transform: none;
+  }
 }
 
 /* The new theme slides in as a blurred panel. Dark enters from the bottom;
@@ -283,6 +236,11 @@ html[data-theme="dark"]::view-transition-new(theme-toggle) {
 /* ——— the install block (vendored beUI code block) ———
    its <pre> pins min-width to max-content, which defeats the wrap prop; the
    sheet wants the command to wrap in the column rather than scroll sideways */
+.install-code {
+  background: var(--ui-page);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+}
+
 .install-code pre {
   min-width: 0;
 }
@@ -300,177 +258,65 @@ html[data-theme="dark"]::view-transition-new(theme-toggle) {
   contain-intrinsic-size: auto 20px;
 }
 
-/*
-  Light mode only. The vendored surfaces came out on cool greys while the sheet
-  is a warm off-white, which read as dirt next to the page. Warm them to the
-  page and leave dark mode alone. Scoped to the install block: the drawings keep
-  the kit's own ramp.
-*/
-[data-theme="light"] .install {
-  --anatomy-faint: #e9e9e4;
-  --anatomy-lo: #d9d9d3;
+/* ——— the drawings, once they sit on a surface of the site ———
+   A figure ships with its own plate and hairline. Here the card, the stage or
+   the gradient is the surface, so the plate goes clear and the drawing sits on
+   that instead. The class hooks are the figures' shared naming. */
+:is(.figure-bare, .figure-stage) [class^="the-"][class$="-plate"] {
+  background: transparent;
+  box-shadow: none;
+  padding: 18px;
 }
 
-/*
-  beUI draws on a soft scale (8/12/16px) while the sheet is hard-edged. Remap
-  the radius tokens for this subtree only, so the vendored components keep their
-  own class names and land in the sheet's hand.
-*/
-.install {
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 2px;
-  --radius-2xl: 2px;
+:is(.figure-bare, .figure-stage) [class^="the-"][class$="-control"] {
+  top: 16px;
+  right: 16px;
 }
 
-/* ——— the drawing, once it sits on the sheet ———
-   The kit's stylesheet is plain CSS because it ships with the component, so the
-   rules that reshape it for the sheet are plain too. */
-/* the plates take their padding from the viewport; a card is not the viewport */
-.figure-card .the-zip {
-  --the-zip-pad: 18px;
+/* solids are filled with the paper colour, so it has to match the surface */
+.figure-card {
+  --figure-paper: var(--ui-card);
 }
 
-.figure-card .the-turntable {
-  --the-turntable-pad: 18px;
+.figure-stage[data-backdrop="plain"] {
+  --figure-paper: #13141b;
+  background: var(--figure-paper);
 }
 
-.figure-card .the-padlock {
-  --the-padlock-pad: 18px;
+.figure-stage[data-backdrop="plain"][data-theme="light"] {
+  --figure-paper: #f7f7f8;
 }
 
-.figure-card .the-safe {
-  --the-safe-pad: 18px;
+:is(.figure-card, .figure-stage[data-backdrop="plain"]) [class^="the-"][class$="-plate"] {
+  --anatomy-paper: var(--figure-paper);
 }
 
-.figure-card .the-escalator {
-  --the-escalator-pad: 18px;
-}
-
-.figure-card .the-scanner {
-  --the-scanner-pad: 18px;
-}
-
-.figure-card .the-safe-dial {
-  --the-safe-dial-pad: 18px;
-}
-
-.figure-card .the-loom {
-  --the-loom-pad: 18px;
-}
-
-.figure-card .the-lighthouse {
-  --the-lighthouse-pad: 18px;
-}
-
-.figure-card .the-claw-machine {
-  --the-claw-machine-pad: 18px;
-}
-
-/*
-  The play/pause control sits in the corner the drawing leaves empty, and it
-  sits in the same place on every card: one inset, whatever the plate's own
-  padding is, so the rings make a line down the sheet.
-*/
-.figure-card .the-zip-control,
-.figure-card .the-turntable-control,
-.figure-card .the-padlock-control,
-.figure-card .the-safe-control,
-.figure-card .the-escalator-control,
-.figure-card .the-scanner-control,
-.figure-card .the-safe-dial-control,
-.figure-card .the-loom-control,
-.figure-card .the-lighthouse-control,
-.figure-card .the-claw-machine-control {
-  top: 26px;
-  right: 26px;
-}
-
-/*
-  Cards are one size, so they draw into one box. This is the turntable's own
-  proportion: it fills that box exactly, and the zip's wider drawing fits across
-  it. Both figures read their pointer position off the frame, so keeping the box
-  the same shape as the widest viewBox keeps those maps honest. A drawing taller
-  than the box sits inside it at its own scale, the way it does on the sheet.
-*/
-.figure-card .iso-stage {
+/* one box for every card, whatever the drawing's own proportion is */
+:is(.figure-bare, .figure-stage) .iso-stage {
   aspect-ratio: 640 / 420;
 }
 
-.figure-card .iso-svg {
+:is(.figure-bare, .figure-stage) .iso-svg {
   height: 100%;
 }
 
-/*
-  The sheet draws its hairlines in one tone: the rule under the header, the rule
-  over the footer, the two edges down the column and the ring around a plate.
-  The kit frames a plate in `--anatomy-mid`; on the sheet it takes
-  `--anatomy-lo`, so the chrome reads as one grid instead of three greys. The
-  plate is already the boundary, which is why it only answers the pointer here.
-*/
-.sheet .the-zip-plate,
-.sheet .the-turntable-plate,
-.sheet .the-padlock-plate,
-.sheet .the-safe-plate,
-.sheet .the-escalator-plate,
-.sheet .the-scanner-plate,
-.sheet .the-safe-dial-plate,
-.sheet .the-loom-plate,
-.sheet .the-lighthouse-plate,
-.sheet .the-claw-machine-plate {
-  box-shadow: 0 0 0 1px var(--anatomy-lo);
-  transition: box-shadow 180ms var(--anatomy-ease);
+.figure-card {
+  transition: background-color 160ms ease;
 }
 
 @media (hover: hover) {
-  .figure-card:hover .the-zip-plate,
-  .figure-card:hover .the-turntable-plate,
-  .figure-card:hover .the-padlock-plate,
-  .figure-card:hover .the-safe-plate,
-  .figure-card:hover .the-escalator-plate,
-  .figure-card:hover .the-scanner-plate,
-  .figure-card:hover .the-safe-dial-plate,
-  .figure-card:hover .the-loom-plate,
-  .figure-card:hover .the-lighthouse-plate,
-  .figure-card:hover .the-claw-machine-plate {
-    box-shadow: 0 0 0 1px var(--site-blue);
+  .figure-card:hover {
+    background: var(--ui-raised);
   }
 }
 
-/*
-  A card's drawing is the link while it runs, so the pointer belongs to the title
-  underneath it. Once the tour is paused the drawing is the reader's, the way it
-  is on the figure's own page: the stage takes the pointer back and a drag stays
-  a drag. The pause control answers either way, and the stage carries its own
-  cursor for the state it is in.
-*/
-.figure-card [data-interactive] {
-  pointer-events: auto;
-}
-
-/* the ring wraps the card, matching where the pointer activates */
 .figure-card-link:focus-visible {
   outline: none;
 }
 
 .figure-card-link:focus-visible::after {
-  outline: 1px solid var(--anatomy-hi);
-  outline-offset: 5px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sheet .the-zip-plate,
-  .sheet .the-turntable-plate,
-  .sheet .the-padlock-plate,
-  .sheet .the-safe-plate,
-  .sheet .the-escalator-plate,
-  .sheet .the-scanner-plate,
-  .sheet .the-safe-dial-plate,
-  .sheet .the-loom-plate,
-  .sheet .the-lighthouse-plate,
-  .sheet .the-claw-machine-plate {
-    transition: none;
-  }
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
 }
 
 /*
