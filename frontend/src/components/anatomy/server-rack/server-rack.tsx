@@ -18,6 +18,7 @@ import {
   place,
   Recess,
   Screw,
+  Seam,
   Shadow,
   useParts,
   useTimeline,
@@ -39,38 +40,39 @@ export type ServerRackProps = FigureBaseProps & {
 const SERVICES = ["Website", "Payments", "Database", "Storage"];
 
 /*
-  A 12U network cabinet, 600 mm wide and 400 deep, holding 19 inch gear: 482.6 mm
-  faceplates, 44.45 mm to a unit. One world unit is 50 mm, and everything below
-  is given in millimetres.
+  Based on the DIGITUS Unique DN-19 12-U-SW (600 × 450 × 643 mm), door off,
+  on levelling feet. 50 mm per world unit. The gear is 482.6 mm wide, 44.45 mm per U.
 */
 const mm = (value: number) => value / 50;
 const U = mm(44.45);
 const W = mm(600);
-const D = mm(400);
+const D = mm(450);
 const FEET = mm(30);
-const FRAME = mm(40);
-const H = U * 12 + mm(8) + FRAME * 2;
+const H = mm(643);
+const FRAME = (H - U * 12 - mm(8)) / 2;
 const TOP = FEET + H;
 const FLOOR = FEET + FRAME + mm(4);
 
 /** the rails the gear is screwed to stand a little inside the frame */
 const RAIL = D - mm(14);
-const FACE = RAIL + mm(9);
+const FACE = RAIL + mm(5);
 const PLATE = { x: mm(58.7), w: mm(482.6), h: U * 2 - mm(2) };
 const BODY = { x: mm(80), w: mm(440), d: mm(350), h: U * 2 - mm(9) };
 const REACH = mm(235);
 const SLIDE = mm(8);
-const EASE_OUT = mm(30);
+const EASE_OUT = mm(19);
 
 const SLOTS = [3, 2, 1, 0].map((row) => FLOOR + row * U * 2);
-const LABEL = { x: mm(58), y: mm(15), w: mm(230), h: mm(57) };
+const LABEL = { x: mm(64), y: mm(20), w: mm(222), h: mm(47) };
 const BAY = { x: mm(302), y: mm(10), w: mm(98), h: mm(67) };
 const PITCH = BAY.w / 6;
-const DISPLAY = { x: mm(38), y: mm(13), w: mm(406), h: mm(62), deep: mm(5) };
-const SWAP = mm(34);
+const DISPLAY = { x: mm(38), y: mm(15), w: mm(376), h: mm(58), deep: mm(4) };
+const SWAP = mm(36);
+const LAST_BAY = 5;
+const baysOf = (unit: number) => (unit % 2 ? [0, 1, 2, 3, 4, 5] : [4, 5]);
 
 const VIEW = viewOf(
-  [...cornersOf(0, 0, 0, W, D, TOP), ...cornersOf(PLATE.x, D, SLOTS[2]!, PLATE.w, REACH + mm(20), U * 2)],
+  [...cornersOf(0, 0, 0, W, D, TOP), ...cornersOf(PLATE.x, D, FLOOR, PLATE.w, REACH + mm(20), U * 2)],
   22,
 );
 
@@ -111,8 +113,10 @@ const shadeOf = (z: number, out: number) => {
   );
 };
 
-const holes = (count: number, pitch: number, size: number, x: number, y: number) =>
-  Array.from({ length: count }, (_, i) => `M${x} ${y + i * pitch}h${size}v${size}h${-size}Z`).join("");
+// Three square cage-nut holes per U. The gap across a U boundary is shorter.
+const railHoles = Array.from({ length: 12 }, (_, unit) =>
+  [6.35, 22.225, 38.1].map((offset) => box(mm(6), U * unit + mm(offset - 0.75), mm(9.5), mm(9.5))).join(""),
+).join("");
 
 /** staggered round holes, the way intake steel is punched */
 const punched = (() => {
@@ -139,25 +143,28 @@ function Groove({ d }: { d: string }) {
   );
 }
 
-const box = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}Z`;
-
-function Ears({ h }: { h: number }) {
-  const at = h > U * 1.5 ? [mm(14), h - mm(14)] : [h / 2];
-  return at.map((y, i) => (
-    <React.Fragment key={i}>
-      <Screw x={mm(10)} y={y} r={mm(4.6)} turn={18 + i * 37} />
-      <Screw x={PLATE.w - mm(10)} y={y} r={mm(4.6)} turn={52 - i * 31} />
-    </React.Fragment>
-  ));
+function box(x: number, y: number, w: number, h: number) {
+  return `M${x} ${y}h${w}v${h}h${-w}Z`;
 }
 
-/** a faceplate on the rails, and what is on it */
+/** The ears only cover the centre fixing in each U. */
 function Plate({ z, h, children }: { z: number; h: number; children?: React.ReactNode }) {
+  const ear = mm(19);
+  const mounts = h > U ? [U / 2, U * 1.5] : [U / 2];
+  const ears = (x: number) => mounts.map((offset) => (
+    <React.Fragment key={offset}>
+      <Block x={x} y={RAIL} w={ear} d={FACE - RAIL} r={0.02} z={z + offset - mm(11)} h={mm(22)} bevel={0} paint="black" />
+      <OnFace face="left" at={[x, FACE, z + offset]} data-paint="black">
+        <Screw x={ear / 2} y={0} r={mm(5.2)} turn={Math.round((z + offset + x) * 50)} />
+      </OnFace>
+    </React.Fragment>
+  ));
   return (
     <>
-      <Block x={PLATE.x} y={RAIL} w={PLATE.w} d={FACE - RAIL} r={0.02} z={z} h={h} bevel={0} paint="black" />
+      {ears(PLATE.x)}
+      <Block x={PLATE.x + ear} y={RAIL} w={PLATE.w - ear * 2} d={FACE - RAIL} r={0.02} z={z} h={h} bevel={0} paint="black" />
+      {ears(PLATE.x + PLATE.w - ear)}
       <OnFace face="left" at={[PLATE.x, FACE, z + h]} data-paint="black">
-        <Ears h={h} />
         {children}
       </OnFace>
     </>
@@ -183,7 +190,13 @@ function Drive({ x, z, lamp, move }: { x: number; z: number; lamp: string; move:
             <g data-paint="steel">
               <rect x={mm(2.4)} y={h - mm(24)} width={w - mm(4.8)} height={mm(20)} rx={mm(1)} fill="var(--right)" />
               <path d={`M${mm(2.4)} ${h - mm(23.4)}h${w - mm(4.8)}`} stroke="var(--rim)" strokeWidth={mm(1.2)} opacity={0.8} />
+              <path d={`M${mm(4)} ${h - mm(13)}h${w - mm(8)}m0 ${mm(4)}h${mm(8) - w}`} stroke="var(--seam)" strokeWidth={mm(1.5)} />
             </g>
+          </OnFace>
+          <OnFace face="right" at={[x + w, FACE, z + h]} data-paint="steel">
+            <rect x={mm(8)} width={SWAP} height={h} fill="var(--right)" />
+            <Screw x={mm(20)} y={mm(12)} r={mm(3.5)} />
+            <Screw x={mm(20)} y={h - mm(12)} r={mm(3.5)} turn={65} />
           </OnFace>
         </g>
       </g>
@@ -202,6 +215,13 @@ function Chassis({ z }: { z: number }) {
       <Block x={BODY.x} y={back} w={BODY.w} d={BODY.d} r={0.02} z={z} h={BODY.h} bevel={0.03} paint="steel" />
       <OnFace face="top" at={[BODY.x, back, top]} data-paint="steel">
         <Groove d={`M0 ${from(46)}H${BODY.w}`} />
+        {[32, 292].map((x) => (
+          <g key={x} transform={`translate(${mm(x)} ${from(192)})`}>
+            {Array.from({ length: 12 }, (_, i) => (
+              <rect key={i} x={mm(10 * i)} width={mm(5)} height={mm(42)} rx={mm(2.5)} fill="var(--seam)" />
+            ))}
+          </g>
+        ))}
         <Screw x={mm(24)} y={from(23)} r={mm(4)} turn={24} />
         <Screw x={BODY.w - mm(24)} y={from(23)} r={mm(4)} turn={71} />
         <Recess face="top" x={BODY.w / 2 - mm(46)} y={from(122)} w={mm(92)} h={mm(34)} r={mm(5)} depth={mm(4)} paint="steel" floor="charcoal">
@@ -247,12 +267,12 @@ function Handle({ x, z }: { x: number; z: number }) {
   );
 }
 
-const HANDLES = [mm(40), mm(451)];
+const HANDLES = [mm(40), mm(446)];
 const PORTS = Array.from({ length: 12 }, (_, i) => mm(48 + i * 25 + (i > 5 ? 22 : 0)));
 const CORDS = [1, 2, 4, 7, 8, 10];
 /** the one patch cord that is yours */
 const MINE = 4;
-const PLUG = iso([PLATE.x + PORTS[MINE]! + mm(9), FACE + mm(12), 0], VIEW)[0];
+const PLUGS = PORTS.map((x) => iso([PLATE.x + x + mm(9), FACE + mm(12), 0], VIEW)[0]);
 
 function Ports({ h }: { h: number }) {
   return PORTS.map((x) => (
@@ -277,7 +297,8 @@ function Cord({ port, from, to, paint, hang }: { port: number; from: number; to:
       {[to, from].map((z) => (
         <Block key={z} x={x - mm(6)} y={FACE} w={mm(12)} d={mm(13)} r={0.01} z={z - mm(5)} h={mm(10)} bevel={0} paint={paint} />
       ))}
-      <g ref={hang}>
+      <path d={line} fill="none" stroke="transparent" strokeWidth={7} pointerEvents="stroke" />
+      <g ref={hang} pointerEvents="none">
         <path d={line} fill="none" stroke="var(--seam)" strokeWidth={3.6} strokeLinecap="round" />
         <path d={line} fill="none" stroke="var(--left)" strokeWidth={2.4} strokeLinecap="round" />
         <path d={line} fill="none" stroke="var(--rim)" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} transform="translate(-0.5 -0.4)" />
@@ -300,14 +321,17 @@ function Fan({ x, y }: { x: number; y: number }) {
   const r = mm(62);
   return (
     <g transform={`translate(${x} ${y})`}>
-      <circle r={r} fill="var(--seam)" />
-      <circle r={r} fill="none" stroke="var(--rim)" strokeWidth={0.04} opacity={0.4} />
-      <g fill="none" stroke="var(--left)" strokeWidth={mm(4)}>
-        <circle r={r * 0.78} />
-        <circle r={r * 0.54} />
-        <path d={`M${-r} 0H${r}M0 ${-r}V${r}`} transform="rotate(45)" />
+      <circle r={r} fill="var(--seam)" stroke="var(--rim)" strokeWidth={mm(1.5)} />
+      <g data-paint="black">
+        {Array.from({ length: 7 }, (_, i) => (
+          <path key={i} transform={`rotate(${i * 360 / 7})`} d="M0 -.28Q-.8 -.68 -.24 -1.13Q.18 -1.2 .51 -.99Q0 -.86 .12 -.28Z" fill="var(--left)" />
+        ))}
+        <circle r={mm(19)} fill="var(--top)" stroke="var(--seam)" strokeWidth={mm(2)} />
       </g>
-      <circle r={r * 0.3} fill="var(--left)" />
+      <g fill="none" stroke="var(--top)" strokeWidth={mm(3.5)}>
+        <path d={`M${-r} 0H${r}M0 ${-r}V${r}`} transform="rotate(45)" />
+        {[21, 31, 41, 51, 60].map((radius) => <circle key={radius} r={mm(radius)} />)}
+      </g>
       {[45, 135, 225, 315].map((turn) => (
         <g key={turn} transform={`rotate(${turn}) translate(${r * 1.24} 0)`}>
           <Screw x={0} y={0} r={mm(4)} turn={turn / 2} />
@@ -317,17 +341,20 @@ function Fan({ x, y }: { x: number; y: number }) {
   );
 }
 
-type Refs = {
-  back: SVGGElement | null;
-  front: SVGGElement | null;
-  middle: SVGGElement | null;
-  group: SVGGElement | null;
-  shade: SVGPathElement | null;
-  floor: SVGGElement | null;
-  lamp: SVGGElement | null;
-  drives: (SVGGElement | null)[];
-};
-const noRefs = (): Refs => ({ back: null, front: null, middle: null, group: null, shade: null, floor: null, lamp: null, drives: [] });
+function unitRefs() {
+  return {
+    back: React.createRef<SVGGElement>(),
+    front: React.createRef<SVGGElement>(),
+    middle: React.createRef<SVGGElement>(),
+    group: React.createRef<SVGGElement>(),
+    hit: React.createRef<SVGGElement>(),
+    shade: React.createRef<SVGPathElement>(),
+    lip: React.createRef<SVGRectElement>(),
+    floor: React.createRef<SVGGElement>(),
+    lamp: React.createRef<SVGGElement>(),
+    drives: Array.from({ length: LAST_BAY + 1 }, () => React.createRef<SVGGElement>()),
+  };
+}
 
 export function ServerRack({
   services = SERVICES,
@@ -338,21 +365,20 @@ export function ServerRack({
   ...rest
 }: ServerRackProps) {
   const frame = React.useRef<HTMLDivElement>(null);
-  const units = React.useRef<Refs[]>(SLOTS.map(noRefs));
-  const cord = React.useRef<SVGGElement>(null);
+  const [units] = React.useState(() => SLOTS.map(unitRefs));
+  const [cords] = React.useState(() => PORTS.map(() => React.createRef<SVGGElement>()));
   const parts = useParts();
   const id = React.useId();
   const [down, setDown] = React.useState(false);
   const [picked, setPicked] = React.useState<number | null>(null);
-  // a unit that was still out when somebody picked another one
-  const left = React.useRef<{ unit: number; out: number } | null>(null);
+  // A second click can interrupt a repair anywhere along the rails.
+  const left = React.useRef<number[]>([]);
   const reached = React.useRef<number[]>([]);
 
   const names = services.length ? services.slice(0, 4) : [""];
   const faulty = Math.min(picked ?? 1, names.length - 1);
   const repair = `${fixing} ${names[faulty]}`.trim();
-  const baysOf = (unit: number) => (unit % 2 ? [0, 1, 2, 3, 4, 5] : [4, 5]);
-  const bad = 5;
+  const spoken = names.filter(Boolean).join(", ");
 
   const jump = useTimeline({
     frame,
@@ -364,42 +390,50 @@ export function ServerRack({
       const story = during(now, OUT, 0.8) - during(now, HOME, SEATED - HOME);
       // it lands on its stops, gives a hair, and sits
       const give = 0.05 * Math.sin(Math.PI * during(now, SEATED - 0.06, 0.26, ease.linear));
-      if (now < FAIL - 0.05 || now > FAIL + 0.6) left.current = null;
+      if (left.current.length && (now < FAIL || now >= OUT)) left.current = [];
 
       names.forEach((_, i) => {
-        const unit = units.current[i]!;
+        const unit = units[i]!;
         const mine = i === faulty;
-        const lean = Math.max(-0.1, parts.at(`unit${i}`) - parts.at(`push${i}`) * 0.8) * EASE_OUT;
-        const carried = left.current?.unit === i ? left.current.out * (1 - during(now, FAIL, 0.45, ease.out)) : 0;
+        const hover = parts.at(`unit${i}`);
+        const press = Math.max(0, (parts.at(`push${i}`) - 0.35) / 0.65);
+        const lean = Math.max(0, hover - press * 0.8) * EASE_OUT;
+        const carried = (left.current[i] ?? 0) * (1 - during(now, FAIL, OUT - FAIL, ease.out));
         const run = mine ? story * REACH + give : 0;
         const out = Math.max(0, carried, run + lean * (1 - run / REACH));
         reached.current[i] = out;
-        place(unit.back, VIEW, [0, out, 0]);
-        place(unit.front, VIEW, [0, out, 0]);
-        place(unit.middle, VIEW, [0, out / 2, 0]);
-        if (unit.shade) {
-          unit.shade.setAttribute("d", shadeOf(SLOTS[i]!, out));
-          unit.shade.style.opacity = String(Math.min(1, out / mm(14)) * 0.5);
+        // Only the timed repair moves the hit targets. A spring must never move its own target.
+        place(unit.hit.current, VIEW, [0, Math.max(carried, run), 0]);
+        place(unit.back.current, VIEW, [0, out, 0]);
+        place(unit.front.current, VIEW, [0, out, 0]);
+        place(unit.middle.current, VIEW, [0, out / 2, 0]);
+        unit.lip.current?.setAttribute("transform", `scale(1 ${Math.min(1, out / mm(58))})`);
+        if (unit.shade.current) {
+          unit.shade.current.setAttribute("d", shadeOf(SLOTS[i]!, out));
+          unit.shade.current.style.opacity = String(Math.min(1, out / mm(14)) * 0.5);
         }
-        if (unit.floor) unit.floor.style.opacity = String((out / REACH) * 0.5);
+        if (unit.floor.current) unit.floor.current.style.opacity = String((out / REACH) * 0.5);
 
         const ill = mine && now >= FAIL && now < FIXED;
-        unit.group?.style.setProperty("--lamp", ill ? AMBER : GREEN);
-        if (unit.lamp) {
+        unit.group.current?.style.setProperty("--lamp", ill ? AMBER : GREEN);
+        if (unit.lamp.current) {
           // it stutters once as it goes, and comes back up slowly
           const stutter = during(now, FAIL, 0.05) - during(now, FAIL + 0.14, 0.05) + during(now, FAIL + 0.24, 0.05) - during(now, FAIL + 0.36, 0.08);
           const wake = now >= FIXED ? during(now, FIXED, 0.3, ease.out) : 1;
-          unit.lamp.style.opacity = String(mine ? Math.min(1 - stutter, wake) : 1);
+          const light = ill ? 1 : 0.72 + hover * 0.28;
+          unit.lamp.current.style.opacity = String(light * (mine ? Math.min(1 - stutter, wake) : 1));
         }
         baysOf(i).forEach((bay) => {
-          const swap = mine && bay === bad ? during(now, PULL, 0.35, ease.out) - during(now, PUSH, 0.3) : 0;
-          place(unit.drives[bay], VIEW, [0, mm(1.5) + Math.max(swap * SWAP, parts.at(`drive${i}-${bay}`) * mm(13)), 0]);
+          const swap = mine && bay === LAST_BAY ? during(now, PULL, 0.35, ease.out) - during(now, PUSH, 0.3) : 0;
+          place(unit.drives[bay]?.current, VIEW, [0, mm(1.5) + Math.max(swap * SWAP, parts.at(`drive${i}-${bay}`) * mm(13)), 0]);
         });
       });
 
       // both ends are plugged in, so only the loop between them swings
-      const swing = 1 + parts.at("cord") * 0.4;
-      cord.current?.setAttribute("transform", `matrix(${swing} 0 0 1 ${PLUG * (1 - swing)} 0)`);
+      CORDS.forEach((port) => {
+        const swing = 1 + parts.at(`cord${port}`) * 0.45;
+        cords[port]?.current?.setAttribute("transform", `matrix(${swing} 0 0 1 ${PLUGS[port]! * (1 - swing)} 0)`);
+      });
 
       const isDown = now >= FAIL + 0.1 && now < SEATED;
       if (isDown !== down) setDown(isDown);
@@ -407,9 +441,7 @@ export function ServerRack({
   });
 
   const again = (unit: number) => {
-    const out = reached.current[unit] ?? 0;
-    const was = reached.current[faulty] ?? 0;
-    left.current = unit === faulty ? { unit, out } : { unit: faulty, out: was };
+    left.current = reached.current.slice(0, names.length);
     setPicked(unit);
     jump(FAIL);
   };
@@ -425,22 +457,26 @@ export function ServerRack({
       accent={accent}
       view={VIEW}
       frame={frame}
-      label={`A server cabinet running ${names.filter(Boolean).join(", ")}. ${status}. One unit slides out for a repair: ${repair}`}
+      label={[`Server cabinet${spoken ? ` running ${spoken}` : ""}`, status, "One unit slides out for repair", repair].filter(Boolean).join(". ")}
       layer={
         <LiveText
           face="left"
           at={[PLATE.x + DISPLAY.x + mm(16), FACE - DISPLAY.deep, screen + PLATE.h - DISPLAY.y]}
           width={DISPLAY.w - mm(38)}
           height={DISPLAY.h}
-          size={mm(42)}
+          size={mm(34)}
           weight={600}
-          stretch={96}
+          stretch={102}
         >
           {down ? repair : status}
         </LiveText>
       }
     >
       <defs>
+        <linearGradient id={`${id}lip`} x1="0" y1="0" x2="0" y2="1">
+          <stop stopOpacity={0.5} />
+          <stop offset="1" stopOpacity={0} />
+        </linearGradient>
         <clipPath id={`${id}front`}>
           <path d={FRONT} />
         </clipPath>
@@ -448,7 +484,7 @@ export function ServerRack({
 
       <Shadow x={0} y={0} w={W} d={D} r={0.1} />
       {names.map((_, i) => (
-        <g key={i} ref={(el) => void (units.current[i]!.floor = el)} style={{ opacity: 0, filter: "blur(6px)" }}>
+        <g key={i} ref={units[i]!.floor} style={{ opacity: 0, filter: "blur(6px)" }}>
           <Cast x={PLATE.x + mm(20)} y={D - mm(40)} w={PLATE.w - mm(20)} d={REACH * 0.62} z={0} />
         </g>
       ))}
@@ -457,16 +493,32 @@ export function ServerRack({
       <Foot x={W - mm(48)} y={D - mm(48)} />
 
       {/* the cabinet: a powder-coated steel shell, open at the front */}
-      <Block x={0} y={0} w={W} d={D} r={mm(6)} z={FEET} h={H} bevel={0.06} paint="charcoal" />
-      <OnFace face="top" at={[0, 0, TOP]} data-paint="charcoal">
-        <Groove d={box(mm(60), mm(90), mm(480), mm(220))} />
-        <Fan x={mm(185)} y={mm(200)} />
-        <Fan x={mm(415)} y={mm(200)} />
+      <Block x={0} y={0} w={W} d={D} r={mm(6)} z={FEET} h={H} bevel={0.04} paint="black" />
+      {[TOP - mm(28), FEET + mm(28)].map((z) => (
+        <Seam key={z} x={0} y={0} w={W} d={D} r={mm(6)} z={z} paint="black" />
+      ))}
+      <OnFace face="top" at={[0, 0, TOP]} data-paint="black">
+        <Recess face="top" x={mm(85)} y={mm(135)} w={mm(430)} h={mm(180)} r={mm(5)} depth={mm(3)} paint="black" floor="charcoal">
+          <rect width={mm(430)} height={mm(180)} fill="var(--top)" opacity={0.45} />
+          <Fan x={mm(110)} y={mm(90)} />
+          <Fan x={mm(320)} y={mm(90)} />
+        </Recess>
+        {[28, 572].flatMap((x) => [28, 422].map((y) => (
+          <Screw key={x + y} x={mm(x)} y={mm(y)} r={mm(4)} turn={x + y} />
+        )))}
       </OnFace>
       <OnFace face="right" at={[W, D, TOP]} data-paint="charcoal">
-        <Groove d={box(mm(26), mm(26), D - mm(52), H - mm(52))} />
-        {Array.from({ length: 9 }, (_, i) => (
-          <Recess key={i} face="right" x={mm(88 + i * 26)} y={mm(66)} w={mm(12)} h={mm(84)} r={mm(6)} depth={mm(5)} paint="charcoal" floor="rubber" />
+        <rect x={mm(32)} y={mm(44)} width={D - mm(64)} height={H - mm(88)} fill="var(--right)" />
+        <Groove d={box(mm(32), mm(44), D - mm(64), H - mm(88))} />
+        {[mm(90), H - mm(155)].map((y) => (
+          <g key={y} data-paint="black" transform={`translate(${mm(89)} ${y})`}>
+            {Array.from({ length: 16 }, (_, i) => (
+              <g key={i} transform={`translate(${mm(18 * i)} 0)`}>
+                <rect width={mm(8)} height={mm(54)} rx={mm(4)} fill="var(--rim)" />
+                <rect width={mm(8)} height={mm(52)} rx={mm(4)} fill="var(--seam)" />
+              </g>
+            ))}
+          </g>
         ))}
         <g transform={`translate(${D / 2} ${H - mm(70)})`}>
           <circle r={mm(14)} fill="var(--seam)" />
@@ -477,12 +529,13 @@ export function ServerRack({
           </g>
         </g>
       </OnFace>
-      <OnFace face="left" at={[0, D, TOP]} data-paint="charcoal">
-        <Recess face="left" x={FRAME} y={FRAME} w={W - FRAME * 2} h={H - FRAME * 2} r={0.03} depth={D - RAIL} paint="charcoal" floor="rubber">
-          {[PLATE.x - FRAME, PLATE.x + PLATE.w - FRAME - mm(21)].map((x) => (
-            <g key={x} data-paint="steel">
-              <rect x={x} width={mm(21)} height={H - FRAME * 2} fill="var(--right)" />
-              <path d={holes(36, U / 3, mm(8.5), x + mm(6), mm(7))} fill="#08090a" />
+      <OnFace face="left" at={[0, D, TOP]} data-paint="black">
+        <Recess face="left" x={mm(34)} y={FRAME} w={W - mm(68)} h={H - FRAME * 2} r={0.03} depth={D - RAIL} paint="black" floor="glass">
+          {[mm(23), mm(488)].map((x) => (
+            <g key={x} data-paint="steel" transform={`translate(${x} 0)`}>
+              <rect width={mm(21)} height={H - FRAME * 2} fill="var(--seam)" />
+              <path d={railHoles} fill="var(--right)" transform="translate(0 0.024)" />
+              <path d={railHoles} fill="black" />
             </g>
           ))}
         </Recess>
@@ -509,71 +562,80 @@ export function ServerRack({
           return (
             <React.Fragment key={i}>
               <g clipPath={`url(#${id}front)`} style={{ pointerEvents: "none" }}>
-                <path ref={(el) => void (units.current[i]!.shade = el)} className="figure-cast" />
+                <path ref={units[i]!.shade} className="figure-cast" />
               </g>
-              <g
-                ref={(el) => void (units.current[i]!.group = el)}
-                {...parts.hover(`unit${i}`, FEEL.heavy)}
-                onPointerDown={() => parts.to(`push${i}`, 1, FEEL.key)}
-                onPointerUp={() => parts.to(`push${i}`, 0, FEEL.solid)}
-                onPointerLeave={() => {
-                  parts.to(`unit${i}`, 0, FEEL.heavy);
-                  parts.to(`push${i}`, 0, FEEL.solid);
-                }}
-                onClick={() => again(i)}
-                style={{ cursor: "pointer" }}
-              >
-                {/* stays put, so the pointer never loses the unit it is moving */}
-                <OnFace face="left" at={[PLATE.x, FACE, z + U * 2]}>
-                  <rect width={PLATE.w} height={U * 2} fill="transparent" />
-                </OnFace>
-                <clipPath id={`${id}body${i}`}>
-                  <path d={mouth([right, RAIL, top])} />
-                </clipPath>
-                <clipPath id={`${id}slide${i}`}>
-                  <path d={mouth([right + SLIDE, RAIL, top])} />
-                </clipPath>
-                <g clipPath={`url(#${id}body${i})`}>
-                  <g ref={(el) => void (units.current[i]!.back = el)}>
-                    <Chassis z={under} />
-                  </g>
-                </g>
-                <g clipPath={`url(#${id}slide${i})`}>
-                  <g ref={(el) => void (units.current[i]!.middle = el)}>
-                    <Slide z={under} />
-                  </g>
-                </g>
-                <g ref={(el) => void (units.current[i]!.front = el)}>
-                  <Plate z={z} h={PLATE.h}>
-                    <Recess face="left" {...LABEL} r={mm(3)} depth={mm(1.5)} paint="black" floor="paper">
-                      <Words x={mm(13)} y={LABEL.h / 2} width={LABEL.w - mm(28)} size={mm(43)} weight={640} stretch={98}>
-                        {name}
-                      </Words>
-                    </Recess>
-                    <Recess face="left" x={BAY.x - mm(2)} y={BAY.y - mm(2)} w={BAY.w + mm(4)} h={BAY.h + mm(4)} r={mm(2)} depth={mm(2)} paint="black" floor="rubber" />
-                    {bays[0] ? <path d={punched} transform={`translate(${BAY.x + mm(2)} ${BAY.y})`} fill="#000000" /> : null}
-                    <Lamp x={mm(414)} y={mm(25)} r={mm(5.4)} color="var(--lamp)" ref={(el) => void (units.current[i]!.lamp = el)} />
-                    <g transform={`translate(${mm(414)} ${mm(58)})`} data-paint="steel">
-                      <circle r={mm(8)} fill="#000000" />
-                      <circle r={mm(6.4)} fill="var(--right)" />
-                      <circle r={mm(5.6)} cx={mm(-0.5)} cy={mm(-0.6)} fill="var(--left)" />
+              <g ref={units[i]!.group} {...parts.hover(`unit${i}`, FEEL.heavy)}>
+                <g {...parts.press(`push${i}`)} onClick={() => again(i)}>
+                  <clipPath id={`${id}body${i}`}>
+                    <path d={mouth([right, RAIL, top])} />
+                  </clipPath>
+                  <clipPath id={`${id}slide${i}`}>
+                    <path d={mouth([right + SLIDE, RAIL, top])} />
+                  </clipPath>
+                  <g clipPath={`url(#${id}body${i})`} pointerEvents="visiblePainted">
+                    <g ref={units[i]!.back}>
+                      <Chassis z={under} />
                     </g>
-                  </Plate>
-                  {bays.map((bay) => {
-                    const x = PLATE.x + BAY.x + bay * PITCH + mm(0.9);
-                    const foot = z + PLATE.h - BAY.y - BAY.h + mm(1.5);
-                    return (
-                      <g key={bay} {...parts.hover(`drive${i}-${bay}`, FEEL.solid)}>
-                        <OnFace face="left" at={[x - mm(0.9), FACE, foot + BAY.h]}>
-                          <rect width={PITCH} height={BAY.h} fill="transparent" />
-                        </OnFace>
-                        <Drive x={x} z={foot} lamp={bay === bad ? "var(--lamp)" : GREEN} move={(el) => void (units.current[i]!.drives[bay] = el)} />
+                    <OnFace face="top" at={[BODY.x, RAIL, top]}>
+                      <rect ref={units[i]!.lip} width={BODY.w} height={mm(58)} fill={`url(#${id}lip)`} />
+                    </OnFace>
+                  </g>
+                  <g clipPath={`url(#${id}slide${i})`} pointerEvents="visiblePainted">
+                    <g ref={units[i]!.middle}>
+                      <Slide z={under} />
+                    </g>
+                  </g>
+                  <g ref={units[i]!.front} pointerEvents="none">
+                    <Plate z={z} h={PLATE.h}>
+                      <rect x={LABEL.x - mm(4)} y={LABEL.y - mm(4)} width={LABEL.w + mm(8)} height={LABEL.h + mm(8)} rx={mm(4)} fill="var(--seam)" stroke="var(--top)" strokeWidth={mm(2)} />
+                      <Recess face="left" {...LABEL} r={mm(2)} depth={mm(2)} paint="black" floor="steel">
+                        <path d={`M0 0H${LABEL.w}`} stroke="var(--right)" strokeWidth={mm(6)} />
+                        <Words x={mm(13)} y={LABEL.h / 2} width={LABEL.w - mm(28)} size={mm(36)} weight={690} stretch={101}>
+                          {name}
+                        </Words>
+                      </Recess>
+                      <Recess face="left" x={BAY.x - mm(2)} y={BAY.y - mm(2)} w={BAY.w + mm(4)} h={BAY.h + mm(4)} r={mm(2)} depth={mm(2)} paint="black" floor="rubber" />
+                      {bays[0] ? <path d={punched} transform={`translate(${BAY.x + mm(2)} ${BAY.y})`} fill="#000000" /> : null}
+                      <Lamp x={mm(414)} y={mm(25)} r={mm(5.4)} color="var(--lamp)" ref={units[i]!.lamp} />
+                      <g transform={`translate(${mm(414)} ${mm(58)})`} data-paint="steel">
+                        <circle r={mm(8)} fill="#000000" />
+                        <circle r={mm(6.4)} fill="var(--right)" />
+                        <circle r={mm(5.6)} cx={mm(-0.5)} cy={mm(-0.6)} fill="var(--left)" />
                       </g>
-                    );
-                  })}
-                  {HANDLES.map((x) => (
-                    <Handle key={x} x={PLATE.x + x} z={z + mm(25)} />
-                  ))}
+                    </Plate>
+                    {bays.map((bay) => {
+                      const x = PLATE.x + BAY.x + bay * PITCH + mm(0.9);
+                      const foot = z + PLATE.h - BAY.y - BAY.h + mm(1.5);
+                      return (
+                        <Drive
+                          key={bay}
+                          x={x}
+                          z={foot}
+                          lamp={bay === LAST_BAY ? "var(--lamp)" : GREEN}
+                          move={units[i]!.drives[bay]!}
+                        />
+                      );
+                    })}
+                    {HANDLES.map((x) => (
+                      <Handle key={x} x={PLATE.x + x} z={z + mm(23)} />
+                    ))}
+                  </g>
+                  <g ref={units[i]!.hit}>
+                    <OnFace face="left" at={[PLATE.x, FACE, z + PLATE.h]}>
+                      <rect y={-mm(2)} width={PLATE.w} height={U * 2} fill="transparent" />
+                      {bays.map((bay) => (
+                        <rect
+                          key={bay}
+                          x={BAY.x + bay * PITCH}
+                          y={BAY.y}
+                          width={PITCH}
+                          height={BAY.h}
+                          fill="transparent"
+                          {...parts.hover(`drive${i}-${bay}`, FEEL.solid)}
+                        />
+                      ))}
+                    </OnFace>
+                  </g>
                 </g>
               </g>
             </React.Fragment>
@@ -591,16 +653,25 @@ export function ServerRack({
       <Plate z={panel} h={slim}>
         <Ports h={slim} />
       </Plate>
-      <g {...parts.hover("cord", FEEL.loose)}>
-        {CORDS.map((port) => (
-          <Cord key={port} port={port} from={panel + slim / 2} to={network + slim / 2} paint={port === MINE ? "accent" : "grey"} hang={port === MINE ? cord : undefined} />
-        ))}
-      </g>
+      {CORDS.map((port) => (
+        <g key={port} {...parts.hover(`cord${port}`, FEEL.loose)} style={{ pointerEvents: "visiblePainted" }}>
+          <Cord
+            port={port}
+            from={panel + slim / 2}
+            to={network + slim / 2}
+            paint={port === MINE ? "accent" : "grey"}
+            hang={cords[port]}
+          />
+        </g>
+      ))}
 
       <Plate z={screen} h={PLATE.h}>
         <Recess face="left" x={DISPLAY.x} y={DISPLAY.y} w={DISPLAY.w} h={DISPLAY.h} r={mm(4)} depth={DISPLAY.deep} paint="black" floor="glass">
           <Glare w={DISPLAY.w} h={DISPLAY.h} from={0.6} />
         </Recess>
+        <g transform={`translate(${mm(429)} ${mm(26)})`} fill="var(--seam)">
+          {Array.from({ length: 5 }, (_, i) => <rect key={i} y={mm(i * 8)} width={mm(20)} height={mm(4)} rx={mm(2)} />)}
+        </g>
       </Plate>
     </Figure>
   );
