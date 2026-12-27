@@ -470,7 +470,7 @@ const poseAt = (now: number) => {
     swing += during(now, at + long * 0.6, long * (HIT - 0.6), (t) => t * t) - during(now, hit + 0.03, 0.24, glide);
     over += during(now, at, long * 0.34, glide);
   });
-  const found = STARTS.findLastIndex((at) => now >= at);
+  const found = STARTS.filter((at) => now >= at).length - 1;
   const pick = Math.max(0, found);
   const t = found < 0 ? 0 : (now - STARTS[pick]!) / PACE[pick]!;
   // it leaves from the right, so even picks go left
