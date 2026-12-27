@@ -88,7 +88,10 @@ needs, so it lands as a working component:
 <TheZip title="You're in" note="Early access opens today" brand="Fieldwork" />
 ```
 
-every figure also takes `accent`, `theme` (light or dark) and `playing`. the page for
+every figure also takes `accent`, `theme` (light or dark), `playing` and `outline`,
+which draws the same thing in lines only - same words, same motion. in outline the
+faces are filled with the page colour so nothing shows through, so if your page isn't
+white set `--figure-ground` to whatever it is. the page for
 each one has live controls, and the code under it updates as you type.
 
 two things worth knowing before you run it:

@@ -69,6 +69,10 @@ react/live.tsx              in view, reduced motion, follow
 - **Motion** is `useTimeline`: `draw(now)` runs every frame and writes transforms
   and opacity through refs. It also runs on render, so it has to be a pure function
   of time and props. `still` is the finished moment, and the loop opens there.
+- **The outline** is the same figure with `outline` set. The kit's CSS fills every face
+  with `--figure-ground` and strokes it, so near parts hide the lines behind them. Mark
+  anything that is only light or shade `data-shade` to leave it out, draw cables and
+  bars with `<Tube>`, and branch on `useOutline()` where the lines need their own shape.
 - **The pointer** is `useParts`: named springs with a feel, read inside `draw`. They
   keep working while the figure is paused.
 
