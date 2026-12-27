@@ -43,7 +43,7 @@
 
 [data-theme="light"] {
   --ui-page: #ffffff;
-  --ui-card: #f7f7f8;
+  --ui-card: #f3f3f4;
   --ui-raised: #efeff2;
   --ui-line: #e4e4e9;
   --ui-strong: #0b0c12;
@@ -237,8 +237,13 @@ html[data-theme="dark"]::view-transition-new(theme-toggle) {
    its <pre> pins min-width to max-content, which defeats the wrap prop; the
    sheet wants the command to wrap in the column rather than scroll sideways */
 .install-code {
+  /* the same tray and panel as a card, drawn round the block instead of
+     wrapped round it: 28 outside, 22 in, 6 apart */
+  width: auto;
+  margin: 6px;
+  border-radius: 1.375rem;
   background: var(--ui-page);
-  box-shadow: inset 0 0 0 1px var(--ui-line);
+  box-shadow: inset 0 0 0 1px var(--ui-line), 0 0 0 6px var(--ui-card);
 }
 
 .install-code pre {
@@ -281,7 +286,7 @@ html[data-theme="dark"]::view-transition-new(theme-toggle) {
 }
 
 .figure-card {
-  --figure-paper: var(--ui-card);
+  --figure-paper: var(--ui-page);
 }
 
 :is(.figure-card, .figure-stage[data-backdrop="plain"]) .figure {
@@ -289,12 +294,12 @@ html[data-theme="dark"]::view-transition-new(theme-toggle) {
 }
 
 .figure-stage[data-backdrop="plain"] {
-  --figure-paper: #13141b;
+  --figure-paper: #0a0b10;
   background: var(--figure-paper);
 }
 
 .figure-stage[data-backdrop="plain"][data-theme="light"] {
-  --figure-paper: #f7f7f8;
+  --figure-paper: #ffffff;
 }
 
 :is(.figure-card, .figure-stage[data-backdrop="plain"]) [class^="the-"][class$="-plate"] {
@@ -310,14 +315,13 @@ html[data-theme="dark"]::view-transition-new(theme-toggle) {
   height: 100%;
 }
 
-.figure-card {
-  background: var(--figure-paper);
-  transition: --figure-paper 160ms ease;
+.figure-card .frame {
+  transition: background-color 160ms ease;
 }
 
 @media (hover: hover) {
-  .figure-card:hover {
-    --figure-paper: var(--ui-raised);
+  .figure-card:hover .frame {
+    background: var(--ui-raised);
   }
 }
 
