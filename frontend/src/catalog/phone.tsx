@@ -6,7 +6,7 @@ export default {
   name: "Phone",
   category: "Product",
   keywords:
-    "phone mobile app ios android smartphone iphone device screen lock screen notification notifications push alert alerts message reminder sale sales order orders payment ecommerce shop store revenue monitoring update inbox buzz ring stand desk",
+    "phone mobile app ios android smartphone iphone device screen lock screen notification notifications push alert alerts message reminder sale sales order orders payment ecommerce shop store revenue update inbox buzz ring stand desk",
   tagline: "Your app's notifications landing on a phone, one by one.",
   summary:
     "A phone asleep on a metal desk stand. The first notification wakes the screen, the next slides in from the side and the older ones step down to make room, and the phone gives a short buzz on its stand each time one lands. Reach for it and it tips toward you, a notification lifts off the glass under the pointer, and the side button puts the screen to sleep and starts again.",

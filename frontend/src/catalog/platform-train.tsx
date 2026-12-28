@@ -6,13 +6,13 @@ export default {
   name: "Platform Train",
   category: "Launch",
   keywords:
-    "train metro subway railway station platform departure arrival schedule on time deploy deployment release ship shipping production staging pipeline roadmap milestone launch version changelog travel trip transit transport booking tickets commute sign board",
+    "train metro subway railway station platform departure arrival schedule on time deploy deployment release ship shipping production staging pipeline milestone launch version changelog travel trip transit transport booking tickets commute sign board notes",
   tagline: "Pulls in on time, opens its doors, and goes again.",
   summary:
     "A model metro car comes out of the tunnel, brakes the whole length of the platform and opens its doors on a warm floor as the sign turns over to boarding. Then it shuts them and backs away for the next run. Hold a hand to the doors and they give, brush the sign and it swings, press the train and it goes round again.",
   uses: [
     "A deploy or release product, with the environment as the next stop",
-    "A roadmap or changelog page where every version leaves on schedule",
+    "A changelog or release notes page where every version leaves on schedule",
     "A launch page counting the last stops before the big day",
     "A travel, transit or booking product",
   ],

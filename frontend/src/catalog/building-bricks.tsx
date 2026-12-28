@@ -6,7 +6,7 @@ export default {
   name: "Building Bricks",
   category: "Product",
   keywords:
-    "brick bricks blocks toy studs build builder building components component library ui kit design system modules modular api apis sdk stack tech stack no-code low-code drag and drop compose composable assemble customize custom plugins integrations features platform infrastructure auth payments email search foundation create your own mix and match",
+    "brick bricks blocks toy studs components component library ui kit design system modules modular api apis sdk stack tech stack no-code low-code drag and drop compose composable assemble customize custom plugins integrations features platform infrastructure auth payments email search foundation create your own mix and match",
   tagline: "Clicks your words together, one brick at a time.",
   summary:
     "Glossy studded bricks come down one by one, touch the studs and press home, and the whole stack gives a little under each. The last one is yours, in your colour. It holds until every word has been read, then comes apart from the top. Point at a brick and it pops off its studs with everything above it riding along; press it and it comes right up and clicks back; press the baseplate and it builds again.",

@@ -6,7 +6,7 @@ export default {
   name: "Database Drums",
   category: "Product",
   keywords:
-    "database db sql postgres storage store data warehouse lake backup restore snapshot sync replication memory cache records rows tables schema dataset query disk archive infrastructure backend cloud hosting import migration vector knowledge base save saved retention",
+    "database db sql postgres storage store data warehouse lake backup restore snapshot sync replication memory cache records rows tables schema dataset query disk archive infrastructure backend cloud hosting import migration vector knowledge base retention",
   tagline: "Opens up, takes in a new disc and counts it as saved.",
   summary:
     "Three aluminium drums make the database symbol for real. The lid twists out of its lock and lifts, a new disc slides in and spins up, then the stack comes down with a knock and the lamps run round every drum while the count climbs to your number. Point at a drum and it turns in its seat with its label; point at the lid and it lifts a little; press to open it again.",

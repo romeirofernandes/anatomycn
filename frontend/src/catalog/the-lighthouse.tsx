@@ -6,7 +6,7 @@ export default {
   name: "The Lighthouse",
   category: "Proof",
   keywords:
-    "uptime status monitoring alerts oncall incident reliability sla hosting infrastructure server guide guidance support help navigation observability always on beacon beam light safety trust",
+    "uptime status alerts oncall incident reliability sla hosting infrastructure server guide guidance support help navigation observability always on beacon beam light safety trust",
   tagline: "A steady beam, with your promise on the brass plate.",
   summary:
     "An architect's model of a light station, on a base with your words engraved in brass. The lens turns once every ten seconds and throws two beams, which widen as they go, pass behind the tower and come round the front. Hover the tower and the door opens on a lit stair; press the button on the base, or the lantern itself, and the light sweeps round again.",

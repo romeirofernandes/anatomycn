@@ -6,7 +6,7 @@ export default {
   name: "Chat Machine",
   category: "Product",
   keywords:
-    "ai chat chatbot assistant prompt answer question reply llm gpt agent copilot bot conversation message computer desktop retro vintage 80s terminal pc screen monitor keyboard typing support help generate writing",
+    "ai chat chatbot assistant prompt answer question reply llm gpt agent copilot bot conversation message computer desktop retro vintage 80s terminal pc screen monitor keyboard typing help generate writing",
   tagline: "Types your prompt, thinks for a second, then answers it.",
   summary:
     "A desktop computer from 1985 with your product running on it. The prompt types itself while the right keys go down, Return sends it up the screen, three dots think it over, and the answer comes in a few words at a time, then holds long enough to read. Every key dips under the pointer, the glass catches the light, the disk slides out a little, and pressing Return asks again.",

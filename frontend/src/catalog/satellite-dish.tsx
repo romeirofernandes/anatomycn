@@ -6,7 +6,7 @@ export default {
   name: "Satellite Dish",
   category: "Product",
   keywords:
-    "satellite dish antenna webhook webhooks realtime real-time live events notifications notification alerts broadcast api apis connectivity connected uptime signal stream streaming push messages messaging integrations sync monitoring status network iot space receive listen inbox",
+    "satellite dish antenna webhook webhooks realtime real-time live events notifications notification alerts broadcast api apis connectivity connected signal stream streaming push messages messaging integrations sync monitoring status network iot space receive listen inbox",
   tagline: "Finds its signal, then prints what arrived.",
   summary:
     "The dish swings round, tilts, overshoots by a hair and locks on. Rings close in on the feed, a light runs down the cable and the readout on the cabin prints each message as it lands, then the line that says they are all in. Move over the dish and it looks toward you, brush the cable and it sways, open the cabin door, press the dish to scan again.",
