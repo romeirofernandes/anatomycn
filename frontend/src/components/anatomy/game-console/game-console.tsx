@@ -252,7 +252,7 @@ export function GameConsole({
     return [...kept, ...carts.map((_, i) => i).filter((i) => !kept.includes(i))];
   };
   const turnAt = (now: number) => {
-    const turn = starts.findLastIndex((start) => now >= start);
+    const turn = starts.filter((start) => now >= start).length - 1;
     return { turn, since: now - starts[turn]!, hold: holds[turn]! };
   };
 
