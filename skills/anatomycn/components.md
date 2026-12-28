@@ -60,6 +60,24 @@ Prints your line items one at a time, then the total.
 />
 ```
 
+## Desk Globe
+
+Spins, settles, and pins the places you work in.
+
+- slug: `desk-globe`, component: `DeskGlobe`, accent: `#d23b2f`
+- `places` (string[], up to 4, 14 characters): Flags
+- `title` (string, 26 characters): Plate
+- `line` (string, 34 characters): Small line
+- good for: A global reach section: the countries, regions or cities you serve; An edge network or a list of data centre regions; A remote team, with the places people work from; International shipping, travel or a launch in new markets
+
+```tsx
+<DeskGlobe
+  places={["São Paulo","New York","London","Nairobi"]}
+  title="Shipping worldwide"
+  line="64 countries, 3 day delivery"
+/>
+```
+
 ## Shop Front
 
 Rolls out the awning, turns on the lights and opens for the day.
@@ -109,12 +127,36 @@ Flips your headline from one line to the next, letter by letter.
 - slug: `flap-board`, component: `FlapBoard`, accent: `#ffb01f`
 - `title` (string, 18 characters): Header
 - `messages` (string[], up to 4, 28 characters): Messages
-- good for: A hero that says two or three things in the space of one headline; A launch or coming soon page; A travel, events or booking product; A changelog or status page with news worth a sign
+- good for: A hero that says two or three things in the space of one headline; A launch or coming soon page; A travel, events or booking product; A changelog or status page with news worth putting up
 
 ```tsx
 <FlapBoard
   title="Departures"
   messages={["Ship it before lunch","Home in time for dinner"]}
+/>
+```
+
+## Platform Train
+
+Pulls in on time, opens its doors, and goes again.
+
+- slug: `platform-train`, component: `PlatformTrain`, accent: `#2460d8`
+- `destination` (string, 16 characters): Destination
+- `heading` (string, 20 characters): Sign heading
+- `status` (string, 20 characters): While it is away
+- `arrived` (string, 20 characters): When it is in
+- `station` (string, 28 characters): Station name
+- `brand` (string, 14 characters): On the train
+- good for: A deploy or release product, with the environment as the next stop; A changelog or release notes page where every version leaves on schedule; A launch page counting the last stops before the big day; A travel, transit or booking product
+
+```tsx
+<PlatformTrain
+  destination="Production"
+  heading="Next stop"
+  status="On time"
+  arrived="Now boarding"
+  station="Launch day"
+  brand="Acme"
 />
 ```
 
@@ -155,6 +197,22 @@ Types your prompt, thinks for a second, then answers it.
   prompt="Plan my launch week"
   answer="Done. Five posts, two emails and one demo, ready by Monday."
   brand="Acme"
+/>
+```
+
+## Building Bricks
+
+Clicks your words together, one brick at a time.
+
+- slug: `building-bricks`, component: `BuildingBricks`, accent: `#d63a2c`
+- `bricks` (string[], up to 6, 12 characters): Bricks
+- `base` (string, 32 characters): Line on the baseplate
+- good for: A features section where each part of the product is a brick; The hero of an API, a component library or a design system; A no-code builder, or anything sold as build it your way; A page that shows what a stack or a plan is made of
+
+```tsx
+<BuildingBricks
+  bricks={["Auth","Payments","Email","Search"]}
+  base="Build it your way"
 />
 ```
 
@@ -204,6 +262,26 @@ A card taps the reader, and your price is approved.
 />
 ```
 
+## Scoreboard
+
+The clock runs out, your number pulls ahead, the horn goes.
+
+- slug: `scoreboard`, component: `Scoreboard`, accent: `#ff4a35`
+- `title` (string, 26 characters): Title
+- `first` ({ label, value }, 14 / 6 characters): Left side
+- `second` ({ label, value }, 14 / 6 characters): Right side
+- `result` (string, 30 characters): Result
+- good for: A comparison section: you against the alternative, or before against after; One big number that means more with another beside it; Results of a competition, a hackathon or a vote; A live stats or leaderboard page
+
+```tsx
+<Scoreboard
+  title="Head to head"
+  first={{"label":"Acme","value":"98"}}
+  second={{"label":"Others","value":"86"}}
+  result="Acme wins"
+/>
+```
+
 ## Card Stack
 
 Three metal cards in a stand, each taking its turn at the front.
@@ -242,6 +320,26 @@ Flips through its pages and stops on your date.
 />
 ```
 
+## Headset
+
+A call comes in, the boom swings down, and it is answered.
+
+- slug: `headset`, component: `Headset`, accent: `#22c07a`
+- `caller` (string, 32 characters): What the caller says
+- `answer` (string, 48 characters): The answer
+- `status` (string, 18 characters): Result
+- `brand` (string, 10 characters): Name on the ear cup
+- good for: The hero of a support or helpdesk product; An AI voice agent, with a real question and a real answer; A sales calling or call centre feature; A contact page that promises somebody picks up
+
+```tsx
+<Headset
+  caller="Where is my order?"
+  answer="It ships today and lands on Friday."
+  status="Solved"
+  brand="Acme"
+/>
+```
+
 ## Robot Arm
 
 Picks up your words one at a time and sets them in a row.
@@ -257,6 +355,26 @@ Picks up your words one at a time and sets them in a row.
   words={["Plan","Build","Ship"]}
   brand="Acme"
   task="Launch day"
+/>
+```
+
+## Coin Counter
+
+Coins roll out of the hopper, fill the tubes and add up to your total.
+
+- slug: `coin-counter`, component: `CoinCounter`, accent: `#1f7a55`
+- `total` (string, 12 characters): Total
+- `line` (string, 24 characters): Line under it
+- `tubes` (string[], up to 4, 10 characters): Tubes
+- `brand` (string, 14 characters): Brand
+- good for: A savings or cashback page showing what customers have kept; A payouts, revenue or yield section with one big number; A budgeting product that splits money into named pots; A rewards or donations page with a running total
+
+```tsx
+<CoinCounter
+  total="$12,480"
+  line="Saved this year"
+  tubes={["Home","Travel","Savings"]}
+  brand="Acme"
 />
 ```
 
@@ -300,6 +418,24 @@ Your work goes in one end, gets X-rayed, and comes out cleared.
 />
 ```
 
+## Game Console
+
+Swaps in one cartridge after another, and the console says it is ready.
+
+- slug: `game-console`, component: `GameConsole`, accent: `#d8402f`
+- `names` (string[], up to 3, 14 characters): Cartridges
+- `line` (string, 12 characters): Display, after the name
+- `brand` (string, 14 characters): Brand
+- good for: A page for your extensions, plugins or add-ons; A template or app gallery; Showing that people only switch on the features they need; A launch post for a game, or for something modular
+
+```tsx
+<GameConsole
+  names={["Calendar","Payments","Search"]}
+  line="ready"
+  brand="Acme"
+/>
+```
+
 ## Vending Machine
 
 Key in a code and your pick drops into the tray.
@@ -331,6 +467,30 @@ Plugs your customers' apps into your product, one by one.
 <Switchboard
   hub="Acme"
   apps={["Slack","Notion","Stripe","GitHub","Linear","Figma"]}
+/>
+```
+
+## Control Panel
+
+Throws your switches one by one until everything is on.
+
+- slug: `control-panel`, component: `ControlPanel`, accent: `#d8402f`
+- `switches` (string[], up to 4, 10 characters): Switches
+- `after` (string, 20 characters): Readout, all on
+- `before` (string, 20 characters): Readout, before
+- `title` (string, 18 characters): Readout, top line
+- `master` (string, 7 characters): Big button
+- `brand` (string, 14 characters): Brand
+- good for: Feature flags, rollouts and release controls; A settings, preferences or permissions section; Showing what comes switched on from day one; Any page whose point is that the customer is in control
+
+```tsx
+<ControlPanel
+  switches={["Search","Alerts","Backups","Sharing"]}
+  after="You're in control"
+  before="Switching on"
+  title="Settings"
+  master="Reset"
+  brand="Acme"
 />
 ```
 
@@ -370,6 +530,24 @@ The flag goes up, the door drops and your letter slides out.
 />
 ```
 
+## Satellite Dish
+
+Finds its signal, then prints what arrived.
+
+- slug: `satellite-dish`, component: `SatelliteDish`, accent: `#e8582c`
+- `messages` (string[], up to 4, 24 characters): Messages
+- `status` (string, 20 characters): When they are in
+- `name` (string, 18 characters): Name on the cabin
+- good for: A webhooks or events page that shows what your product sends; The hero of a realtime, notifications or messaging product; An API or integrations section with your own event names; A status or uptime page that says everything got through
+
+```tsx
+<SatelliteDish
+  messages={["payment.received","order.shipped","invoice.paid"]}
+  status="All delivered"
+  name="Acme"
+/>
+```
+
 ## Keypad
 
 Presses your features one key at a time and ends on the one that matters.
@@ -385,6 +563,30 @@ Presses your features one key at a time and ends on the one that matters.
   keys={["Plan","Write","Design","Review","Share","Ship"]}
   resting="What's next?"
   brand="Acme"
+/>
+```
+
+## Lanyard Badge
+
+A badge drops onto its hook, swings, and turns to a new role.
+
+- slug: `lanyard-badge`, component: `LanyardBadge`, accent: `#2f5fd0`
+- `brand` (string, 18 characters): Brand
+- `name` (string, 20 characters): Name
+- `role` (string, 18 characters): First role
+- `nextRole` (string, 18 characters): New role
+- `code` (string, 14 characters): Badge number
+- `tag` (string, 12 characters): Key tag
+- good for: A sign in, single sign-on or user accounts section; Roles and permissions, showing somebody move from one to the next; API keys and access tokens on a developer page; An event, conference or team onboarding page
+
+```tsx
+<LanyardBadge
+  brand="Acme"
+  name="Robin Hale"
+  role="Member"
+  nextRole="Admin"
+  code="AC 4096 18"
+  tag="API key"
 />
 ```
 
@@ -409,6 +611,28 @@ The ring turns, and the number climbs to yours.
   label="Performance"
   status="Running smoothly"
   brand="Acme"
+/>
+```
+
+## Container Crane
+
+Lifts the last container across and sets it on the stack.
+
+- slug: `container-crane`, component: `ContainerCrane`, accent: `#d9582b`
+- `words` (string[], up to 4, 12 characters): Containers
+- `busy` (string, 24 characters): Board, working
+- `done` (string, 24 characters): Board, done
+- `brand` (string, 14 characters): Name on the beam
+- `dock` (string, 26 characters): Name on the quay
+- good for: The hero of a hosting, cloud or deployment product; A migration page that shows everything moved across safely; A shipping, freight or import and export service; The parts of a stack or a plan, with the newest one landing last
+
+```tsx
+<ContainerCrane
+  words={["Web","API","Workers","Database"]}
+  busy="Deploying"
+  done="Live in 12 regions"
+  brand="Acme"
+  dock="Production"
 />
 ```
 
@@ -452,6 +676,26 @@ Stamps your word across a member's page.
 />
 ```
 
+## Database Drums
+
+Opens up, takes in a new disc and counts it as saved.
+
+- slug: `database-drums`, component: `DatabaseDrums`, accent: `#22b573`
+- `drums` (string[], up to 3, 18 characters): Drums
+- `count` (string, 16 characters): Screen
+- `status` (string, 16 characters): Status
+- `brand` (string, 14 characters): Lid
+- good for: A database, storage or data warehouse product, with your own table names; Backups and sync: show that everything is saved; The memory or knowledge behind an app or an assistant; An import, migration or integrations section
+
+```tsx
+<DatabaseDrums
+  drums={["Customers","Orders","Products"]}
+  count="1.2M rows"
+  status="Backed up"
+  brand="Acme"
+/>
+```
+
 ## Odometer
 
 A mechanical counter rolls up to your latest milestone.
@@ -467,6 +711,30 @@ A mechanical counter rolls up to your latest milestone.
   value="12,480"
   from="11,962"
   label="Teams on board"
+/>
+```
+
+## Desk Phone
+
+Rings, lifts its handset, and types your code in key by key.
+
+- slug: `desk-phone`, component: `DeskPhone`, accent: `#ffb020`
+- `line` (string, 18 characters): Display line
+- `code` (string, 14 characters): Code or number
+- `result` (string, 18 characters): Result line
+- `brand` (string, 14 characters): Name on the phone
+- `label` (string, 18 characters): Paper label
+- `note` (string, 24 characters): Under the label
+- good for: Phone verification, one-time codes and sign-in by text; A contact or talk-to-sales section with your real number on it; Bookings and appointments taken by phone; A calling, messaging or front desk product
+
+```tsx
+<DeskPhone
+  line="Your code"
+  code="482 913"
+  result="Verified"
+  brand="Acme"
+  label="Front desk"
+  note="Extension 204"
 />
 ```
 
@@ -506,6 +774,26 @@ A drawer rolls out and the right folder comes up.
 />
 ```
 
+## Oscilloscope
+
+Finds the signal in the noise, and puts a number on it.
+
+- slug: `oscilloscope`, component: `Oscilloscope`, accent: `#5ee6a0`
+- `title` (string, 28 characters): Screen title
+- `reading` ({ label, value }, 18 / 9 characters): Reading
+- `channels` (string[], up to 2, 8 characters): Inputs
+- `brand` (string, 12 characters): Name on the case
+- good for: A monitoring, logging or observability product; An analytics page, with the one number that matters; A performance section, before and after the noise is gone; Any claim about live data, signals or insight
+
+```tsx
+<Oscilloscope
+  title="Live traffic"
+  reading={{"label":"Peak today","value":"2,480"}}
+  channels={["Web","App"]}
+  brand="Acme"
+/>
+```
+
 ## The Turntable
 
 The arm swings over, the needle drops, your record plays.
@@ -537,6 +825,26 @@ A conveyor stamps your steps onto boxes, one at a time.
 <Conveyor
   steps={["Connect","Build","Ship"]}
   startLabel="Start"
+/>
+```
+
+## Mail Sorter
+
+Letters glide in one by one, each to the hole it belongs in.
+
+- slug: `mail-sorter`, component: `MailSorter`, accent: `#2b63c6`
+- `labels` (string[], up to 6, 12 characters): Labels
+- `title` (string, 18 characters): Card
+- `line` (string, 32 characters): Small line
+- `name` (string, 14 characters): Name on the side
+- good for: A shared inbox or support product; Routing rules, filters and automations; Email delivery, segments and lists; A how it works section where things end up in the right place
+
+```tsx
+<MailSorter
+  labels={["Inbox","Support","News","Billing","Orders","Later"]}
+  title="Delivered"
+  line="Straight to the right place"
+  name="Acme"
 />
 ```
 
@@ -573,6 +881,30 @@ The dial finds its mark, the bolts draw back, and the door opens on what you kee
 <TheSafe
   brand="Acme"
   contents={["Customer data","Signing keys","Backups"]}
+/>
+```
+
+## Turnstile
+
+Lets the right card through and stops the wrong one.
+
+- slug: `turnstile`, component: `Turnstile`, accent: `#2f6fde`
+- `allow` (string, 18 characters): Let in
+- `refuse` (string, 18 characters): Turned away
+- `waiting` (string, 18 characters): Waiting
+- `card` (string, 12 characters): Card that gets in
+- `otherCard` (string, 12 characters): Card that does not
+- `brand` (string, 14 characters): Brand
+- good for: Bot protection, fraud checks or rate limits, shown as something everybody knows; A membership, club or subscribers-only page; Sign in, roles and permissions in a product tour; Visitor passes and access control for a building or an event
+
+```tsx
+<Turnstile
+  allow="Welcome"
+  refuse="Members only"
+  waiting="Tap your card"
+  card="Member"
+  otherCard="Guest"
+  brand="Acme"
 />
 ```
 

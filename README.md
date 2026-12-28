@@ -6,8 +6,8 @@ shadcn cli.
 
 live at [anatomycn.vercel.app](https://anatomycn.vercel.app).
 
-tldr; thirty-eight figures - a laptop, a phone, a receipt printer, a trophy, a little
-shop, a robot arm and thirty-two more. real objects in their real colours, all of
+tldr; fifty-four figures - a laptop, a phone, a receipt printer, a trophy, a little
+shop, a robot arm and forty-eight more. real objects in their real colours, all of
 them react to the pointer, and every word on them is a prop. no svg files to hunt
 down and no runtime dependency on this site.
 
@@ -24,7 +24,7 @@ which is funny, because the anthropic models are supposedly the good ones at
 exactly this. hehe maybe deepseek is just distilled anthropic models :p
 
 the first ten came out of that run, as dark line drawings. i didn't end up liking
-them much, so all ten have been redrawn from scratch and twenty-eight new ones sit
+them much, so all ten have been redrawn from scratch and forty-four new ones sit
 next to them. the projection underneath still comes from
 [wheresryan22](https://github.com/wheresryan22/anatomy) and the skill he wrote.
 
@@ -84,6 +84,22 @@ figure has something you can press to make it go again.
 | `bookshelf` | docs, guides, a course, a library |
 | `desk-bell` | support, a front desk, notifications |
 | `ticket-machine` | a queue, a waitlist, an event |
+| `desk-globe` | customers everywhere, worldwide shipping, a remote team |
+| `platform-train` | a release, a deploy, whatever's arriving next |
+| `building-bricks` | components, APIs, build it your way |
+| `scoreboard` | you against them, before and after |
+| `headset` | support, an AI voice agent, sales calls |
+| `coin-counter` | savings, cashback, revenue |
+| `game-console` | extensions, plugins, templates |
+| `control-panel` | feature flags, settings, permissions |
+| `satellite-dish` | webhooks, realtime, notifications |
+| `lanyard-badge` | sign in, roles, API keys, an event |
+| `container-crane` | hosting, containers, moving things over |
+| `database-drums` | databases, storage, backups |
+| `desk-phone` | calls, SMS, verification codes |
+| `oscilloscope` | monitoring, logs, analytics |
+| `mail-sorter` | email, a shared inbox, routing |
+| `turnstile` | access control, bots, members only |
 
 not sure which one you need? type what you're building into the box on the site and
 it picks one for you. it matches words and not meaning, so be a little literal with
@@ -134,7 +150,7 @@ without you reading any of this:
 npx skills add romeirofernandes/anatomycn
 ```
 
-it knows all thirty-eight, what each prop takes and how much text fits, plus the
+it knows all fifty-four, what each prop takes and how much text fits, plus the
 setup bits people trip on.
 
 ## how it's put together
@@ -154,7 +170,7 @@ src/catalog/         what the site says about each figure, and its controls
 ```
 
 a figure stops its own loop once it scrolls out of view, which is what makes a grid
-of thirty-eight of them bearable. every one of them checks `prefers-reduced-motion`
+of fifty-four of them bearable. every one of them checks `prefers-reduced-motion`
 before it moves.
 
 ## running it
