@@ -14,7 +14,6 @@
   "dependencies": {
     "@floating-ui/dom": "^1.8.1",
     "@fontsource-variable/archivo": "^6.0.2",
-    "@fontsource-variable/big-shoulders": "^6.0.3",
     "@fontsource-variable/gabarito": "^6.0.1",
     "@fontsource-variable/geist": "^6.0.2",
     "@fontsource-variable/geist-mono": "^6.0.2",
@@ -23,7 +22,6 @@
     "@fontsource-variable/mona-sans": "^6.0.1",
     "@fontsource-variable/newsreader": "^6.0.3",
     "@fontsource-variable/onest": "^6.0.2",
-    "@fontsource-variable/schibsted-grotesk": "^6.0.2",
     "@hugeicons/core-free-icons": "^4.3.5",
     "@hugeicons/react": "^1.1.10",
     "@shikijs/langs": "^4.5.0",

@@ -97,6 +97,28 @@
       ]
     },
     {
+      "name": "texture-gradient",
+      "type": "registry:block",
+      "title": "Texture Gradient",
+      "description": "A moving gradient with a texture. Four shapes and ten surfaces, from grain and dither to ribbed glass, liquid metal and silk, in any colours you give it.",
+      "categories": [
+        "background",
+        "webgl"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/texture-gradient/texture-gradient.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/texture-gradient/texture-gradient.tsx"
+        },
+        {
+          "path": "src/components/anatomy/texture-gradient/shader.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/texture-gradient/shader.ts"
+        }
+      ]
+    },
+    {
       "name": "the-zip",
       "type": "registry:block",
       "title": "The Zip",
@@ -2373,16 +2395,15 @@
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/schibsted-grotesk",
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
       "registryDependencies": [
         "https://anatomycn.vercel.app/r/container-crane.json",
-        "https://anatomycn.vercel.app/r/database-drums.json",
         "https://anatomycn.vercel.app/r/desk-globe.json",
-        "https://anatomycn.vercel.app/r/platform-train.json",
-        "https://anatomycn.vercel.app/r/the-lighthouse.json"
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
@@ -2406,11 +2427,6 @@
           "target": "@components/templates/berth/berth.css"
         },
         {
-          "path": "src/components/templates/berth/faq.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/berth/faq.tsx"
-        },
-        {
           "path": "src/components/templates/berth/footer.tsx",
           "type": "registry:component",
           "target": "@components/templates/berth/footer.tsx"
@@ -2419,6 +2435,11 @@
           "path": "src/components/templates/berth/logo.tsx",
           "type": "registry:component",
           "target": "@components/templates/berth/logo.tsx"
+        },
+        {
+          "path": "src/components/templates/berth/rolling.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/berth/rolling.tsx"
         },
         {
           "path": "src/components/templates/berth/header.tsx",
@@ -2441,14 +2462,14 @@
           "target": "@components/templates/berth/pricing.tsx"
         },
         {
+          "path": "src/components/templates/berth/questions.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/berth/questions.tsx"
+        },
+        {
           "path": "src/components/templates/berth/regions.tsx",
           "type": "registry:component",
           "target": "@components/templates/berth/regions.tsx"
-        },
-        {
-          "path": "src/components/templates/berth/releases.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/berth/releases.tsx"
         }
       ]
     },
@@ -2456,12 +2477,13 @@
       "name": "berth-header",
       "type": "registry:block",
       "title": "Berth Header",
-      "description": "Links to every section, an install button and a menu that opens on phones.",
+      "description": "A slim sticky bar that marks the current section, and a full sheet on phones.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/schibsted-grotesk",
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
@@ -2488,17 +2510,19 @@
       "name": "berth-hero",
       "type": "registry:block",
       "title": "Berth Hero",
-      "description": "A headline and install command, with a crane that sets down a container named by the reader.",
+      "description": "A headline and install command, over a crane that sets down a container named by the reader.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/schibsted-grotesk",
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
       "registryDependencies": [
-        "https://anatomycn.vercel.app/r/container-crane.json"
+        "https://anatomycn.vercel.app/r/container-crane.json",
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
@@ -2521,13 +2545,14 @@
     {
       "name": "berth-deploy",
       "type": "registry:block",
-      "title": "Berth Deploy walk through",
-      "description": "A terminal session from install to rollback, with a plain note beside each command.",
+      "title": "Berth Deploy walkthrough",
+      "description": "Four steps that stay in view while the terminal beside them changes, by scrolling or by choice.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/schibsted-grotesk",
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
@@ -2551,24 +2576,30 @@
       ]
     },
     {
-      "name": "berth-releases",
+      "name": "berth-postgres",
       "type": "registry:block",
-      "title": "Berth Releases",
-      "description": "Pick a commit and the platform sign and the train show where it is going.",
+      "title": "Berth Postgres",
+      "description": "Seven days on a line: slide to a minute and copy the command that restores it.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/schibsted-grotesk"
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/platform-train.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
-          "path": "src/components/templates/berth/releases.tsx",
+          "path": "src/components/templates/berth/postgres.tsx",
           "type": "registry:component",
-          "target": "@components/templates/berth/releases.tsx"
+          "target": "@components/templates/berth/postgres.tsx"
+        },
+        {
+          "path": "src/components/templates/berth/copy-command.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/berth/copy-command.tsx"
         },
         {
           "path": "src/components/templates/berth/berth.css",
@@ -2581,12 +2612,13 @@
       "name": "berth-regions",
       "type": "registry:block",
       "title": "Berth Regions",
-      "description": "Tick up to four cities to pin them on the globe, and get the command and the cost.",
+      "description": "A latency table that recalculates as regions are ticked, with the same cities pinned on a globe.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/schibsted-grotesk",
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
@@ -2600,6 +2632,16 @@
           "target": "@components/templates/berth/regions.tsx"
         },
         {
+          "path": "src/components/templates/berth/copy-command.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/berth/copy-command.tsx"
+        },
+        {
+          "path": "src/components/templates/berth/rolling.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/berth/rolling.tsx"
+        },
+        {
           "path": "src/components/templates/berth/berth.css",
           "type": "registry:file",
           "target": "@components/templates/berth/berth.css"
@@ -2610,12 +2652,13 @@
       "name": "berth-pricing",
       "type": "registry:block",
       "title": "Berth Pricing",
-      "description": "A calculator with a running total, above a table of unit prices.",
+      "description": "A bill with its controls in the rows, next to the unit prices, and a total that rolls.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/schibsted-grotesk",
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
@@ -2627,31 +2670,9 @@
           "target": "@components/templates/berth/pricing.tsx"
         },
         {
-          "path": "src/components/templates/berth/berth.css",
-          "type": "registry:file",
-          "target": "@components/templates/berth/berth.css"
-        }
-      ]
-    },
-    {
-      "name": "berth-postgres",
-      "type": "registry:block",
-      "title": "Berth Postgres",
-      "description": "The facts about the managed database, set around a stack of drums.",
-      "categories": [
-        "landing-page"
-      ],
-      "dependencies": [
-        "@fontsource-variable/schibsted-grotesk"
-      ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/database-drums.json"
-      ],
-      "files": [
-        {
-          "path": "src/components/templates/berth/postgres.tsx",
+          "path": "src/components/templates/berth/rolling.tsx",
           "type": "registry:component",
-          "target": "@components/templates/berth/postgres.tsx"
+          "target": "@components/templates/berth/rolling.tsx"
         },
         {
           "path": "src/components/templates/berth/berth.css",
@@ -2661,24 +2682,25 @@
       ]
     },
     {
-      "name": "berth-faq",
+      "name": "berth-questions",
       "type": "registry:block",
-      "title": "Berth Questions and limits",
-      "description": "Answers that open in place, next to a list of hard limits.",
+      "title": "Berth Limits and questions",
+      "description": "Hard limits in a list, beside answers that open in place.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/schibsted-grotesk",
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
       "registryDependencies": [],
       "files": [
         {
-          "path": "src/components/templates/berth/faq.tsx",
+          "path": "src/components/templates/berth/questions.tsx",
           "type": "registry:component",
-          "target": "@components/templates/berth/faq.tsx"
+          "target": "@components/templates/berth/questions.tsx"
         },
         {
           "path": "src/components/templates/berth/berth.css",
@@ -2691,16 +2713,17 @@
       "name": "berth-footer",
       "type": "registry:block",
       "title": "Berth Status and footer",
-      "description": "Current status with recent incidents and a lighthouse, then links and contact.",
+      "description": "Region checks and 90 days of history, then links, contact and the install command.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/schibsted-grotesk"
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/the-lighthouse.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/components/templates/berth/footer.tsx",
@@ -2708,9 +2731,19 @@
           "target": "@components/templates/berth/footer.tsx"
         },
         {
+          "path": "src/components/templates/berth/copy-command.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/berth/copy-command.tsx"
+        },
+        {
           "path": "src/components/templates/berth/logo.tsx",
           "type": "registry:component",
           "target": "@components/templates/berth/logo.tsx"
+        },
+        {
+          "path": "src/components/templates/berth/rolling.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/berth/rolling.tsx"
         },
         {
           "path": "src/components/templates/berth/berth.css",
@@ -2729,14 +2762,14 @@
       ],
       "dependencies": [
         "@fontsource-variable/gabarito",
+        "@fontsource-variable/hanken-grotesk",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
       "registryDependencies": [
-        "https://anatomycn.vercel.app/r/desk-calendar.json",
         "https://anatomycn.vercel.app/r/parcel.json",
-        "https://anatomycn.vercel.app/r/receipt-printer.json",
-        "https://anatomycn.vercel.app/r/shop-front.json"
+        "https://anatomycn.vercel.app/r/shop-front.json",
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
@@ -2760,9 +2793,9 @@
           "target": "@components/templates/corner/stock.ts"
         },
         {
-          "path": "src/components/templates/corner/basket.tsx",
+          "path": "src/components/templates/corner/box.tsx",
           "type": "registry:component",
-          "target": "@components/templates/corner/basket.tsx"
+          "target": "@components/templates/corner/box.tsx"
         },
         {
           "path": "src/components/templates/corner/clock.ts",
@@ -2770,24 +2803,19 @@
           "target": "@components/templates/corner/clock.ts"
         },
         {
-          "path": "src/components/templates/corner/stepper.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/corner/stepper.tsx"
-        },
-        {
           "path": "src/components/templates/corner/corner.css",
           "type": "registry:file",
           "target": "@components/templates/corner/corner.css"
         },
         {
-          "path": "src/components/templates/corner/box.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/corner/box.tsx"
-        },
-        {
           "path": "src/components/templates/corner/coffees.tsx",
           "type": "registry:component",
           "target": "@components/templates/corner/coffees.tsx"
+        },
+        {
+          "path": "src/components/templates/corner/stepper.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/corner/stepper.tsx"
         },
         {
           "path": "src/components/templates/corner/delivery.tsx",
@@ -2800,14 +2828,14 @@
           "target": "@components/templates/corner/footer.tsx"
         },
         {
-          "path": "src/components/templates/corner/awning.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/corner/awning.tsx"
-        },
-        {
           "path": "src/components/templates/corner/header.tsx",
           "type": "registry:component",
           "target": "@components/templates/corner/header.tsx"
+        },
+        {
+          "path": "src/components/templates/corner/basket.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/corner/basket.tsx"
         },
         {
           "path": "src/components/templates/corner/hero.tsx",
@@ -2823,6 +2851,11 @@
           "path": "src/components/templates/corner/visit.tsx",
           "type": "registry:component",
           "target": "@components/templates/corner/visit.tsx"
+        },
+        {
+          "path": "src/components/templates/corner/street-map.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/corner/street-map.tsx"
         }
       ]
     },
@@ -2830,12 +2863,13 @@
       "name": "corner-header",
       "type": "registry:block",
       "title": "Corner Header",
-      "description": "The shop's name, four links and a basket button that counts what's in it.",
+      "description": "The shop's name, whether it's open, and a basket that slides in with quantities, postage and an order form. Section links tuck away as you scroll.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
         "@fontsource-variable/gabarito",
+        "@fontsource-variable/hanken-grotesk",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
@@ -2847,14 +2881,29 @@
           "target": "@components/templates/corner/header.tsx"
         },
         {
-          "path": "src/components/templates/corner/use-basket.ts",
+          "path": "src/components/templates/corner/basket.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/corner/basket.tsx"
+        },
+        {
+          "path": "src/components/templates/corner/clock.ts",
           "type": "registry:lib",
-          "target": "@components/templates/corner/use-basket.ts"
+          "target": "@components/templates/corner/clock.ts"
+        },
+        {
+          "path": "src/components/templates/corner/stepper.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/corner/stepper.tsx"
         },
         {
           "path": "src/components/templates/corner/stock.ts",
           "type": "registry:lib",
           "target": "@components/templates/corner/stock.ts"
+        },
+        {
+          "path": "src/components/templates/corner/use-basket.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/corner/use-basket.ts"
         },
         {
           "path": "src/components/templates/corner/corner.css",
@@ -2867,26 +2916,23 @@
       "name": "corner-hero",
       "type": "registry:block",
       "title": "Corner Hero",
-      "description": "A big headline beside the shop, whose door sign and pavement board follow your real opening hours.",
+      "description": "What the shop sells and two ways in, beside a shop front whose door sign and pavement board follow your real opening hours.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/gabarito"
+        "@fontsource-variable/gabarito",
+        "@fontsource-variable/hanken-grotesk"
       ],
       "registryDependencies": [
-        "https://anatomycn.vercel.app/r/shop-front.json"
+        "https://anatomycn.vercel.app/r/shop-front.json",
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
           "path": "src/components/templates/corner/hero.tsx",
           "type": "registry:component",
           "target": "@components/templates/corner/hero.tsx"
-        },
-        {
-          "path": "src/components/templates/corner/awning.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/corner/awning.tsx"
         },
         {
           "path": "src/components/templates/corner/clock.ts",
@@ -2904,12 +2950,13 @@
       "name": "corner-coffees",
       "type": "registry:block",
       "title": "Corner Product list",
-      "description": "Products as wide painted boards with a description, a price and a quantity stepper that fills the basket.",
+      "description": "Aligned rows with tasting words and a price, and an add button that turns into a stepper.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
         "@fontsource-variable/gabarito",
+        "@fontsource-variable/hanken-grotesk",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
@@ -2921,9 +2968,9 @@
           "target": "@components/templates/corner/coffees.tsx"
         },
         {
-          "path": "src/components/templates/corner/use-basket.ts",
-          "type": "registry:lib",
-          "target": "@components/templates/corner/use-basket.ts"
+          "path": "src/components/templates/corner/stepper.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/corner/stepper.tsx"
         },
         {
           "path": "src/components/templates/corner/stock.ts",
@@ -2931,9 +2978,9 @@
           "target": "@components/templates/corner/stock.ts"
         },
         {
-          "path": "src/components/templates/corner/stepper.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/corner/stepper.tsx"
+          "path": "src/components/templates/corner/use-basket.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/corner/use-basket.ts"
         },
         {
           "path": "src/components/templates/corner/corner.css",
@@ -2946,12 +2993,15 @@
       "name": "corner-box",
       "type": "registry:block",
       "title": "Corner Box builder",
-      "description": "Pick a box, what goes in and who it's for, and the parcel's label and card show it.",
+      "description": "Three steps in one panel: pick a box, what goes in and who it's for, and the parcel's label and card show it.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/gabarito"
+        "@fontsource-variable/gabarito",
+        "@fontsource-variable/hanken-grotesk",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
       ],
       "registryDependencies": [
         "https://anatomycn.vercel.app/r/parcel.json"
@@ -2963,9 +3013,9 @@
           "target": "@components/templates/corner/box.tsx"
         },
         {
-          "path": "src/components/templates/corner/use-basket.ts",
+          "path": "src/components/templates/corner/clock.ts",
           "type": "registry:lib",
-          "target": "@components/templates/corner/use-basket.ts"
+          "target": "@components/templates/corner/clock.ts"
         },
         {
           "path": "src/components/templates/corner/stock.ts",
@@ -2973,9 +3023,9 @@
           "target": "@components/templates/corner/stock.ts"
         },
         {
-          "path": "src/components/templates/corner/clock.ts",
+          "path": "src/components/templates/corner/use-basket.ts",
           "type": "registry:lib",
-          "target": "@components/templates/corner/clock.ts"
+          "target": "@components/templates/corner/use-basket.ts"
         },
         {
           "path": "src/components/templates/corner/corner.css",
@@ -2988,16 +3038,15 @@
       "name": "corner-delivery",
       "type": "registry:block",
       "title": "Corner Delivery days",
-      "description": "Works out the next posting day from today's date and shows on a calendar when it lands in each area.",
+      "description": "Works out the next posting day from today's date and draws the week from order to doorstep for each area.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/gabarito"
+        "@fontsource-variable/gabarito",
+        "@fontsource-variable/hanken-grotesk"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/desk-calendar.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/components/templates/corner/delivery.tsx",
@@ -3017,64 +3066,18 @@
       ]
     },
     {
-      "name": "corner-basket",
+      "name": "corner-visit",
       "type": "registry:block",
-      "title": "Corner Basket",
-      "description": "The basket with a receipt that reprints as quantities change, postage included, and an order form.",
+      "title": "Corner Opening hours",
+      "description": "The week's hours with today marked, a drawn street map, the address to copy and how to get there.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
         "@fontsource-variable/gabarito",
+        "@fontsource-variable/hanken-grotesk",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
-      ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/receipt-printer.json"
-      ],
-      "files": [
-        {
-          "path": "src/components/templates/corner/basket.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/corner/basket.tsx"
-        },
-        {
-          "path": "src/components/templates/corner/use-basket.ts",
-          "type": "registry:lib",
-          "target": "@components/templates/corner/use-basket.ts"
-        },
-        {
-          "path": "src/components/templates/corner/stock.ts",
-          "type": "registry:lib",
-          "target": "@components/templates/corner/stock.ts"
-        },
-        {
-          "path": "src/components/templates/corner/clock.ts",
-          "type": "registry:lib",
-          "target": "@components/templates/corner/clock.ts"
-        },
-        {
-          "path": "src/components/templates/corner/stepper.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/corner/stepper.tsx"
-        },
-        {
-          "path": "src/components/templates/corner/corner.css",
-          "type": "registry:file",
-          "target": "@components/templates/corner/corner.css"
-        }
-      ]
-    },
-    {
-      "name": "corner-visit",
-      "type": "registry:block",
-      "title": "Corner Opening hours",
-      "description": "Hours for the week with today picked out, the address and whether the shop is open right now.",
-      "categories": [
-        "landing-page"
-      ],
-      "dependencies": [
-        "@fontsource-variable/gabarito"
       ],
       "registryDependencies": [],
       "files": [
@@ -3089,6 +3092,11 @@
           "target": "@components/templates/corner/clock.ts"
         },
         {
+          "path": "src/components/templates/corner/street-map.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/corner/street-map.tsx"
+        },
+        {
           "path": "src/components/templates/corner/corner.css",
           "type": "registry:file",
           "target": "@components/templates/corner/corner.css"
@@ -3099,12 +3107,15 @@
       "name": "corner-questions",
       "type": "registry:block",
       "title": "Corner Questions",
-      "description": "Six delivery questions with the answers in plain sight.",
+      "description": "Six questions in two columns that open in place, with no script needed.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/gabarito"
+        "@fontsource-variable/gabarito",
+        "@fontsource-variable/hanken-grotesk",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
       ],
       "registryDependencies": [],
       "files": [
@@ -3124,12 +3135,13 @@
       "name": "corner-footer",
       "type": "registry:block",
       "title": "Corner Footer",
-      "description": "The shop's name at full size under an awning, with links and contact details.",
+      "description": "The next roast date, hours, contact and links, all from the same data as the page.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/gabarito"
+        "@fontsource-variable/gabarito",
+        "@fontsource-variable/hanken-grotesk"
       ],
       "registryDependencies": [],
       "files": [
@@ -3137,11 +3149,6 @@
           "path": "src/components/templates/corner/footer.tsx",
           "type": "registry:component",
           "target": "@components/templates/corner/footer.tsx"
-        },
-        {
-          "path": "src/components/templates/corner/awning.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/corner/awning.tsx"
         },
         {
           "path": "src/components/templates/corner/clock.ts",
@@ -3159,20 +3166,19 @@
       "name": "page-dayone",
       "type": "registry:block",
       "title": "Day One",
-      "description": "Two days in a Leipzig railway hall for people about to start a company, set like station signage.",
+      "description": "Two days in a Leipzig railway hall for people about to start a company, set as one day from dawn to dusk.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders",
+        "@fontsource-variable/host-grotesk",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
       "registryDependencies": [
         "https://anatomycn.vercel.app/r/flap-board.json",
         "https://anatomycn.vercel.app/r/lanyard-badge.json",
-        "https://anatomycn.vercel.app/r/platform-train.json",
-        "https://anatomycn.vercel.app/r/ticket-machine.json"
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
@@ -3184,6 +3190,11 @@
           "path": "src/components/templates/dayone/footer.tsx",
           "type": "registry:component",
           "target": "@components/templates/dayone/footer.tsx"
+        },
+        {
+          "path": "src/components/templates/dayone/logo.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/dayone/logo.tsx"
         },
         {
           "path": "src/components/templates/dayone/dayone.css",
@@ -3226,6 +3237,11 @@
           "target": "@components/templates/dayone/speakers.tsx"
         },
         {
+          "path": "src/components/templates/dayone/timetable-view.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/dayone/timetable-view.ts"
+        },
+        {
           "path": "src/components/templates/dayone/programme.ts",
           "type": "registry:lib",
           "target": "@components/templates/dayone/programme.ts"
@@ -3246,12 +3262,12 @@
       "name": "dayone-header",
       "type": "registry:block",
       "title": "Day One Header",
-      "description": "A black strip with the date, five links and the ticket button. The links fold into a menu on a phone.",
+      "description": "A side rail with the dates, a marker that follows the sections and the ticket button. A bar at the bottom on a phone.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders",
+        "@fontsource-variable/host-grotesk",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
@@ -3261,6 +3277,11 @@
           "path": "src/components/templates/dayone/header.tsx",
           "type": "registry:component",
           "target": "@components/templates/dayone/header.tsx"
+        },
+        {
+          "path": "src/components/templates/dayone/logo.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/dayone/logo.tsx"
         },
         {
           "path": "src/components/templates/dayone/dayone.css",
@@ -3273,15 +3294,16 @@
       "name": "dayone-hero",
       "type": "registry:block",
       "title": "Day One Hero",
-      "description": "The event's name across the full width, a flap board turning through what happens when, and the four facts people look for.",
+      "description": "What the event is, over a sunrise, with a flap board showing the first day’s times.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders"
+        "@fontsource-variable/host-grotesk"
       ],
       "registryDependencies": [
-        "https://anatomycn.vercel.app/r/flap-board.json"
+        "https://anatomycn.vercel.app/r/flap-board.json",
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
@@ -3300,12 +3322,14 @@
       "name": "dayone-timetable",
       "type": "registry:block",
       "title": "Day One Timetable",
-      "description": "Two days in tabs, three rooms side by side, in a real table that stacks on a phone.",
+      "description": "Two days in tabs, three rooms side by side, and talks that open in place. One list on a phone.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders"
+        "@fontsource-variable/host-grotesk",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
       ],
       "registryDependencies": [],
       "files": [
@@ -3320,6 +3344,11 @@
           "target": "@components/templates/dayone/programme.ts"
         },
         {
+          "path": "src/components/templates/dayone/timetable-view.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/dayone/timetable-view.ts"
+        },
+        {
           "path": "src/components/templates/dayone/dayone.css",
           "type": "registry:file",
           "target": "@components/templates/dayone/dayone.css"
@@ -3330,12 +3359,12 @@
       "name": "dayone-speakers",
       "type": "registry:block",
       "title": "Day One Speakers",
-      "description": "Everyone on stage, set in type only, with what each talk is about.",
+      "description": "An index by surname. Each name opens its talk in the timetable.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders"
+        "@fontsource-variable/host-grotesk"
       ],
       "registryDependencies": [],
       "files": [
@@ -3343,6 +3372,11 @@
           "path": "src/components/templates/dayone/speakers.tsx",
           "type": "registry:component",
           "target": "@components/templates/dayone/speakers.tsx"
+        },
+        {
+          "path": "src/components/templates/dayone/timetable-view.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/dayone/timetable-view.ts"
         },
         {
           "path": "src/components/templates/dayone/programme.ts",
@@ -3360,16 +3394,14 @@
       "name": "dayone-tickets",
       "type": "registry:block",
       "title": "Day One Tickets",
-      "description": "Three prices to choose from. The ticket machine prints the one that is picked.",
+      "description": "Three tickets to choose from. The choice carries over to the form.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders"
+        "@fontsource-variable/host-grotesk"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/ticket-machine.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/components/templates/dayone/tickets.tsx",
@@ -3397,7 +3429,7 @@
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders"
+        "@fontsource-variable/host-grotesk"
       ],
       "registryDependencies": [
         "https://anatomycn.vercel.app/r/lanyard-badge.json"
@@ -3424,18 +3456,14 @@
       "name": "dayone-getting-there",
       "type": "registry:block",
       "title": "Day One Getting there",
-      "description": "Pick a city and the platform sign shows the journey, with when to leave.",
+      "description": "Travel times and when to leave in a small table, with directions beside it.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders",
-        "@hugeicons/core-free-icons",
-        "@hugeicons/react"
+        "@fontsource-variable/host-grotesk"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/platform-train.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/components/templates/dayone/getting-there.tsx",
@@ -3453,12 +3481,14 @@
       "name": "dayone-questions",
       "type": "registry:block",
       "title": "Day One Questions",
-      "description": "The refund policy in three figures, then practical answers in full.",
+      "description": "What you get back and until when, then practical questions that open.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders"
+        "@fontsource-variable/host-grotesk",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
       ],
       "registryDependencies": [],
       "files": [
@@ -3478,21 +3508,26 @@
       "name": "dayone-footer",
       "type": "registry:block",
       "title": "Day One Footer",
-      "description": "The venue as a platform name board, with the address, contacts and links.",
+      "description": "Dates to keep, the venue and contacts under the evening sky.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/big-shoulders",
-        "@hugeicons/core-free-icons",
-        "@hugeicons/react"
+        "@fontsource-variable/host-grotesk"
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
+      ],
       "files": [
         {
           "path": "src/components/templates/dayone/footer.tsx",
           "type": "registry:component",
           "target": "@components/templates/dayone/footer.tsx"
+        },
+        {
+          "path": "src/components/templates/dayone/logo.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/dayone/logo.tsx"
         },
         {
           "path": "src/components/templates/dayone/dayone.css",
@@ -3511,14 +3546,14 @@
       ],
       "dependencies": [
         "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
       "registryDependencies": [
-        "https://anatomycn.vercel.app/r/chat-machine.json",
-        "https://anatomycn.vercel.app/r/control-panel.json",
         "https://anatomycn.vercel.app/r/desk-bell.json",
-        "https://anatomycn.vercel.app/r/headset.json"
+        "https://anatomycn.vercel.app/r/headset.json",
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
@@ -3527,14 +3562,9 @@
           "target": "@components/templates/frontdesk/frontdesk.tsx"
         },
         {
-          "path": "src/components/templates/frontdesk/chat.tsx",
+          "path": "src/components/templates/frontdesk/channels.tsx",
           "type": "registry:component",
-          "target": "@components/templates/frontdesk/chat.tsx"
-        },
-        {
-          "path": "src/components/templates/frontdesk/button.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/frontdesk/button.tsx"
+          "target": "@components/templates/frontdesk/channels.tsx"
         },
         {
           "path": "src/components/templates/frontdesk/frontdesk.css",
@@ -3552,6 +3582,11 @@
           "target": "@components/templates/frontdesk/footer.tsx"
         },
         {
+          "path": "src/components/templates/frontdesk/wordmark.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/frontdesk/wordmark.tsx"
+        },
+        {
           "path": "src/components/templates/frontdesk/handover.tsx",
           "type": "registry:component",
           "target": "@components/templates/frontdesk/handover.tsx"
@@ -3560,6 +3595,11 @@
           "path": "src/components/templates/frontdesk/header.tsx",
           "type": "registry:component",
           "target": "@components/templates/frontdesk/header.tsx"
+        },
+        {
+          "path": "src/components/templates/frontdesk/button.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/frontdesk/button.tsx"
         },
         {
           "path": "src/components/templates/frontdesk/hero.tsx",
@@ -3572,19 +3612,9 @@
           "target": "@components/templates/frontdesk/limits.tsx"
         },
         {
-          "path": "src/components/templates/frontdesk/phone.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/frontdesk/phone.tsx"
-        },
-        {
           "path": "src/components/templates/frontdesk/pricing.tsx",
           "type": "registry:component",
           "target": "@components/templates/frontdesk/pricing.tsx"
-        },
-        {
-          "path": "src/components/templates/frontdesk/transcript.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/frontdesk/transcript.tsx"
         }
       ]
     },
@@ -3592,12 +3622,13 @@
       "name": "frontdesk-header",
       "type": "registry:block",
       "title": "Frontdesk Header",
-      "description": "Wordmark, section links and one button, with a menu on small screens.",
+      "description": "A floating bar that steps aside on the way down, marks the current section and grows into a menu on phones.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
         "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
@@ -3612,6 +3643,11 @@
           "path": "src/components/templates/frontdesk/button.tsx",
           "type": "registry:component",
           "target": "@components/templates/frontdesk/button.tsx"
+        },
+        {
+          "path": "src/components/templates/frontdesk/wordmark.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/frontdesk/wordmark.tsx"
         },
         {
           "path": "src/components/templates/frontdesk/frontdesk.css",
@@ -3624,15 +3660,17 @@
       "name": "frontdesk-hero",
       "type": "registry:block",
       "title": "Frontdesk Hero",
-      "description": "A huge headline over a brass bell that rings when it is pressed and changes its reply.",
+      "description": "A centred headline over a brass bell that rings when it is pressed and changes its reply.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/hanken-grotesk"
+        "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader"
       ],
       "registryDependencies": [
-        "https://anatomycn.vercel.app/r/desk-bell.json"
+        "https://anatomycn.vercel.app/r/desk-bell.json",
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
@@ -3653,81 +3691,25 @@
       ]
     },
     {
-      "name": "frontdesk-phone",
+      "name": "frontdesk-channels",
       "type": "registry:block",
-      "title": "Frontdesk Phone",
-      "description": "The reader picks a caller's question and the headset takes that call.",
+      "title": "Frontdesk Channels",
+      "description": "One conversation as a call, a chat and an email, with a headset that shows the part of the call you pick.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/hanken-grotesk"
+        "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader"
       ],
       "registryDependencies": [
         "https://anatomycn.vercel.app/r/headset.json"
       ],
       "files": [
         {
-          "path": "src/components/templates/frontdesk/phone.tsx",
+          "path": "src/components/templates/frontdesk/channels.tsx",
           "type": "registry:component",
-          "target": "@components/templates/frontdesk/phone.tsx"
-        },
-        {
-          "path": "src/components/templates/frontdesk/frontdesk.css",
-          "type": "registry:file",
-          "target": "@components/templates/frontdesk/frontdesk.css"
-        }
-      ]
-    },
-    {
-      "name": "frontdesk-transcript",
-      "type": "registry:block",
-      "title": "Frontdesk Transcript",
-      "description": "One whole phone call, set large, with the moment it is handed to a person.",
-      "categories": [
-        "landing-page"
-      ],
-      "dependencies": [
-        "@fontsource-variable/hanken-grotesk"
-      ],
-      "registryDependencies": [],
-      "files": [
-        {
-          "path": "src/components/templates/frontdesk/transcript.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/frontdesk/transcript.tsx"
-        },
-        {
-          "path": "src/components/templates/frontdesk/frontdesk.css",
-          "type": "registry:file",
-          "target": "@components/templates/frontdesk/frontdesk.css"
-        }
-      ]
-    },
-    {
-      "name": "frontdesk-chat",
-      "type": "registry:block",
-      "title": "Frontdesk Chat",
-      "description": "The reader types a question, the machine answers it and the help doc it used lights up.",
-      "categories": [
-        "landing-page"
-      ],
-      "dependencies": [
-        "@fontsource-variable/hanken-grotesk"
-      ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/chat-machine.json"
-      ],
-      "files": [
-        {
-          "path": "src/components/templates/frontdesk/chat.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/frontdesk/chat.tsx"
-        },
-        {
-          "path": "src/components/templates/frontdesk/button.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/frontdesk/button.tsx"
+          "target": "@components/templates/frontdesk/channels.tsx"
         },
         {
           "path": "src/components/templates/frontdesk/frontdesk.css",
@@ -3740,18 +3722,17 @@
       "name": "frontdesk-handover",
       "type": "registry:block",
       "title": "Frontdesk Handover",
-      "description": "A sentence of rules to switch on and off, each one a switch on the control panel.",
+      "description": "The handover rule as a sentence to edit, with what the customer would hear.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
         "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/control-panel.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/components/templates/frontdesk/handover.tsx",
@@ -3766,15 +3747,42 @@
       ]
     },
     {
-      "name": "frontdesk-pricing",
+      "name": "frontdesk-limits",
       "type": "registry:block",
-      "title": "Frontdesk Pricing",
-      "description": "One price, a worked monthly bill and an email form with its own success state.",
+      "title": "Frontdesk Limits",
+      "description": "An honest list of what the product won't do.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/hanken-grotesk"
+        "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/components/templates/frontdesk/limits.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/frontdesk/limits.tsx"
+        },
+        {
+          "path": "src/components/templates/frontdesk/frontdesk.css",
+          "type": "registry:file",
+          "target": "@components/templates/frontdesk/frontdesk.css"
+        }
+      ]
+    },
+    {
+      "name": "frontdesk-pricing",
+      "type": "registry:block",
+      "title": "Frontdesk Pricing",
+      "description": "The price in one sentence, a worked monthly bill and an email form with its own success state.",
+      "categories": [
+        "landing-page"
+      ],
+      "dependencies": [
+        "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader"
       ],
       "registryDependencies": [],
       "files": [
@@ -3796,40 +3804,16 @@
       ]
     },
     {
-      "name": "frontdesk-limits",
-      "type": "registry:block",
-      "title": "Frontdesk Limits",
-      "description": "An honest list of what the product won't do, finishing one very large sentence.",
-      "categories": [
-        "landing-page"
-      ],
-      "dependencies": [
-        "@fontsource-variable/hanken-grotesk"
-      ],
-      "registryDependencies": [],
-      "files": [
-        {
-          "path": "src/components/templates/frontdesk/limits.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/frontdesk/limits.tsx"
-        },
-        {
-          "path": "src/components/templates/frontdesk/frontdesk.css",
-          "type": "registry:file",
-          "target": "@components/templates/frontdesk/frontdesk.css"
-        }
-      ]
-    },
-    {
       "name": "frontdesk-faq",
       "type": "registry:block",
       "title": "Frontdesk FAQ",
-      "description": "Six questions that open in place, with no script.",
+      "description": "Six questions in two columns that open in place, with no script.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
         "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader",
         "@hugeicons/core-free-icons",
         "@hugeicons/react"
       ],
@@ -3851,12 +3835,13 @@
       "name": "frontdesk-footer",
       "type": "registry:block",
       "title": "Frontdesk Footer",
-      "description": "Site links laid out like the floor directory in a hotel lobby.",
+      "description": "Links and contact details set like the directory in a hotel lobby.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/hanken-grotesk"
+        "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader"
       ],
       "registryDependencies": [],
       "files": [
@@ -3864,6 +3849,11 @@
           "path": "src/components/templates/frontdesk/footer.tsx",
           "type": "registry:component",
           "target": "@components/templates/frontdesk/footer.tsx"
+        },
+        {
+          "path": "src/components/templates/frontdesk/wordmark.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/frontdesk/wordmark.tsx"
         },
         {
           "path": "src/components/templates/frontdesk/frontdesk.css",
@@ -3886,8 +3876,6 @@
         "@hugeicons/react"
       ],
       "registryDependencies": [
-        "https://anatomycn.vercel.app/r/card-stack.json",
-        "https://anatomycn.vercel.app/r/mailbox.json",
         "https://anatomycn.vercel.app/r/the-turntable.json",
         "https://anatomycn.vercel.app/r/ticket-machine.json"
       ],
@@ -3898,9 +3886,14 @@
           "target": "@components/templates/longplay/longplay.tsx"
         },
         {
-          "path": "src/components/templates/longplay/episodes.tsx",
+          "path": "src/components/templates/longplay/dock.tsx",
           "type": "registry:component",
-          "target": "@components/templates/longplay/episodes.tsx"
+          "target": "@components/templates/longplay/dock.tsx"
+        },
+        {
+          "path": "src/components/templates/longplay/deck.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/longplay/deck.ts"
         },
         {
           "path": "src/components/templates/longplay/records.ts",
@@ -3908,9 +3901,24 @@
           "target": "@components/templates/longplay/records.ts"
         },
         {
+          "path": "src/components/templates/longplay/deck-buttons.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/longplay/deck-buttons.tsx"
+        },
+        {
+          "path": "src/components/templates/longplay/marker.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/longplay/marker.tsx"
+        },
+        {
           "path": "src/components/templates/longplay/longplay.css",
           "type": "registry:file",
           "target": "@components/templates/longplay/longplay.css"
+        },
+        {
+          "path": "src/components/templates/longplay/episodes.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/longplay/episodes.tsx"
         },
         {
           "path": "src/components/templates/longplay/footer.tsx",
@@ -3938,9 +3946,9 @@
           "target": "@components/templates/longplay/hosts.tsx"
         },
         {
-          "path": "src/components/templates/longplay/liner-notes.tsx",
+          "path": "src/components/templates/longplay/letter.tsx",
           "type": "registry:component",
-          "target": "@components/templates/longplay/liner-notes.tsx"
+          "target": "@components/templates/longplay/letter.tsx"
         },
         {
           "path": "src/components/templates/longplay/membership.tsx",
@@ -3963,7 +3971,7 @@
       "name": "longplay-header",
       "type": "registry:block",
       "title": "Longplay Header",
-      "description": "The show's name, four links and the way to become a member.",
+      "description": "One line with the show's name and three links. It scrolls away and the dock takes over.",
       "categories": [
         "landing-page"
       ],
@@ -3988,7 +3996,7 @@
       "name": "longplay-hero",
       "type": "registry:block",
       "title": "Longplay Hero",
-      "description": "Says what the show is, and puts whichever of the latest four episodes you pick on a turntable.",
+      "description": "Says what the show is, with the chosen record on a turntable and its details in three ruled columns underneath.",
       "categories": [
         "landing-page"
       ],
@@ -4007,14 +4015,24 @@
           "target": "@components/templates/longplay/hero.tsx"
         },
         {
-          "path": "src/components/templates/longplay/feed-button.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/longplay/feed-button.tsx"
+          "path": "src/components/templates/longplay/deck.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/longplay/deck.ts"
         },
         {
           "path": "src/components/templates/longplay/records.ts",
           "type": "registry:lib",
           "target": "@components/templates/longplay/records.ts"
+        },
+        {
+          "path": "src/components/templates/longplay/deck-buttons.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/longplay/deck-buttons.tsx"
+        },
+        {
+          "path": "src/components/templates/longplay/feed-button.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/longplay/feed-button.tsx"
         },
         {
           "path": "src/components/templates/longplay/longplay.css",
@@ -4044,9 +4062,19 @@
           "target": "@components/templates/longplay/episodes.tsx"
         },
         {
+          "path": "src/components/templates/longplay/deck.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/longplay/deck.ts"
+        },
+        {
           "path": "src/components/templates/longplay/records.ts",
           "type": "registry:lib",
           "target": "@components/templates/longplay/records.ts"
+        },
+        {
+          "path": "src/components/templates/longplay/marker.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/longplay/marker.tsx"
         },
         {
           "path": "src/components/templates/longplay/longplay.css",
@@ -4059,7 +4087,7 @@
       "name": "longplay-quote",
       "type": "registry:block",
       "title": "Longplay Quote",
-      "description": "One long quote from an episode, very large, with the minute it was said.",
+      "description": "A pull quote at reading size beside the minute it was said.",
       "categories": [
         "landing-page"
       ],
@@ -4074,6 +4102,16 @@
           "target": "@components/templates/longplay/quote.tsx"
         },
         {
+          "path": "src/components/templates/longplay/deck.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/longplay/deck.ts"
+        },
+        {
+          "path": "src/components/templates/longplay/records.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/longplay/records.ts"
+        },
+        {
           "path": "src/components/templates/longplay/longplay.css",
           "type": "registry:file",
           "target": "@components/templates/longplay/longplay.css"
@@ -4084,7 +4122,7 @@
       "name": "longplay-hosts",
       "type": "registry:block",
       "title": "Longplay Hosts",
-      "description": "Who makes the show, in words, with the credits beside them.",
+      "description": "Who makes the show, in two short columns of text.",
       "categories": [
         "landing-page"
       ],
@@ -4136,16 +4174,16 @@
       "name": "longplay-membership",
       "type": "registry:block",
       "title": "Longplay Membership",
-      "description": "Three paid tiers, with the chosen one at the front of a card stand and the member's name on it.",
+      "description": "Three paid tiers compared in one plain table.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/archivo"
+        "@fontsource-variable/archivo",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/card-stack.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/components/templates/longplay/membership.tsx",
@@ -4160,24 +4198,24 @@
       ]
     },
     {
-      "name": "longplay-liner-notes",
+      "name": "longplay-letter",
       "type": "registry:block",
-      "title": "Longplay Liner notes",
-      "description": "A newsletter form where the reader's name goes on the mailbox as they type.",
+      "title": "Longplay Letter",
+      "description": "A newsletter sign-up on one line, which swaps to its answer in place.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/archivo"
+        "@fontsource-variable/archivo",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/mailbox.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
-          "path": "src/components/templates/longplay/liner-notes.tsx",
+          "path": "src/components/templates/longplay/letter.tsx",
           "type": "registry:component",
-          "target": "@components/templates/longplay/liner-notes.tsx"
+          "target": "@components/templates/longplay/letter.tsx"
         },
         {
           "path": "src/components/templates/longplay/longplay.css",
@@ -4190,7 +4228,7 @@
       "name": "longplay-footer",
       "type": "registry:block",
       "title": "Longplay Footer",
-      "description": "The feed address, links, three ways to write in and the name as wide as the page.",
+      "description": "Credits set like liner notes, links, ways to write in and the feed address.",
       "categories": [
         "landing-page"
       ],
@@ -4219,6 +4257,53 @@
       ]
     },
     {
+      "name": "longplay-dock",
+      "type": "registry:block",
+      "title": "Longplay Dock",
+      "description": "Navigation at the bottom of the screen that also works the turntable: the record on it, stop, next and the section links.",
+      "categories": [
+        "landing-page"
+      ],
+      "dependencies": [
+        "@fontsource-variable/archivo",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/components/templates/longplay/dock.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/longplay/dock.tsx"
+        },
+        {
+          "path": "src/components/templates/longplay/deck.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/longplay/deck.ts"
+        },
+        {
+          "path": "src/components/templates/longplay/records.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/longplay/records.ts"
+        },
+        {
+          "path": "src/components/templates/longplay/deck-buttons.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/longplay/deck-buttons.tsx"
+        },
+        {
+          "path": "src/components/templates/longplay/marker.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/longplay/marker.tsx"
+        },
+        {
+          "path": "src/components/templates/longplay/longplay.css",
+          "type": "registry:file",
+          "target": "@components/templates/longplay/longplay.css"
+        }
+      ]
+    },
+    {
       "name": "page-tenner",
       "type": "registry:block",
       "title": "Tenner",
@@ -4233,9 +4318,8 @@
       ],
       "registryDependencies": [
         "https://anatomycn.vercel.app/r/card-terminal.json",
-        "https://anatomycn.vercel.app/r/coin-counter.json",
-        "https://anatomycn.vercel.app/r/instant-camera.json",
-        "https://anatomycn.vercel.app/r/receipt-printer.json"
+        "https://anatomycn.vercel.app/r/receipt-printer.json",
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
@@ -4244,9 +4328,9 @@
           "target": "@components/templates/tenner/tenner.tsx"
         },
         {
-          "path": "src/components/templates/tenner/box.tsx",
+          "path": "src/components/templates/tenner/compare.tsx",
           "type": "registry:component",
-          "target": "@components/templates/tenner/box.tsx"
+          "target": "@components/templates/tenner/compare.tsx"
         },
         {
           "path": "src/components/templates/tenner/tenner.css",
@@ -4262,6 +4346,11 @@
           "path": "src/components/templates/tenner/faq.tsx",
           "type": "registry:component",
           "target": "@components/templates/tenner/faq.tsx"
+        },
+        {
+          "path": "src/components/templates/tenner/order.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/tenner/order.tsx"
         },
         {
           "path": "src/components/templates/tenner/footer.tsx",
@@ -4294,9 +4383,9 @@
           "target": "@components/templates/tenner/invoices.tsx"
         },
         {
-          "path": "src/components/templates/tenner/choices.tsx",
+          "path": "src/components/templates/tenner/segments.tsx",
           "type": "registry:component",
-          "target": "@components/templates/tenner/choices.tsx"
+          "target": "@components/templates/tenner/segments.tsx"
         },
         {
           "path": "src/components/templates/tenner/payouts.tsx",
@@ -4314,7 +4403,7 @@
       "name": "tenner-header",
       "type": "registry:block",
       "title": "Tenner Header",
-      "description": "The name, four links and an order button, with a menu on phones.",
+      "description": "Five links and an order button over the hero, a compact bar after it and a bottom sheet on phones.",
       "categories": [
         "landing-page"
       ],
@@ -4346,15 +4435,18 @@
       "name": "tenner-hero",
       "type": "registry:block",
       "title": "Tenner Hero",
-      "description": "Type an amount and a business name, and the card terminal charges it.",
+      "description": "A rounded glass panel where the amount you type is charged on the card reader.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
-        "@fontsource-variable/onest"
+        "@fontsource-variable/onest",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
       ],
       "registryDependencies": [
-        "https://anatomycn.vercel.app/r/card-terminal.json"
+        "https://anatomycn.vercel.app/r/card-terminal.json",
+        "https://anatomycn.vercel.app/r/texture-gradient.json"
       ],
       "files": [
         {
@@ -4375,19 +4467,54 @@
       ]
     },
     {
+      "name": "tenner-invoices",
+      "type": "registry:block",
+      "title": "Tenner Invoices",
+      "description": "A real invoice in HTML that can be paid, beside a timeline of sent, seen and paid.",
+      "categories": [
+        "landing-page"
+      ],
+      "dependencies": [
+        "@fontsource-variable/onest",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/components/templates/tenner/invoices.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/tenner/invoices.tsx"
+        },
+        {
+          "path": "src/components/templates/tenner/money.ts",
+          "type": "registry:lib",
+          "target": "@components/templates/tenner/money.ts"
+        },
+        {
+          "path": "src/components/templates/tenner/segments.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/tenner/segments.tsx"
+        },
+        {
+          "path": "src/components/templates/tenner/tenner.css",
+          "type": "registry:file",
+          "target": "@components/templates/tenner/tenner.css"
+        }
+      ]
+    },
+    {
       "name": "tenner-payouts",
       "type": "registry:block",
       "title": "Tenner Payouts",
-      "description": "Shows one day's takings being counted, with the sum behind the number.",
+      "description": "One week as a bank statement, with the fee and the arrival time for each day.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
         "@fontsource-variable/onest"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/coin-counter.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/components/templates/tenner/payouts.tsx",
@@ -4407,47 +4534,10 @@
       ]
     },
     {
-      "name": "tenner-invoices",
-      "type": "registry:block",
-      "title": "Tenner Invoices",
-      "description": "A real invoice in HTML that switches between sent, seen and paid.",
-      "categories": [
-        "landing-page"
-      ],
-      "dependencies": [
-        "@fontsource-variable/onest",
-        "@hugeicons/core-free-icons",
-        "@hugeicons/react"
-      ],
-      "registryDependencies": [],
-      "files": [
-        {
-          "path": "src/components/templates/tenner/invoices.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/tenner/invoices.tsx"
-        },
-        {
-          "path": "src/components/templates/tenner/choices.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/tenner/choices.tsx"
-        },
-        {
-          "path": "src/components/templates/tenner/money.ts",
-          "type": "registry:lib",
-          "target": "@components/templates/tenner/money.ts"
-        },
-        {
-          "path": "src/components/templates/tenner/tenner.css",
-          "type": "registry:file",
-          "target": "@components/templates/tenner/tenner.css"
-        }
-      ]
-    },
-    {
       "name": "tenner-pricing",
       "type": "registry:block",
       "title": "Tenner Pricing",
-      "description": "Two sliders set a month's work and the receipt prints what it costs.",
+      "description": "Two sliders set a month's work, and a receipt and one sentence say what it costs.",
       "categories": [
         "landing-page"
       ],
@@ -4464,14 +4554,14 @@
           "target": "@components/templates/tenner/pricing.tsx"
         },
         {
-          "path": "src/components/templates/tenner/choices.tsx",
-          "type": "registry:component",
-          "target": "@components/templates/tenner/choices.tsx"
-        },
-        {
           "path": "src/components/templates/tenner/money.ts",
           "type": "registry:lib",
           "target": "@components/templates/tenner/money.ts"
+        },
+        {
+          "path": "src/components/templates/tenner/segments.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/tenner/segments.tsx"
         },
         {
           "path": "src/components/templates/tenner/tenner.css",
@@ -4481,10 +4571,10 @@
       ]
     },
     {
-      "name": "tenner-box",
+      "name": "tenner-compare",
       "type": "registry:block",
-      "title": "Tenner In the box",
-      "description": "A table of what is included and what is free, beside a short order form.",
+      "title": "Tenner Compare",
+      "description": "A table of three ways to get paid that restacks for phones.",
       "categories": [
         "landing-page"
       ],
@@ -4494,9 +4584,9 @@
       "registryDependencies": [],
       "files": [
         {
-          "path": "src/components/templates/tenner/box.tsx",
+          "path": "src/components/templates/tenner/compare.tsx",
           "type": "registry:component",
-          "target": "@components/templates/tenner/box.tsx"
+          "target": "@components/templates/tenner/compare.tsx"
         },
         {
           "path": "src/components/templates/tenner/tenner.css",
@@ -4509,16 +4599,14 @@
       "name": "tenner-customer",
       "type": "registry:block",
       "title": "Tenner Customer",
-      "description": "One customer's words, printed by an instant camera, with their story.",
+      "description": "One customer's words and story, set as text with the figures beside it.",
       "categories": [
         "landing-page"
       ],
       "dependencies": [
         "@fontsource-variable/onest"
       ],
-      "registryDependencies": [
-        "https://anatomycn.vercel.app/r/instant-camera.json"
-      ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/components/templates/tenner/customer.tsx",
@@ -4536,7 +4624,7 @@
       "name": "tenner-faq",
       "type": "registry:block",
       "title": "Tenner Questions",
-      "description": "Six questions that open in place and work without JavaScript.",
+      "description": "Six questions that open in place, beside an order form that stays in view.",
       "categories": [
         "landing-page"
       ],
@@ -4553,6 +4641,11 @@
           "target": "@components/templates/tenner/faq.tsx"
         },
         {
+          "path": "src/components/templates/tenner/order.tsx",
+          "type": "registry:component",
+          "target": "@components/templates/tenner/order.tsx"
+        },
+        {
           "path": "src/components/templates/tenner/tenner.css",
           "type": "registry:file",
           "target": "@components/templates/tenner/tenner.css"
@@ -4563,7 +4656,7 @@
       "name": "tenner-footer",
       "type": "registry:block",
       "title": "Tenner Footer",
-      "description": "A phone number set large, opening hours and the usual links.",
+      "description": "The support number, whether it is open right now, and the links in groups.",
       "categories": [
         "landing-page"
       ],
