@@ -29,7 +29,7 @@ export function Footer() {
   return (
     <footer className="dayone">
       <TextureGradient colors={DUSK} shape="linear" surface="grain" angle={90} className="h-56 @4xl:h-80" />
-      <div className="dayone-dark bg-(--dayone-night)">
+      <div data-dayone-night className="dayone-dark bg-(--dayone-night)">
         <div className="dayone-wrap pt-10 pb-10">
           <div className="grid gap-x-8 gap-y-10 @2xl:grid-cols-2 @4xl:grid-cols-12">
             <div className="@4xl:col-span-4">

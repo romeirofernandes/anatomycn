@@ -1,6 +1,6 @@
 @import "@fontsource-variable/host-grotesk";
 
-/* The bar and the timetable's sticky head are the only things that can cover what you jump to. */
+/* The bar is the only thing that can cover what you jump to. */
 html:has(.dayone) {
   scroll-padding-bottom: 5rem;
 }
@@ -12,14 +12,8 @@ html:has(.dayone) {
 }
 
 .dayone {
-  /* the light, from before sunrise to the afternoon: one step a section */
-  --dayone-light-1: #eff3f9;
-  --dayone-light-2: #f2f4f8;
-  --dayone-light-3: #f5f5f6;
-  --dayone-light-4: #f8f6f4;
-  --dayone-light-5: #faf6f1;
-  --dayone-light-6: #fbf5ec;
-  --dayone-light-7: #fcf3e7;
+  /* the page before sunrise; daylight.ts warms it from there */
+  --dayone-light-1: #e9effa;
   --dayone-night: #0c1630;
 
   --dayone-ink: #101b33;
@@ -29,6 +23,7 @@ html:has(.dayone) {
   --dayone-field: #ffffff;
   --dayone-sun: #ff8437;
   --dayone-sun-lit: #ff9750;
+  --dayone-lit: #ffcf9466;
   --dayone-on-sun: #101b33;
   --dayone-error: #a8320b;
   --dayone-ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -138,9 +133,11 @@ html:has(.dayone) {
   /* Space and grid */
   .dayone-wrap {
     width: 100%;
-    max-width: 78rem;
+    --edge: 1.25rem;
+
+    max-width: 90rem;
     margin-inline: auto;
-    padding-inline: 1.25rem;
+    padding-inline: var(--edge);
   }
 
   .dayone-section {
@@ -149,7 +146,7 @@ html:has(.dayone) {
 
   @container (min-width: 40rem) {
     .dayone-wrap {
-      padding-inline: 3rem;
+      --edge: 3rem;
     }
   }
 
@@ -334,15 +331,85 @@ html:has(.dayone) {
   outline: none;
 }
 
-/* ——— Header: a rail beside the page, or a bar under it ——— */
+/* ——— The ground: one sheet of light behind every section ——— */
 
 .dayone-page {
+  position: relative;
+  isolation: isolate;
   background: #0c1630;
   padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
 }
 
-.dayone-rail {
+.dayone-light {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+.dayone-ground {
+  background: var(--dayone-light-1);
+}
+
+.dayone-page .dayone-ground {
+  background: none;
+}
+
+/* ——— Header: the day as a line over the page, or a bar under it ——— */
+
+.dayone-top {
   display: none;
+}
+
+/* the sun, half of it over the line */
+.dayone-small-sun {
+  position: absolute;
+  top: 0;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dayone-sun);
+}
+
+.dayone-crossing {
+  position: absolute;
+  inset: -9px 1.25rem auto;
+  height: 8px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dayone-crossing > span {
+  position: absolute;
+  inset: 0 8px;
+}
+
+.dayone-when {
+  display: inline-grid;
+}
+
+.dayone-when > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  transition:
+    opacity 200ms ease,
+    transform 240ms var(--dayone-ease);
+}
+
+.dayone-when > span + span,
+.dayone-when[data-running] > span:first-child {
+  opacity: 0;
+  transform: translateY(5px);
+}
+
+.dayone-when[data-running] > span:first-child {
+  transform: translateY(-5px);
+}
+
+.dayone-when[data-running] > span + span {
+  color: var(--dayone-ink);
+  opacity: 1;
+  transform: none;
 }
 
 .dayone-bar {
@@ -380,38 +447,186 @@ html:has(.dayone) {
   opacity: 1;
 }
 
-@media (min-width: 1180px) {
+@media (min-width: 1000px) {
   html:has(.dayone) {
+    scroll-padding-top: 4rem;
     scroll-padding-bottom: 0;
   }
 
   .dayone-page {
     padding-bottom: 0;
-    padding-left: 13.5rem;
   }
 
-  .dayone-rail {
-    position: fixed;
-    inset: 0 auto 0 0;
+  .dayone-header {
+    position: sticky;
+    top: 0;
     z-index: 30;
-    display: flex;
-    width: 13.5rem;
   }
 
   .dayone-bar {
     display: none;
   }
+
+  .dayone-top {
+    position: relative;
+    display: block;
+    height: 4rem;
+  }
+
+  .dayone-top::before {
+    position: absolute;
+    inset: 0;
+    background: var(--dayone-night);
+    content: "";
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+
+  .dayone-top[data-night]::before {
+    opacity: 1;
+  }
+
+  .dayone-top[data-night] {
+    --dayone-ink: #f3f5fa;
+    --dayone-muted: #b9c3d9;
+    --dayone-line: #f3f5fa3d;
+  }
+
+  .dayone-top a:not(.dayone-primary) {
+    color: var(--dayone-ink);
+  }
+
+  .dayone-top nav a:not([aria-current]):not(:hover) {
+    color: var(--dayone-muted);
+  }
+
+  .dayone-horizon {
+    position: absolute;
+    inset: auto 0 0;
+    height: 9px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--dayone-line);
+    pointer-events: none;
+  }
+
+  .dayone-passed {
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--dayone-sun);
+  }
 }
 
-/* ——— Hero: how far the board stands in front of the horizon ——— */
+/* ——— Hero: a sky, a line, and the board standing on it ——— */
 
-.dayone-hero {
-  --dayone-ground: 8.5rem;
+.dayone-scene {
+  --sky: clamp(17rem, 43svh, 24rem);
+  --board: calc(var(--sky) * 0.98);
+  /* the ground in front of the horizon, as deep as the board's feet need */
+  --near: calc(var(--board) * 0.285);
+
+  position: relative;
+  overflow: clip;
+}
+
+.dayone-sky {
+  position: relative;
+  height: var(--sky);
+  overflow: hidden;
+  background: var(--dayone-night);
+}
+
+.dayone-dawn {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 160%;
+  transform-origin: 76% 62.5%;
+}
+
+.dayone-morning {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 76% 60%, #ffe3bd, #fbcbaa 24%, #b9acd6 50%, #6585dc 82%);
+}
+
+.dayone-sun {
+  --size: calc(var(--sky) * 0.34);
+
+  position: absolute;
+  bottom: calc(var(--size) * -0.56);
+  left: calc(76% - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--dayone-sun);
+}
+
+.dayone-sky-name {
+  position: absolute;
+  inset: 1.25rem 0 auto;
+}
+
+.dayone-stand {
+  position: relative;
+  height: var(--near);
+}
+
+/* the figure draws its board in the middle of a 4 by 3 box, feet at 94% of the height */
+.dayone-board {
+  position: absolute;
+  bottom: calc(var(--board) * -0.06 + 0.5rem);
+  left: calc(38% - var(--board) * 2 / 3);
+  width: calc(var(--board) * 4 / 3);
+}
+
+/* lit from the sun's side: its end is warm, and its face looks away */
+.dayone-board [data-paint="steel"] {
+  --top: #ebe4e4;
+  --left: #a5acbf;
+  --right: #f2ab7e;
+}
+
+/* from the line between its feet, away from the sun, and shorter as the sun gets up */
+.dayone-long-shadow {
+  position: absolute;
+  top: 70.5%;
+  right: 38%;
+  width: calc(var(--board) * 2);
+  height: 21%;
+  background: linear-gradient(to left, #1b2a5273, #1b2a5200);
+  clip-path: polygon(0 24%, calc(100% - var(--board) * 0.355) 0, 100% 90%, 0 100%);
+  transform-origin: 100% 50%;
+}
+
+@media (min-width: 1000px) {
+  .dayone-sky-name {
+    display: none;
+  }
 }
 
 @container (min-width: 56rem) {
-  .dayone-hero {
-    --dayone-ground: 14rem;
+  .dayone-scene {
+    /* what a screen has left once the bar, the ground and the words are in it */
+    --sky: clamp(17rem, 74svh - 15.5rem, 42rem);
+    --board: calc(var(--sky) * 1.22);
+  }
+
+  .dayone-board {
+    left: calc(33% - var(--board) * 2 / 3);
+  }
+}
+
+/* the scene waits while the sun comes up */
+@media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
+  .dayone-scene {
+    position: sticky;
+    top: 4rem;
+  }
+
+  .dayone-hero::after {
+    display: block;
+    height: 45svh;
+    content: "";
   }
 }
 
@@ -436,18 +651,16 @@ html:has(.dayone) {
   padding-inline: 0;
 }
 
-.dayone-table td + td {
+.dayone-table td + td:not(.dayone-opening) {
   border-inline-start: 1px solid var(--dayone-line);
 }
 
-.dayone-table thead th {
-  position: sticky;
-  top: 4.25rem;
-  z-index: 1;
-  border-top: 0;
-  background: var(--dayone-light-2);
-  padding-block: 0.75rem;
-  box-shadow: inset 0 -1px var(--dayone-line);
+.dayone-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .dayone-table tbody tr:first-child > * {
@@ -458,9 +671,106 @@ html:has(.dayone) {
   padding-block: 0.75rem;
 }
 
-/* level with the sticky head, so a talk that is jumped to lands under it */
+/* what is on at the hour the sun has got to */
+.dayone-table td {
+  transition: background-color 360ms ease;
+}
+
+.dayone-table :is(tr[data-on] > td:not([rowspan]), td[data-on]) {
+  background: var(--dayone-lit);
+}
+
+.dayone-hours {
+  --rail: 8rem;
+}
+
+.dayone-days {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-top: 1.25rem;
+  padding-block: 0.75rem;
+}
+
+.dayone-rooms {
+  display: none;
+}
+
+/* the hours already gone, and the sun at their end. It keeps its place on the screen while the day goes by. */
+.dayone-rail {
+  position: absolute;
+  inset: 0 auto 0 calc(var(--rail) - 11px);
+  z-index: 1;
+  width: 22px;
+  overflow: clip;
+  background: linear-gradient(var(--dayone-line), var(--dayone-line)) center / 1px 100% no-repeat;
+  pointer-events: none;
+}
+
+.dayone-now {
+  position: sticky;
+  top: calc(45vh - 7px);
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin-inline: auto;
+  border-radius: 50%;
+  background: var(--dayone-sun);
+}
+
+.dayone-now::before {
+  position: absolute;
+  bottom: 50%;
+  left: 6px;
+  width: 2px;
+  height: 200vh;
+  background: var(--dayone-sun);
+  content: "";
+}
+
 .dayone-talk {
-  scroll-margin-top: 9.5rem;
+  scroll-margin-top: 5.5rem;
+}
+
+@container (min-width: 56rem) {
+  .dayone-hours {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    justify-items: start;
+  }
+
+  .dayone-hours > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+
+  .dayone-hours > button:last-child {
+    justify-self: start;
+  }
+
+  .dayone-days {
+    position: static;
+    margin: 0;
+    padding-block: 0;
+  }
+
+  .dayone-rooms {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr) 27% 27%;
+    margin-top: 2.5rem;
+    padding-block: 0.75rem;
+    box-shadow: inset 0 -1px var(--dayone-line);
+  }
+}
+
+@media (min-width: 1000px) {
+  .dayone-rooms {
+    top: 4rem;
+  }
 }
 
 @container (max-width: 55.99rem) {
@@ -469,41 +779,185 @@ html:has(.dayone) {
     display: block;
   }
 
-  .dayone-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .dayone-hours {
+    --rail: 3.625rem;
+  }
+
+  .dayone-table colgroup {
+    display: none;
   }
 
   .dayone-table tr {
     display: grid;
-    grid-template-columns: 3.75rem minmax(0, 1fr);
+    grid-template-columns: 3.625rem minmax(0, 1fr);
     border-top: 1px solid var(--dayone-line);
   }
 
   .dayone-table :is(td, th) {
     border-top: 0;
-    padding: 1rem 0 1.125rem;
+    padding: 0.875rem 0 1rem;
   }
 
   .dayone-table td {
     grid-column: 2;
+    padding-left: 1.125rem;
   }
 
-  .dayone-table td + td {
-    border-inline-start: 0;
-    border-top: 1px solid var(--dayone-line);
+  .dayone-table .dayone-opening {
+    padding-top: 0;
   }
 
-  .dayone-talk {
-    scroll-margin-top: 5rem;
+  /* the light runs on to the edge of the screen */
+  .dayone-table tr[data-on] > td {
+    box-shadow: var(--edge) 0 var(--dayone-lit);
+  }
+}
+
+/* ——— Speakers ——— */
+
+.dayone-person-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  padding-block: 0.875rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dayone-person-row > :nth-child(n + 2):nth-child(-n + 4) {
+  grid-column: 1;
+}
+
+.dayone-person-row > .dayone-turn {
+  grid-area: 1 / 2;
+  margin-top: 0.3125rem;
+}
+
+.dayone-person-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+
+.dayone-person-talk {
+  padding-block: 0 1.25rem;
+}
+
+@container (min-width: 56rem) {
+  .dayone-person-row {
+    grid-template-columns: 4fr 2.4fr 3.4fr 8rem auto;
+    align-items: baseline;
+    gap: 0 2rem;
+    transition: background-color 160ms ease;
+  }
+
+  .dayone-person-row > :nth-child(n):nth-child(-n + 4) {
+    grid-column: auto;
+  }
+
+  .dayone-person-row > .dayone-turn {
+    grid-area: auto;
+    align-self: center;
+    margin: 0;
+  }
+
+  .dayone-person-figure > :first-child {
+    min-width: 8.5rem;
+  }
+
+  /* under the name */
+  .dayone-person-talk {
+    padding-bottom: 1.75rem;
+    padding-left: calc((100% - 18px - 16rem) * 4 / 9.8 + 2rem);
+  }
+}
+
+@media (hover: hover) {
+  .dayone-person-row:hover .dayone-turn {
+    color: var(--dayone-ink);
+  }
+
+  .dayone-person-row:hover {
+    background: color-mix(in srgb, var(--dayone-ink) 4%, transparent);
+  }
+}
+
+/* ——— Tickets ——— */
+
+.dayone-tickets {
+  position: relative;
+  display: grid;
+  border-radius: 1rem;
+  box-shadow: inset 0 0 0 1px var(--dayone-line);
+}
+
+.dayone-plate {
+  display: none;
+}
+
+.dayone-ticket {
+  position: relative;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.dayone-ticket + .dayone-ticket::before {
+  position: absolute;
+  inset: 0 1.25rem auto;
+  height: 1px;
+  background: var(--dayone-line);
+  content: "";
+}
+
+.dayone-ticket:has(:checked)::before,
+.dayone-ticket:has(:checked) + .dayone-ticket::before {
+  opacity: 0;
+}
+
+.dayone-ticket:has(:checked) {
+  background: var(--dayone-field);
+  box-shadow: inset 0 0 0 2px var(--dayone-ink);
+}
+
+@container (min-width: 56rem) {
+  .dayone-tickets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dayone-plate {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: block;
+    width: calc(100% / 3);
+    border-radius: 1rem;
+    background: var(--dayone-field);
+    box-shadow: inset 0 0 0 2px var(--dayone-ink);
+  }
+
+  .dayone-ticket {
+    padding: 1.75rem 2rem 2rem;
+  }
+
+  .dayone-ticket + .dayone-ticket::before {
+    inset: 1.75rem auto 2rem 0;
+    width: 1px;
+    height: auto;
+  }
+
+  .dayone-ticket:has(:checked) {
+    background: none;
+    box-shadow: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dayone :is(.dayone-button, .dayone-fold, .dayone-turn, .dayone-swap, .dayone-slide, .dayone-sheet, .dayone-shade) {
+  .dayone :is(.dayone-button, .dayone-fold, .dayone-turn, .dayone-swap, .dayone-slide, .dayone-sheet, .dayone-shade, .dayone-when > span, .dayone-ticket, .dayone-table td, .dayone-top::before) {
     transition: none;
   }
 
