@@ -6,17 +6,28 @@ import { usePathname } from "@/lib/router";
 import { useTheme } from "@/lib/theme";
 import { FigurePage } from "@/pages/figure-page";
 import { Landing } from "@/pages/landing";
+import { TemplatePage } from "@/pages/template-page";
+import { Templates } from "@/pages/templates";
+import { View } from "@/pages/view";
+import { templateAt } from "@/lib/templates";
 
 export default function App() {
-  const { theme, toggle } = useTheme();
   const path = usePathname();
+  const view = templateAt(path.match(/^\/view\/([^/]+)$/)?.[1] ?? "");
+  return view ? <View entry={view} /> : <Site path={path} />;
+}
+
+function Site({ path }: { path: string }) {
+  const { theme, toggle } = useTheme();
   const entry = figureAt(path);
+  const template = templateAt(path.match(/^\/pages\/([^/]+)$/)?.[1] ?? "");
   const main = React.useRef<HTMLElement>(null);
   const shown = React.useRef(path);
 
   React.useEffect(() => {
-    document.title = entry ? `${entry.name} · anatomycn` : "anatomycn";
-  }, [entry]);
+    const name = entry?.name ?? template?.name ?? (path === "/pages" ? "Landing pages" : undefined);
+    document.title = name ? `${name} · anatomycn` : "anatomycn";
+  }, [entry, template, path]);
 
   /*
     A route change swaps the page under the reader: the link they activated is
@@ -40,7 +51,15 @@ export default function App() {
       </a>
       <SiteHeader theme={theme} onToggle={toggle} />
       <main id="main" ref={main} tabIndex={-1}>
-        {entry ? <FigurePage entry={entry} theme={theme} /> : <Landing theme={theme} />}
+        {entry ? (
+          <FigurePage entry={entry} theme={theme} />
+        ) : template ? (
+          <TemplatePage key={template.slug} entry={template} />
+        ) : path === "/pages" ? (
+          <Templates />
+        ) : (
+          <Landing theme={theme} />
+        )}
       </main>
       <SiteFooter />
     </div>

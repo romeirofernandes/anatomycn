@@ -14,6 +14,15 @@ function GithubMark() {
   );
 }
 
+/** The cn in its own colour, so the name reads as anatomy, c, n. */
+function Wordmark() {
+  return (
+    <span>
+      anatomy<span className="text-[#1f45f0] dark:text-[#38bdf8]">cn</span>
+    </span>
+  );
+}
+
 export function SiteHeader({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
   return (
     <header className="sticky top-0 z-20 bg-background">
@@ -25,13 +34,19 @@ export function SiteHeader({ theme, onToggle }: { theme: Theme; onToggle: () => 
             aria-label="anatomycn, home"
           >
             <LogoMark className="h-7 w-auto shrink-0" />
-            anatomycn
+            <Wordmark />
           </Link>
           <Link
             to={`/${FIGURES[0].slug}`}
             className="hidden rounded-md text-sm text-muted-foreground no-underline transition-colors hover:text-foreground sm:block"
           >
             Components
+          </Link>
+          <Link
+            to="/pages"
+            className="-ms-2 rounded-md text-sm text-muted-foreground no-underline transition-colors hover:text-foreground"
+          >
+            Pages
           </Link>
         </div>
         <div className="-me-2.5 flex items-center">

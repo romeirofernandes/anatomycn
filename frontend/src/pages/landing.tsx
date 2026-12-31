@@ -2,11 +2,14 @@ import * as React from "react";
 import { TextMorph } from "torph/react";
 import { FigureCard } from "@/components/site/figure-card";
 import { Hero } from "@/components/site/hero";
+import { TemplateCard } from "@/components/site/template-card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { CATEGORIES, FIGURES } from "@/figures";
 import { LOOKS, useLook, type Look } from "@/lib/look";
 import { matchFigures } from "@/lib/match";
+import { Link } from "@/lib/link";
 import { requestUrl } from "@/lib/repo";
+import { TEMPLATES } from "@/lib/templates";
 import type { Theme } from "@/lib/theme";
 
 const ALL = "All";
@@ -52,6 +55,25 @@ export function Landing({ theme }: { theme: Theme }) {
         matches={matches}
         onSubmit={() => library.current?.scrollIntoView({ block: "start" })}
       />
+
+      {/* out of the way while somebody is looking for a component */}
+      {matches ? null : (
+        <section className="px-4 pt-14 sm:px-6" aria-labelledby="pages">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 id="pages" className="m-0 text-3xl font-medium tracking-[-0.035em] text-foreground">
+              See them on a page
+            </h2>
+            <Link to="/pages" className="rounded-md text-sm text-muted-foreground no-underline transition-colors hover:text-foreground">
+              All {TEMPLATES.length} landing pages
+            </Link>
+          </div>
+          <ul className="mt-7 grid gap-4 p-0 md:grid-cols-3">
+            {TEMPLATES.slice(0, 3).map((entry) => (
+              <TemplateCard key={entry.slug} entry={entry} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section ref={library} className="scroll-mt-16 px-4 pt-14 sm:px-6" aria-labelledby="library">
         <div className="flex flex-wrap items-center justify-between gap-4">

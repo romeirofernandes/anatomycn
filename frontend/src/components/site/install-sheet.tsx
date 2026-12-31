@@ -28,6 +28,7 @@ type RegistryFile = {
 };
 type RegistryItem = {
   dependencies?: string[];
+  registryDependencies?: string[];
   files?: RegistryFile[];
 };
 
@@ -113,7 +114,7 @@ const LOG = "font-mono text-xs tracking-[0.04em] text-muted-foreground tabular-n
 */
 const PANEL_ID = "install-panel";
 
-export function InstallSheet({ entry }: { entry: FigureEntry }) {
+export function InstallSheet({ entry }: { entry: Pick<FigureEntry, "slug" | "name" | "files"> }) {
   const [origin] = React.useState(() =>
     typeof window === "undefined" ? "" : window.location.origin,
   );
@@ -216,7 +217,11 @@ export function InstallSheet({ entry }: { entry: FigureEntry }) {
   const file = item?.files?.find(
     (row) => (row.target ?? row.path).replace(/^@\/?/, "") === picked,
   );
-  const dependencies = item?.dependencies ?? [];
+  const dependencies = [
+    ...(item?.dependencies?.length ? [`npm i ${item.dependencies.join(" ")}`] : []),
+    // a landing page leaves its figures to their own items
+    ...(item?.registryDependencies ?? []).map((link) => manager.run(link)),
+  ];
 
   return (
     <section className="min-w-0">
@@ -300,7 +305,7 @@ export function InstallSheet({ entry }: { entry: FigureEntry }) {
                   <div className="mt-4">
                     <p className={LABEL}>Dependencies</p>
                     <CodeBlock
-                      code={`npm i ${dependencies.join(" ")}`}
+                      code={dependencies.join("\n")}
                       language="bash"
                       filename="terminal"
                       copyable
