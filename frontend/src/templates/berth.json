@@ -1,0 +1,18 @@
+{
+  "slug": "berth",
+  "name": "Berth",
+  "kind": "Container hosting",
+  "tagline": "Push an image and it runs in the regions you choose, with managed Postgres beside it.",
+  "uses": ["Hosting and deploy platforms", "Developer tools with a CLI", "Managed databases", "Usage-priced infrastructure"],
+  "sections": [
+    { "slug": "header", "name": "Header", "what": "Links to every section, an install button and a menu that opens on phones." },
+    { "slug": "hero", "name": "Hero", "what": "A headline and install command, with a crane that sets down a container named by the reader." },
+    { "slug": "deploy", "name": "Deploy walk through", "what": "A terminal session from install to rollback, with a plain note beside each command." },
+    { "slug": "releases", "name": "Releases", "what": "Pick a commit and the platform sign and the train show where it is going." },
+    { "slug": "regions", "name": "Regions", "what": "Tick up to four cities to pin them on the globe, and get the command and the cost." },
+    { "slug": "pricing", "name": "Pricing", "what": "A calculator with a running total, above a table of unit prices." },
+    { "slug": "postgres", "name": "Postgres", "what": "The facts about the managed database, set around a stack of drums." },
+    { "slug": "faq", "name": "Questions and limits", "what": "Answers that open in place, next to a list of hard limits." },
+    { "slug": "footer", "name": "Status and footer", "what": "Current status with recent incidents and a lighthouse, then links and contact." }
+  ]
+}
