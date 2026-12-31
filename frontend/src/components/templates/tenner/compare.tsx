@@ -1,3 +1,8 @@
+"use client";
+
+import * as React from "react";
+import { motion, useReducedMotion, useTransform } from "motion/react";
+import { useProgress } from "@/components/templates/motion/progress";
 import "@/components/templates/tenner/tenner.css";
 
 const TITLE = "Next to the other ways of getting paid";
@@ -14,23 +19,31 @@ const ROWS = [
 
 /* the roles are written out because a phone lays each row out as a grid, which would drop them */
 export function Compare() {
+  const box = React.useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
+  const arrived = useProgress(box, ["start 85%", "start 35%"]);
+  // our column stands up out of the table as the table comes up the page
+  const rise = useTransform(arrived, [0, 1], still ? ["0%", "0%"] : ["32%", "0%"]);
+
   return (
-    <section id="compare" aria-labelledby="compare-title" className="tenner tenner-sheet">
-      <div className="tenner-wrap grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-        <div>
+    <section id="compare" aria-labelledby="compare-title" className="tenner tenner-section bg-(--tenner-page)">
+      <div ref={box} className="tenner-wrap tenner-compare">
+        <div className="tenner-compare-words">
           <h2 id="compare-title" className="tenner-title">
             {TITLE}
           </h2>
-          <p className="tenner-lead mt-5 text-(--tenner-quiet)">{LEAD}</p>
         </div>
 
-        <table role="table" className="tenner-small w-full text-left max-md:block md:table-fixed">
+        <div aria-hidden="true" className="tenner-compare-column">
+          <motion.span style={{ y: rise }} />
+        </div>
+        <table role="table" className="tenner-compare-table w-full text-left max-md:block md:table-fixed">
           <caption className="sr-only">Tenner, a rented card machine and bank transfer compared</caption>
           <thead role="rowgroup" className="max-md:sticky max-md:top-16 max-md:z-1 max-md:block max-md:bg-(--tenner-page)">
-            <tr role="row" className="border-b border-(--tenner-ink) max-md:grid max-md:grid-cols-3 max-md:gap-x-3">
-              <td role="cell" className="max-md:hidden" />
+            <tr role="row" className="border-b border-(--tenner-line) max-md:grid max-md:grid-cols-3 max-md:gap-x-3">
+              <td role="cell" className="max-md:hidden md:w-[34%]" />
               {WAYS.map((way, i) => (
-                <th key={way} role="columnheader" scope="col" className={`py-3 align-bottom font-medium max-md:self-end md:pl-5 ${i ? "" : "text-(--tenner-green) md:rounded-t-2xl md:bg-(--tenner-soft)"}`}>
+                <th key={way} role="columnheader" scope="col" className={`py-3 align-bottom max-md:self-end max-md:text-[0.9375rem] md:pb-5 md:pl-7 md:text-xl lg:text-[1.375rem] ${i ? "font-medium" : "tenner-compare-ours font-medium"}`}>
                   {way}
                 </th>
               ))}
@@ -39,11 +52,11 @@ export function Compare() {
           <tbody role="rowgroup" className="max-md:block">
             {ROWS.map((row) => (
               <tr key={row.what} role="row" className="border-b border-(--tenner-line) last:border-0 max-md:grid max-md:grid-cols-3 max-md:gap-x-3 max-md:py-3">
-                <th role="rowheader" scope="row" className="font-normal text-(--tenner-quiet) max-md:col-span-3 max-md:pb-1 md:py-4">
+                <th role="rowheader" scope="row" className="font-normal text-(--tenner-quiet) max-md:col-span-3 max-md:pb-1 max-md:text-[0.9375rem] md:py-4.5">
                   {row.what}
                 </th>
                 {row.cells.map((cell, i) => (
-                  <td key={WAYS[i]} role="cell" className={`text-pretty md:py-4 md:pr-3 md:pl-5 ${i ? "" : "font-medium text-(--tenner-green) md:bg-(--tenner-soft) md:in-[tr:last-child]:rounded-b-2xl"}`}>
+                  <td key={WAYS[i]} role="cell" className={`text-pretty max-md:text-[0.9375rem] md:py-4.5 md:pr-3 md:pl-7 ${i ? "" : "tenner-compare-ours font-medium"}`}>
                     {cell}
                   </td>
                 ))}
@@ -51,6 +64,7 @@ export function Compare() {
             ))}
           </tbody>
         </table>
+        <p className="tenner-compare-note text-pretty text-(--tenner-quiet)">{LEAD}</p>
       </div>
     </section>
   );

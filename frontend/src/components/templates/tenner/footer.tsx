@@ -11,8 +11,8 @@ const GROUPS = [
   {
     name: "Tenner",
     links: [
-      { label: "Invoices", href: "#invoices" },
       { label: "Payouts", href: "#payouts" },
+      { label: "Invoices", href: "#invoices" },
       { label: "Price", href: "#price" },
     ],
   },
@@ -47,19 +47,19 @@ export function Footer() {
   const open = React.useSyncExternalStore(never, isOpen, () => null);
 
   return (
-    <footer className="tenner tenner-sheet pb-8!" data-soft="">
+    <footer className="tenner tenner-dark pb-8">
       <div className="tenner-wrap">
-        <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="grid gap-x-16 gap-y-12 border-t border-(--tenner-line) pt-12 md:pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div>
             <h2 className="tenner-heading">{TITLE}</h2>
-            <a href={PHONE.href} className="tenner-title mt-2 block w-fit whitespace-nowrap text-(--tenner-green)">
+            <a href={PHONE.href} className="tenner-title mt-2 block w-fit whitespace-nowrap text-(--tenner-butter)">
               {PHONE.shown}
             </a>
-            <p className="mt-3 max-w-[24rem] text-pretty text-(--tenner-quiet)">{HOURS}</p>
+            <p className="mt-3 max-w-[24rem] text-pretty text-(--tenner-on-green)">{HOURS}</p>
             <p className="tenner-small mt-3 flex min-h-6 items-center gap-2 font-medium">
               {open === null ? null : (
                 <>
-                  <span aria-hidden="true" className={`size-2 rounded-full ${open ? "bg-(--tenner-green)" : "bg-(--tenner-field)"}`} />
+                  <span aria-hidden="true" className={`size-2 rounded-full ${open ? "bg-(--tenner-butter)" : "bg-(--tenner-on-green)"}`} />
                   {open ? "Open now" : "Closed now, back at 7am"}
                 </>
               )}
@@ -73,7 +73,7 @@ export function Footer() {
                 <ul className="mt-2">
                   {group.links.map((link) => (
                     <li key={link.href}>
-                      <a href={link.href} className="tenner-small inline-block py-1.5 text-(--tenner-quiet) decoration-1 underline-offset-4 hover:text-(--tenner-ink) hover:underline">
+                      <a href={link.href} className="tenner-small inline-block py-1.5 text-(--tenner-on-green) decoration-1 underline-offset-4 hover:text-white hover:underline">
                         {link.label}
                       </a>
                     </li>
@@ -85,10 +85,10 @@ export function Footer() {
         </div>
 
         <div className="mt-16 flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-(--tenner-line) pt-6">
-          <a href="#top" aria-label="Tenner, back to the top" className="flex min-h-11 items-center text-(--tenner-green)">
+          <a href="#top" aria-label="Tenner, back to the top" className="flex min-h-11 items-center text-white">
             <Wordmark />
           </a>
-          <p className="tenner-small text-(--tenner-quiet)">
+          <p className="tenner-small text-(--tenner-on-green)">
             {LEGAL.map((line) => (
               <span key={line} className="block lg:text-right">
                 {line}

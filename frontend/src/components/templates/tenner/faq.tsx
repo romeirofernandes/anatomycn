@@ -1,6 +1,8 @@
+"use client";
+
+import * as React from "react";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Order } from "@/components/templates/tenner/order";
 import "@/components/templates/tenner/tenner.css";
 
 const TITLE = "Before you order";
@@ -32,26 +34,32 @@ const QUESTIONS = [
 ];
 
 export function Faq() {
+  const [open, setOpen] = React.useState<number | null>(0);
+  const id = React.useId();
+
   return (
-    <section id="questions" aria-labelledby="questions-title" className="tenner tenner-sheet">
-      <div className="tenner-wrap grid items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div>
-          <h2 id="questions-title" className="tenner-title">
-            {TITLE}
-          </h2>
-          <div className="tenner-faq mt-6 md:mt-10">
-            {QUESTIONS.map((row, i) => (
-              <details key={row.question} open={i === 0} className="border-b border-(--tenner-line)">
-                <summary className="flex min-h-15 cursor-pointer items-center justify-between gap-6 py-4 font-medium transition-colors duration-150">
+    <section id="questions" aria-labelledby="questions-title" className="tenner tenner-section bg-(--tenner-page)">
+      <div className="tenner-wrap">
+        <h2 id="questions-title" className="tenner-title">
+          {TITLE}
+        </h2>
+        <div className="mt-8 border-t border-(--tenner-line) md:mt-12">
+          {QUESTIONS.map((row, i) => (
+            <div key={row.question} className="tenner-question">
+              <h3>
+                <button type="button" id={`${id}q${i}`} aria-expanded={open === i} aria-controls={`${id}a${i}`} onClick={() => setOpen(open === i ? null : i)}>
                   <span className="text-balance">{row.question}</span>
-                  <HugeiconsIcon icon={PlusSignIcon} size={20} strokeWidth={2} className="shrink-0 text-(--tenner-green)" />
-                </summary>
-                <p className="max-w-[38rem] pr-10 pb-6 text-pretty text-(--tenner-quiet)">{row.answer}</p>
-              </details>
-            ))}
-          </div>
+                  <HugeiconsIcon icon={PlusSignIcon} size={20} strokeWidth={2} />
+                </button>
+              </h3>
+              <div id={`${id}a${i}`} role="region" aria-labelledby={`${id}q${i}`} className="tenner-fold" data-open={open === i ? "" : undefined} inert={open !== i}>
+                <div className="overflow-hidden">
+                  <p className="tenner-answer">{row.answer}</p>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-        <Order />
       </div>
     </section>
   );

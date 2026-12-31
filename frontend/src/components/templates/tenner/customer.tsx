@@ -14,12 +14,12 @@ const STORY = [
 
 export function Customer() {
   return (
-    <section aria-labelledby="customer-title" className="tenner tenner-sheet" data-soft="">
+    <section aria-labelledby="customer-title" className="tenner tenner-section bg-(--tenner-morning) [--tenner-line:var(--tenner-morning-line)]">
       <div className="tenner-wrap">
-        <blockquote className="tenner-title max-w-[23em]">
-          <p className="md:-indent-[0.42em]">“{QUOTE}”</p>
+        <blockquote className="tenner-quote">
+          <p>“{QUOTE}”</p>
         </blockquote>
-        <div className="mt-10 grid gap-x-12 gap-y-4 md:mt-14 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid gap-x-12 gap-y-4 md:mt-16 md:grid-cols-2 lg:grid-cols-3">
           {STORY.map((text) => (
             <p key={text} className="text-pretty text-(--tenner-quiet)">
               {text}

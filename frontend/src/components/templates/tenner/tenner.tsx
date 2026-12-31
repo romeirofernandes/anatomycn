@@ -5,6 +5,8 @@ import { Footer } from "@/components/templates/tenner/footer";
 import { Header } from "@/components/templates/tenner/header";
 import { Hero } from "@/components/templates/tenner/hero";
 import { Invoices } from "@/components/templates/tenner/invoices";
+import { Night } from "@/components/templates/tenner/night";
+import { Order } from "@/components/templates/tenner/order";
 import { Payouts } from "@/components/templates/tenner/payouts";
 import { Pricing } from "@/components/templates/tenner/pricing";
 
@@ -14,12 +16,14 @@ export function Tenner() {
       <Header />
       <main id="main">
         <Hero />
-        <Invoices />
+        <Night />
         <Payouts />
+        <Invoices />
         <Pricing />
         <Compare />
         <Customer />
         <Faq />
+        <Order />
       </main>
       <Footer />
     </>
