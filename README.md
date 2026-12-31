@@ -105,6 +105,28 @@ not sure which one you need? type what you're building into the box on the site 
 it picks one for you. it matches words and not meaning, so be a little literal with
 it.
 
+## the pages
+
+a figure on its own doesn't tell you much, so there are six landing pages built out of
+them too. take the whole page or just the section you need.
+
+| page | what it is |
+| --- | --- |
+| `berth` | container hosting |
+| `tenner` | card payments for people who work for themselves |
+| `frontdesk` | an AI support agent |
+| `longplay` | a podcast |
+| `corner` | a neighbourhood shop that delivers |
+| `dayone` | a conference |
+
+```bash
+npx shadcn@latest add https://anatomycn.vercel.app/r/page-berth.json
+npx shadcn@latest add https://anatomycn.vercel.app/r/berth-pricing.json
+```
+
+these need tailwind v4. see them all at
+[anatomycn.vercel.app/pages](https://anatomycn.vercel.app/pages).
+
 ## install
 
 ```bash

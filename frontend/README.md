@@ -11,12 +11,15 @@ npm run dev
 
 ## The site
 
-Two routes:
+The routes:
 
 | route | page |
 | --- | --- |
 | `/` | The hero with the finder in it, then every component in a grid. `?q=` holds the request. |
 | `/<slug>` | One component: the sidebar, a stage with its controls, install, and where it works. |
+| `/pages` | The landing pages. |
+| `/pages/<slug>` | One landing page in a live frame, with an install command for all of it or any one section. |
+| `/view/<slug>` | That page alone, which is what the frame shows. |
 
 `src/lib/router.ts` is a thirty-line history router (`pushState` plus a
 `popstate` listener) and `src/lib/link.tsx` is the anchor that drives it, so the
@@ -145,6 +148,26 @@ it until the CLI stops wanting it.
 | `figure-kit` | The kit alone. Install this if you are building your own figure. |
 | `gradient-backdrop` | The gradient behind the hero. |
 | `anatomy-kit` | The old line-drawing kit. No figure uses it now; it stays so existing installs keep working. |
+
+## Landing pages
+
+A page is a folder in `src/components/templates/<slug>`, one file per section, and
+`src/templates/<slug>.json` says what it is. The code lands in other people's
+projects, so it only imports figures, its own folder and npm packages, and never the
+site's tokens. Each section carries the page's class and stylesheet, so it also works
+alone.
+
+`scripts/templates.mjs` reads the imports and writes `page-<slug>` and
+`<slug>-<section>` into `registry.json`. It runs as part of `npm run registry:build`,
+so don't edit those items by hand. Figures are linked from an item by their live URL
+rather than copied into it, so a page can only be installed once its figures are deployed.
+
+With the dev server on 5199:
+
+```
+node scripts/shoot-view.mjs <slug> <out dir>    # every screen at both widths, and what is wrong with them
+node scripts/shoot-pages.mjs [slug]             # the gallery and share pictures
+```
 
 ## Vendored beUI
 

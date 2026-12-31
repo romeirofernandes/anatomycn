@@ -19,6 +19,13 @@ for, its props and how many characters each one holds.
   the screen.
 - If nothing fits, say so instead of forcing one.
 
+If they want a whole landing page or a finished section, there are six pages to start
+from: `berth` (hosting), `tenner` (payments), `frontdesk` (AI support), `longplay`
+(podcast), `corner` (shop) and `dayone` (conference). Install `page-<slug>` for all of
+it or `<slug>-<section>` for one part. The section names are in
+https://anatomycn.vercel.app/llms.txt. They need Tailwind v4. Replace every word,
+price and name.
+
 ## 2. Install it
 
 ```bash
