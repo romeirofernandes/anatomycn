@@ -1,0 +1,111 @@
+@import "@fontsource-variable/hanken-grotesk";
+
+.frontdesk {
+  --frontdesk-ink: #1c0b0f;
+  --frontdesk-oxblood: #74101f;
+  --frontdesk-oxblood-deep: #570a16;
+  --frontdesk-pink: #ffc4cf;
+  --frontdesk-blush: #ffe9ed;
+  --frontdesk-paper: #ffffff;
+  --frontdesk-brass: #f0b93a;
+  /* quiet text, one for each kind of surface */
+  --frontdesk-ink-soft: #6b4d54;
+  --frontdesk-pink-soft: #e0a3af;
+
+  --frontdesk-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  font-family: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* in a layer, so a Tailwind class on the element still wins */
+@layer base {
+  .frontdesk {
+    color: var(--frontdesk-ink);
+  }
+
+  .frontdesk :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+.frontdesk-wrap {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4.5vw, 4rem);
+}
+
+.frontdesk-title {
+  font-size: clamp(2.75rem, 6vw, 5.5rem);
+  font-weight: 760;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+/* ——— anything that can be pressed ——— */
+.frontdesk-press {
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  transition:
+    transform 150ms var(--frontdesk-ease),
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.frontdesk-link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+@media (hover: hover) {
+  .frontdesk-link:hover {
+    text-decoration-thickness: 4px;
+  }
+}
+
+/* ——— the hero's one entrance ——— */
+@media (prefers-reduced-motion: no-preference) {
+  .frontdesk-press:active {
+    transform: scale(0.96);
+  }
+
+  .frontdesk-enter {
+    animation: frontdesk-enter 600ms var(--frontdesk-ease) both;
+    animation-delay: calc(var(--frontdesk-step, 0) * 80ms);
+  }
+}
+
+@keyframes frontdesk-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* ——— questions that open ——— */
+.frontdesk-question > summary {
+  list-style: none;
+}
+
+.frontdesk-question > summary::-webkit-details-marker {
+  display: none;
+}
+
+.frontdesk-question-icon {
+  transition: transform 200ms var(--frontdesk-ease);
+}
+
+.frontdesk-question[open] .frontdesk-question-icon {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frontdesk-question-icon {
+    transition: none;
+  }
+}

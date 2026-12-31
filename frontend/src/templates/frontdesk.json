@@ -1,0 +1,19 @@
+{
+  "slug": "frontdesk",
+  "name": "Frontdesk",
+  "kind": "AI support agent",
+  "tagline": "An AI agent that answers the phone, the chat and the email, and fetches a person when it should.",
+  "uses": ["AI voice and support agents", "Phone answering services", "Help desk software", "Booking and reception tools"],
+  "sections": [
+    { "slug": "header", "name": "Header", "what": "Wordmark, section links and one button, with a menu on small screens." },
+    { "slug": "hero", "name": "Hero", "what": "A huge headline over a brass bell that rings when it is pressed and changes its reply." },
+    { "slug": "phone", "name": "Phone", "what": "The reader picks a caller's question and the headset takes that call." },
+    { "slug": "transcript", "name": "Transcript", "what": "One whole phone call, set large, with the moment it is handed to a person." },
+    { "slug": "chat", "name": "Chat", "what": "The reader types a question, the machine answers it and the help doc it used lights up." },
+    { "slug": "handover", "name": "Handover", "what": "A sentence of rules to switch on and off, each one a switch on the control panel." },
+    { "slug": "pricing", "name": "Pricing", "what": "One price, a worked monthly bill and an email form with its own success state." },
+    { "slug": "limits", "name": "Limits", "what": "An honest list of what the product won't do, finishing one very large sentence." },
+    { "slug": "faq", "name": "FAQ", "what": "Six questions that open in place, with no script." },
+    { "slug": "footer", "name": "Footer", "what": "Site links laid out like the floor directory in a hotel lobby." }
+  ]
+}
