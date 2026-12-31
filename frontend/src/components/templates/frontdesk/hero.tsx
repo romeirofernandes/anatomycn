@@ -2,18 +2,21 @@
 
 import * as React from "react";
 import { DeskBell } from "@/components/anatomy/desk-bell/desk-bell";
+import { TextureGradient } from "@/components/anatomy/texture-gradient/texture-gradient";
 import { ButtonLink } from "@/components/templates/frontdesk/button";
 import "@/components/templates/frontdesk/frontdesk.css";
 
 const COPY = {
-  title: ["Somebody", "should get that."],
+  title: "Somebody should get that.",
   body: "Frontdesk is an AI agent that answers your phone, chat and email from the help docs you already have. When a customer needs a person, it fetches one.",
-  start: "Start with 50 free",
+  start: "Set up a desk",
   ring: "Ring the bell",
 };
 
-/** what the card says after each ring; the last one stays */
-const REPLIES = ["How can we help?", "Hello again", "Yes, still here", "It does work", "Once is plenty", "Other guests, please"];
+/** what the card says after each ring, then round again */
+const REPLIES = ["How can we help?", "Nights included", "Sundays too", "60p if it’s sorted", "A person? Of course"];
+
+const SILK = ["#38060f", "#3b0711", "#470a16", "#741a2c", "#b04a5d"];
 
 /** how long the card takes to drop back into its slot */
 const CARD_DOWN = 380;
@@ -36,37 +39,26 @@ export function Hero() {
   const ring = () => stage.current?.querySelector('[data-hot="press"]')?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
   return (
-    <section id="top" aria-labelledby="frontdesk-hero" className="frontdesk overflow-hidden bg-(--frontdesk-pink) text-(--frontdesk-oxblood)">
-      <div className="frontdesk-wrap relative pt-6 lg:min-h-[min(54rem,calc(100svh-5rem))] lg:pt-8">
-        <h1
-          id="frontdesk-hero"
-          className="frontdesk-enter text-[13.4vw] lg:text-[min(10.4vw,9.75rem)] leading-[0.93] font-extrabold tracking-[-0.055em]"
-        >
-          {COPY.title.map((line) => (
-            <span key={line} className="block">
-              {line}{" "}
-            </span>
-          ))}
-        </h1>
-
-        <div className="frontdesk-enter mt-8 max-w-[25rem] lg:absolute lg:bottom-16 lg:mt-0" style={{ "--frontdesk-step": 1 } as React.CSSProperties}>
-          <p className="text-xl leading-[1.45] font-medium text-pretty">{COPY.body}</p>
-          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <ButtonLink href="#start">{COPY.start}</ButtonLink>
-            <button type="button" onClick={ring} className="frontdesk-press frontdesk-link min-h-12 text-lg font-semibold">
+    <section id="top" aria-labelledby="frontdesk-hero" className="frontdesk frontdesk-hero bg-(--frontdesk-paper)">
+      <TextureGradient colors={SILK} shape="linear" surface="silk" angle={90} speed={0.6} className="frontdesk-dark frontdesk-hero-silk">
+        <div className="frontdesk-wrap flex flex-col items-center pt-32 text-center text-white lg:pt-40">
+          <h1 id="frontdesk-hero" className="frontdesk-h1">
+            {COPY.title}
+          </h1>
+          <p className="frontdesk-lead mt-6 max-w-[37rem] text-(--frontdesk-pink)">{COPY.body}</p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+            <ButtonLink look="light" href="#start">
+              {COPY.start}
+            </ButtonLink>
+            <button type="button" onClick={ring} className="frontdesk-press frontdesk-link frontdesk-label min-h-11">
               {COPY.ring}
             </button>
           </div>
         </div>
+      </TextureGradient>
 
-        <div
-          ref={stage}
-          onClick={answer}
-          className="frontdesk-enter -mx-[8vw] mt-4 lg:absolute lg:-right-14 lg:-bottom-20 lg:mx-0 lg:mt-0 lg:w-[min(62vw,56rem)]"
-          style={{ "--frontdesk-step": 2 } as React.CSSProperties}
-        >
-          <DeskBell sign="Ring for help" reply={REPLIES[Math.min(rings, REPLIES.length - 1)]} note="Day and night" brand="Frontdesk" accent="#74101f" />
-        </div>
+      <div ref={stage} onClick={answer} className="frontdesk-hero-bell relative mx-auto">
+        <DeskBell sign="Ring for help" reply={REPLIES[rings % REPLIES.length]} note="Day and night" brand="Frontdesk" accent="#5c0f1d" />
       </div>
     </section>
   );

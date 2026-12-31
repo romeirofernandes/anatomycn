@@ -28,7 +28,7 @@ await Promise.all(widths.split(",").map(Number).map(async (width) => {
   let shot = 0;
   for (let y = 0; ; y += height - 80) {
     await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
-    await page.waitForTimeout(1400);
+    await page.waitForTimeout(700);
     await page.screenshot({ path: `${out}/${width}-${String(shot++).padStart(2, "0")}.png` });
     if (await page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2)) break;
   }

@@ -1,56 +1,61 @@
+import { Wordmark } from "@/components/templates/frontdesk/wordmark";
 import "@/components/templates/frontdesk/frontdesk.css";
 
-/** top floor first, the way a lobby board lists them */
-const FLOORS = [
-  { floor: "4", rooms: [{ label: "Questions", href: "#faq" }, { label: "What it won’t do", href: "#limits" }] },
-  { floor: "3", rooms: [{ label: "Pricing", href: "#pricing" }, { label: "Set up a desk", href: "#start" }] },
-  { floor: "2", rooms: [{ label: "Handovers", href: "#handover" }, { label: "A whole call", href: "#transcript" }] },
-  { floor: "1", rooms: [{ label: "Phone", href: "#phone" }, { label: "Chat and email", href: "#chat" }] },
-  { floor: "G", rooms: [{ label: "Front desk", href: "#top" }] },
-];
+type Row = { label: string; href?: string; fact: string };
 
-const CONTACT = {
-  phone: "020 7946 0142",
-  email: "hello@frontdesk.example",
-  note: "Yes, it will be the automated one. Ask for Imogen if you’d like a person.",
-};
-const LEGAL = "© 2026 Frontdesk Ltd, 3 Cloak Lane, Leeds";
+/** a lobby board: where it is on the left, what you'd go there for on the right */
+const BOARD: { title: string; rows: Row[] }[] = [
+  {
+    title: "On this page",
+    rows: [
+      { label: "Phone, chat and email", href: "#channels", fact: "How it answers" },
+      { label: "Handovers", href: "#handover", fact: "When it fetches you" },
+      { label: "Limits", href: "#limits", fact: "Five things it won’t do" },
+      { label: "Pricing", href: "#pricing", fact: "60p a sorted conversation" },
+      { label: "Questions", href: "#faq", fact: "Numbers, docs, recordings" },
+      { label: "Set up a desk", href: "#start", fact: "First 50 free" },
+    ],
+  },
+  {
+    title: "Reach us",
+    rows: [
+      { label: "0113 496 0142", href: "tel:01134960142", fact: "Automated, day and night" },
+      { label: "hello@frontdesk.example", href: "mailto:hello@frontdesk.example", fact: "Same minute" },
+      { label: "0113 496 0143", href: "tel:01134960143", fact: "Imogen, weekdays 9 to 5" },
+      { label: "3 Cloak Lane, Leeds", fact: "Ring the bell" },
+    ],
+  },
+];
+const LEGAL = "© 2026 Frontdesk Ltd";
 
 export function Footer() {
   return (
-    <footer className="frontdesk bg-(--frontdesk-ink) text-white">
-      <div className="frontdesk-wrap grid gap-x-16 gap-y-14 py-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:py-24">
-        <nav aria-label="Footer">
-          <ul className="grid gap-y-3">
-            {FLOORS.map(({ floor, rooms }) => (
-              <li key={floor} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-baseline lg:grid-cols-[6rem_minmax(0,1fr)]">
-                <span aria-hidden="true" className="text-4xl leading-none font-extrabold text-(--frontdesk-brass) lg:text-5xl">
-                  {floor}
-                </span>
-                <span className="flex flex-wrap gap-x-8 text-xl font-semibold tracking-[-0.015em] lg:text-2xl">
-                  {rooms.map((room) => (
-                    <a key={room.href} href={room.href} className="inline-flex min-h-11 items-center underline-offset-[0.3em] hover:underline hover:decoration-2">
-                      {room.label}
-                    </a>
-                  ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="flex flex-col justify-between gap-10 text-lg leading-[1.5]">
-          <div>
-            <a href={`tel:${CONTACT.phone.replaceAll(" ", "")}`} className="frontdesk-link inline-flex min-h-11 items-center text-2xl font-semibold tabular-nums">
-              {CONTACT.phone}
-            </a>
-            <br />
-            <a href={`mailto:${CONTACT.email}`} className="frontdesk-link inline-flex min-h-11 items-center">
-              {CONTACT.email}
-            </a>
-            <p className="mt-4 max-w-[22rem] text-(--frontdesk-pink) text-pretty">{CONTACT.note}</p>
-          </div>
-          <p className="text-base text-(--frontdesk-pink-soft)">{LEGAL}</p>
+    <footer className="frontdesk frontdesk-dark bg-(--frontdesk-oxblood-deep) text-white">
+      <div className="frontdesk-wrap py-16 lg:pt-24 lg:pb-12">
+        <div className="grid gap-x-8 gap-y-12 lg:grid-cols-2">
+          {BOARD.map(({ title, rows }) => (
+            <div key={title}>
+              <h2 className="frontdesk-h3">{title}</h2>
+              <ul className="mt-4 border-t border-(--frontdesk-line-dark)">
+                {rows.map(({ label, href, fact }) => (
+                  <li key={label} className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-(--frontdesk-line-dark) max-[22rem]:py-2">
+                    {href ? (
+                      <a href={href} className="flex min-h-11 items-center underline-offset-[0.28em] hover:underline hover:decoration-1">
+                        {label}
+                      </a>
+                    ) : (
+                      <span>{label}</span>
+                    )}
+                    <span className="frontdesk-small text-(--frontdesk-pink-soft)">{fact}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 lg:mt-20">
+          <Wordmark />
+          <p className="frontdesk-small text-(--frontdesk-pink-soft)">{LEGAL}</p>
         </div>
       </div>
     </footer>
