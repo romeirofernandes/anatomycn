@@ -1,7 +1,6 @@
 "use client";
 
 import { BasketProvider } from "@/components/templates/corner/basket-provider";
-import { CornerBasket } from "@/components/templates/corner/basket";
 import { CornerBox } from "@/components/templates/corner/box";
 import { CornerCoffees } from "@/components/templates/corner/coffees";
 import { CornerDelivery } from "@/components/templates/corner/delivery";
@@ -20,7 +19,6 @@ export function Corner() {
         <CornerCoffees />
         <CornerBox />
         <CornerDelivery />
-        <CornerBasket />
         <CornerVisit />
         <CornerQuestions />
       </main>

@@ -1,53 +1,44 @@
 "use client";
 
+import { AddButton } from "@/components/templates/corner/stepper";
+import { COFFEES, FREE_POST_FROM, money, POSTAGE, pounds } from "@/components/templates/corner/stock";
 import { useBasket } from "@/components/templates/corner/use-basket";
-import { Stepper } from "@/components/templates/corner/stepper";
-import { COFFEES, money } from "@/components/templates/corner/stock";
 import "@/components/templates/corner/corner.css";
 
 const TITLE = "This week’s coffee";
-const NOTE = "Five coffees, roasted on Tuesday morning in 250 g bags. Whole beans, or tell us how you brew and we’ll grind them.";
+const NOTE = `Five coffees, roasted on Tuesday morning and sold in 250 g bags. Postage is ${money(POSTAGE)}, or free from ${money(FREE_POST_FROM)}.`;
 
 export function CornerCoffees() {
   const { countOf, setCount } = useBasket();
 
   return (
-    <section id="coffees" aria-labelledby="corner-coffees-title" className="corner bg-(--corner-white) py-20 md:py-28">
+    <section id="coffees" aria-labelledby="corner-coffees-title" className="corner bg-(--corner-white) pt-16 pb-18 md:pt-24 md:pb-32">
       <div className="corner-wrap">
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
-          <h2 id="corner-coffees-title" className="corner-sign max-w-[9ch]" data-size="big">
-            {TITLE}
-          </h2>
-          <p className="max-w-[27rem] text-xl">{NOTE}</p>
-        </div>
-        <ul className="mt-12 grid gap-2 md:mt-16">
-          {COFFEES.map(({ id, name, from, tastes, price }) => {
-            const count = countOf(id);
-            return (
-              <li
-                key={id}
-                className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 rounded-[1.75rem] px-5 py-5 transition-colors duration-150 md:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_6rem_10rem] ${
-                  count ? "bg-(--corner-green) text-(--corner-white)" : "bg-(--corner-sky-pale)"
-                }`}
-                data-on={count ? "colour" : undefined}
-              >
-                <h3 className="col-span-2 text-[2.25rem] font-extrabold leading-none tracking-[-0.03em] md:text-[3.25rem] lg:col-span-1">{name}</h3>
-                <p className="col-span-2 leading-snug lg:col-span-1">
-                  <span className="block text-xl font-semibold">{tastes}</span>
-                  {from}
-                </p>
-                <p className="text-[1.75rem] font-extrabold tabular-nums lg:text-right">{money(price)}</p>
-                <Stepper name={`${name}, 250 g`} count={count} onChange={(next) => setCount(id, next)} />
-              </li>
-            );
-          })}
+        <h2 id="corner-coffees-title" className="corner-h2">
+          {TITLE}
+        </h2>
+        <p className="corner-lead mt-4 max-w-[36rem]">{NOTE}</p>
+        <ul className="mt-10 md:mt-12">
+          {COFFEES.map(({ id, name, from, tastes, brew, price }) => (
+            <li
+              key={id}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 border-t border-(--corner-line) py-5 last:border-b md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_4rem_8rem] md:gap-x-8"
+            >
+              <div>
+                <h3 className="corner-h3">{name}</h3>
+                <p className="corner-small text-(--corner-muted)">{from}</p>
+              </div>
+              <div className="max-md:row-start-2">
+                <p>{tastes}</p>
+                <p className="corner-small text-(--corner-muted)">{brew}</p>
+              </div>
+              <p className="corner-label self-start tabular-nums max-md:text-right md:self-center md:text-right">{pounds(price)}</p>
+              <div className="max-md:self-start">
+                <AddButton name={`${name}, 250 g`} count={countOf(id)} onChange={(next) => setCount(id, next)} />
+              </div>
+            </li>
+          ))}
         </ul>
-        <p className="mt-8 text-xl">
-          Loose bags post for £3.50, or free once you’ve spent £30.{" "}
-          <a href="#basket" className="corner-link font-bold">
-            Go to your basket
-          </a>
-        </p>
       </div>
     </section>
   );

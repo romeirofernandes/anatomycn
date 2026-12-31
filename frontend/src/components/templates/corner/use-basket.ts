@@ -8,11 +8,9 @@ export type Line = { id: string; name: string; note: string; price: number; coun
 const bagOf = (id: string, count: number): Line[] =>
   COFFEES.filter((coffee) => coffee.id === id).map(({ name, price }) => ({ id, name, note: "250 g bag", price, count }));
 
-/* two coffees to begin with, so there is a receipt to look at. Start a real shop with [] */
-const START = [...bagOf("shopkeeper", 2), ...bagOf("long-weekend", 1)];
-
 export function useOwnBasket() {
-  const [lines, setLines] = React.useState<Line[]>(START);
+  const [lines, setLines] = React.useState<Line[]>([]);
+  const [open, setOpen] = React.useState(false);
 
   const setCount = (id: string, count: number) =>
     setLines((now) => {
@@ -29,12 +27,15 @@ export function useOwnBasket() {
   return {
     lines,
     count: lines.reduce((sum, line) => sum + line.count, 0),
+    goods,
     postage,
     total: goods + postage,
     countOf: (id: string) => lines.find((line) => line.id === id)?.count ?? 0,
     setCount,
     add,
     empty: () => setLines([]),
+    open,
+    setOpen,
   };
 }
 

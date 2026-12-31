@@ -1,20 +1,37 @@
 @import "@fontsource-variable/gabarito";
+@import "@fontsource-variable/hanken-grotesk";
+
+/* anchors stop under the first line of the header; the page holds still behind the basket */
+html:has(.corner) {
+  scroll-padding-top: 4rem;
+  scrollbar-gutter: stable;
+}
+
+html:has(.corner-drawer[open]) {
+  overflow: hidden;
+}
 
 .corner {
-  --corner-green: #0b6b3a;
-  --corner-tomato: #d42f1c;
-  --corner-tomato-deep: #ad2212;
-  --corner-sky: #bfe4f5;
-  --corner-sky-pale: #e4f4fb;
   --corner-white: #ffffff;
-  --corner-ink: #0b2c1c;
-  --corner-ink-soft: #3a5648;
-  --corner-ring: var(--corner-ink);
+  --corner-sky: #e4f2fa;
+  --corner-sky-deep: #cde6f3;
+  --corner-ink: #12352a;
+  --corner-muted: #466157;
+  --corner-line: #d3e2e6;
+  --corner-field: #6b877e;
+  --corner-green: #0b6b3a;
+  --corner-tomato: #cc2e1a;
+  --corner-tomato-deep: #b02412;
+
+  /* a control inside a panel sits 0.75rem in, so its corners follow the panel's */
+  --corner-round: 0.75rem;
+  --corner-round-panel: 1.5rem;
   --corner-out: cubic-bezier(0.23, 1, 0.32, 1);
 
-  font-family: "Gabarito Variable", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
-  font-size: 1.125rem;
-  line-height: 1.5;
+  font-family: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.6;
   color: var(--corner-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -25,47 +42,101 @@
   text-wrap: pretty;
 }
 
-/* sections in full colour take a white ring, the only one that shows on them */
-.corner[data-on="colour"] {
-  --corner-ring: var(--corner-white);
-  color: var(--corner-white);
-}
-
 .corner :focus-visible,
 .corner label:has(:focus-visible) {
-  outline: 3px solid var(--corner-ring);
-  outline-offset: 3px;
+  outline: 2.5px solid var(--corner-ink);
+  outline-offset: 2px;
 }
 
 .corner label :focus-visible {
   outline: none;
 }
 
-.corner-wrap {
-  width: 100%;
-  max-width: 88rem;
-  margin-inline: auto;
-  padding-inline: clamp(1.25rem, 4vw, 4rem);
-}
+/* ————— type: every size on the page is one of these, or the body above ————— */
 
-/* sign writing: as big as the board allows */
-.corner-sign {
-  font-weight: 850;
-  line-height: 0.92;
-  letter-spacing: -0.035em;
+.corner-h1,
+.corner-h2,
+.corner-h3,
+.corner-name {
+  font-family: "Gabarito Variable", ui-rounded, system-ui, sans-serif;
+  font-weight: 650;
   text-wrap: balance;
 }
 
-.corner-sign[data-size="huge"] {
-  font-size: clamp(3.9rem, 12.5vw, 12.5rem);
+.corner-h1 {
+  font-size: clamp(2.625rem, 1.35rem + 4.2vw, 4.75rem);
+  line-height: 1.03;
+  letter-spacing: -0.024em;
 }
 
-.corner-sign[data-size="big"] {
-  font-size: clamp(3.1rem, 7.6vw, 7.75rem);
+.corner-h2 {
+  font-size: clamp(1.9375rem, 1.55rem + 1.5vw, 2.75rem);
+  line-height: 1.14;
+  letter-spacing: -0.017em;
 }
 
-.corner-sign[data-size="mid"] {
-  font-size: clamp(2.6rem, 5.4vw, 5.25rem);
+.corner-h3 {
+  font-size: 1.3125rem;
+  line-height: 1.3;
+  letter-spacing: -0.008em;
+}
+
+.corner-name {
+  font-size: 1.75rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.corner-lead {
+  font-size: clamp(1.125rem, 1.08rem + 0.2vw, 1.25rem);
+  line-height: 1.55;
+}
+
+.corner-label {
+  font-weight: 600;
+}
+
+.corner-small {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.corner-small[data-strong] {
+  font-weight: 600;
+}
+
+/* ————— space ————— */
+
+.corner-wrap {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* ————— controls ————— */
+
+.corner-button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--corner-round);
+  padding: 0.5rem 1.375rem;
+  background: var(--corner-sky);
+  font-weight: 600;
+  text-align: center;
+}
+
+.corner-button[data-kind="main"] {
+  background: var(--corner-tomato);
+  color: var(--corner-white);
+}
+
+/* on the sky, the quiet button is the white one */
+.corner-button[data-on="sky"] {
+  background: var(--corner-white);
 }
 
 .corner-press {
@@ -74,35 +145,335 @@
   transition:
     transform 150ms var(--corner-out),
     background-color 150ms ease,
-    color 150ms ease;
+    box-shadow 150ms ease;
 }
 
 .corner-link {
   text-decoration-line: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 150ms ease;
+}
+
+/* in a list of links the list says what they are, so the line waits for the pointer */
+.corner-link[data-quiet] {
+  text-decoration-color: transparent;
+}
+
+.corner-field {
+  width: 100%;
+  min-height: 3rem;
+  border: 1.5px solid var(--corner-field);
+  border-radius: var(--corner-round);
+  background: var(--corner-white);
+  padding-inline: 1rem;
+}
+
+.corner .corner-field:focus-visible {
+  outline-offset: -1.5px;
+}
+
+.corner-field::placeholder {
+  color: var(--corner-muted);
+  opacity: 1;
+}
+
+.corner-field[aria-invalid="true"] {
+  border-color: var(--corner-tomato);
+}
+
+/* a thing you can pick: a ring and a tick when it is */
+.corner-choice {
+  position: relative;
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: var(--corner-round);
+  background: var(--corner-sky);
+  padding: 0.625rem 0.875rem 0.625rem 1rem;
+}
+
+.corner-choice:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--corner-green);
+}
+
+.corner-choice-tick {
+  display: grid;
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--corner-green);
+  color: var(--corner-white);
+  opacity: 0;
+  transition:
+    opacity 150ms ease,
+    transform 150ms var(--corner-out);
+}
+
+/* three across leaves no room beside the name, so the tick goes beside the weight */
+.corner-choice[data-tight] .corner-choice-tick {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+}
+
+.corner-choice:has(:checked) .corner-choice-tick {
+  opacity: 1;
 }
 
 @media (hover: hover) {
+  .corner-button:hover,
+  .corner-choice:hover,
+  .corner-key:hover:not([aria-disabled="true"]) {
+    background: var(--corner-sky-deep);
+  }
+
+  .corner-button[data-kind="main"]:hover {
+    background: var(--corner-tomato-deep);
+  }
+
   .corner-link:hover {
-    text-decoration-thickness: 4px;
+    text-decoration-color: currentColor;
   }
 }
 
+/* ————— add, then how many: two layers in one place, so the row never moves ————— */
+
+.corner-swap {
+  display: grid;
+}
+
+.corner-swap > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 150ms ease,
+    transform 200ms var(--corner-out),
+    background-color 150ms ease;
+}
+
+.corner-swap > [inert] {
+  opacity: 0;
+}
+
+.corner-roll {
+  display: inline-block;
+  transition:
+    opacity 180ms ease,
+    transform 180ms var(--corner-out);
+}
+
+@starting-style {
+  .corner-roll {
+    opacity: 0;
+  }
+}
+
+/* ————— header ————— */
+
+.corner-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.corner-header > * {
+  pointer-events: auto;
+}
+
+/* tucked, it leaves its bottom line showing under the first row */
+.corner-header-links {
+  border-bottom: 1px solid var(--corner-line);
+  background: var(--corner-white);
+  transition: transform 220ms var(--corner-out);
+}
+
+.corner-header[data-tucked="true"]:not(:has(.corner-header-links :focus-visible)) .corner-header-links {
+  transform: translateY(calc(-100% + 1px));
+}
+
+.corner-header[data-tucked="true"] .corner-header-links:not(:has(:focus-visible)) .corner-header-mark {
+  visibility: hidden;
+}
+
+.corner-header-mark {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100px;
+  height: 2px;
+  background: var(--corner-ink);
+  transform-origin: 0 50%;
+  transition:
+    transform 220ms var(--corner-out),
+    opacity 150ms ease;
+}
+
+/* ————— basket: from the side, or up from the bottom on a phone ————— */
+
+.corner-drawer {
+  --corner-away: translateY(100%);
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: 92dvh;
+  margin: 0;
+  border: 0;
+  border-radius: var(--corner-round-panel) var(--corner-round-panel) 0 0;
+  background: var(--corner-white);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    transform 250ms var(--corner-out),
+    opacity 250ms var(--corner-out),
+    overlay 250ms allow-discrete,
+    display 250ms allow-discrete;
+}
+
+.corner-drawer::backdrop {
+  background: rgb(18 53 42 / 0.45);
+  opacity: 0;
+  transition:
+    opacity 250ms ease,
+    overlay 250ms allow-discrete,
+    display 250ms allow-discrete;
+}
+
+.corner-drawer[open],
+.corner-drawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .corner-drawer[open],
+  .corner-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 40rem) {
+  .corner-drawer {
+    --corner-away: translateX(100%);
+    inset: 0 0 0 auto;
+    width: 27.5rem;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+}
+
+/* ————— delivery ————— */
+
+.corner-switch-thumb {
+  transition: transform 220ms var(--corner-out);
+}
+
+.corner-journey {
+  transform: scaleY(var(--corner-part));
+  transform-origin: 50% 0;
+  transition: transform 250ms var(--corner-out);
+}
+
+@media (min-width: 48rem) {
+  .corner-journey {
+    transform: scaleX(var(--corner-part));
+    transform-origin: 0 50%;
+  }
+}
+
+/* ————— questions ————— */
+
+.corner-answer {
+  interpolate-size: allow-keywords;
+}
+
+.corner-answer::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 220ms var(--corner-out),
+    content-visibility 220ms allow-discrete;
+}
+
+.corner-answer[open]::details-content {
+  height: auto;
+}
+
+.corner-answer summary {
+  list-style: none;
+}
+
+.corner-answer summary::-webkit-details-marker {
+  display: none;
+}
+
+.corner-answer-mark {
+  transition: transform 220ms var(--corner-out);
+}
+
+.corner-answer[open] .corner-answer-mark {
+  transform: rotate(45deg);
+}
+
+/* ————— anything that travels ————— */
+
 @media (prefers-reduced-motion: no-preference) {
-  .corner-press:active {
+  html:has(.corner) {
+    scroll-behavior: smooth;
+  }
+
+  .corner-press:active:not([aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+
+  .corner-choice-tick {
+    transform: scale(0.6);
+  }
+
+  .corner-choice:has(:checked) .corner-choice-tick {
+    transform: none;
+  }
+
+  .corner-swap > [inert] {
     transform: scale(0.96);
   }
 
-  .corner-arrive {
-    animation: corner-arrive 480ms var(--corner-out) both;
-    animation-delay: calc(var(--corner-step, 0) * 80ms);
+  .corner-drawer {
+    opacity: 1;
+    transform: var(--corner-away);
+  }
+
+  .corner-drawer[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    .corner-roll {
+      transform: translateY(0.4em);
+    }
+
+    .corner-drawer[open] {
+      opacity: 1;
+      transform: var(--corner-away);
+    }
   }
 }
 
-@keyframes corner-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
+@media (prefers-reduced-motion: reduce) {
+  .corner-header-links,
+  .corner-header-mark,
+  .corner-switch-thumb,
+  .corner-journey,
+  .corner-answer::details-content,
+  .corner-answer-mark {
+    transition: none;
   }
 }

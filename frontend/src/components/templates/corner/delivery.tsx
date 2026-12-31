@@ -1,84 +1,84 @@
 "use client";
 
 import * as React from "react";
-import { DeskCalendar } from "@/components/anatomy/desk-calendar/desk-calendar";
 import { daysAfter, nextPost, say, useShopTime } from "@/components/templates/corner/clock";
 import "@/components/templates/corner/corner.css";
 
-const TITLE = "Everything goes out on Tuesday";
-const NOTE = "We roast in the morning, pack over lunch and catch the 4pm collection. One posting day a week means nothing sits on a shelf.";
-const PLACES = [
-  { id: "town", label: "Aldermouth", days: 0, event: "Bike brings it", arrives: "Our bike brings it round after four" },
-  { id: "mainland", label: "Mainland UK", days: 1, event: "Box arrives", arrives: "Box arrives by post" },
-  { id: "islands", label: "Highlands and islands", days: 3, event: "Box arrives", arrives: "Box arrives by post" },
-];
-const WEEK = [0, 1, 2, 3, 4];
+const TITLE = "Roasted and posted every Tuesday";
 const TUESDAY = 1;
 
-export function CornerDelivery() {
-  const [at, setAt] = React.useState("mainland");
-  const place = PLACES.find(({ id }) => id === at) ?? PLACES[0];
-  const posts = nextPost(useShopTime());
-  const lands = daysAfter(posts, place.days);
+/** what happens from Monday to Friday, and how many days after posting it lands */
+const PLACES = [
+  { id: "town", label: "Aldermouth", days: 0, week: ["Orders in by 5pm", "Roasted, packed and on our bike to you after 4pm", "Not in? The bike tries again", "Still not in? It’s behind the counter", ""] },
+  { id: "mainland", label: "Mainland", days: 1, week: ["Orders in by 5pm", "Roasted, packed and in the 4pm post", "Your box arrives", "Here by now if the post was slow", "Nothing yet? Ring us and we’ll send another"] },
+  { id: "islands", label: "Islands", days: 3, week: ["Orders in by 5pm", "Roasted, packed and in the 4pm post", "On its way north or west", "On the ferry", "Your box arrives, Highlands included"] },
+];
 
-  const happening = (day: number) => {
-    const since = day - TUESDAY;
-    if (since < 0) return "Order by 5pm";
-    if (since === place.days) return since ? place.arrives : `Roasted and packed. ${place.arrives}`;
-    if (since === 0) return "Roasted, packed and posted";
-    return since < place.days ? "In the post" : "";
-  };
+export function CornerDelivery() {
+  const [at, setAt] = React.useState(1);
+  const now = useShopTime();
+  const posts = nextPost(now);
+  const { days, week } = PLACES[at];
+  const long = (date: Date) => say(date, { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <section id="delivery" aria-labelledby="corner-delivery-title" className="corner overflow-clip bg-(--corner-sky) pb-20 pt-6 md:pb-28 lg:pt-10">
+    <section id="delivery" aria-labelledby="corner-delivery-title" className="corner bg-(--corner-sky) py-18 md:pt-28 md:pb-24">
       <div className="corner-wrap">
-        <div className="grid items-center gap-x-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <DeskCalendar
-            className="-mx-[22%] w-[144%]! lg:-ml-[27%] lg:mr-0 lg:w-[146%]! lg:max-w-none"
-            month={say(lands, { month: "long" })}
-            day={say(lands, { day: "numeric" })}
-            weekday={say(lands, { weekday: "long" })}
-            event={place.event}
-            accent="#d42f1c"
-          />
-          <div className="lg:pt-10">
-            <h2 id="corner-delivery-title" className="corner-sign" data-size="mid">
+        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
+          <div>
+            <h2 id="corner-delivery-title" className="corner-h2">
               {TITLE}
             </h2>
-            <p className="mt-6 max-w-[32rem] text-xl">{NOTE}</p>
-            <fieldset className="mt-8">
-              <legend className="mb-4 text-2xl font-bold">Where’s it going?</legend>
-              <div className="flex flex-wrap gap-2.5">
-                {PLACES.map(({ id, label }) => (
-                  <label key={id} className="corner-press relative flex min-h-12 items-center rounded-full bg-(--corner-white) px-5 text-xl font-bold has-checked:bg-(--corner-ink) has-checked:text-(--corner-white)">
-                    <input type="radio" name="corner-place" className="sr-only" checked={at === id} onChange={() => setAt(id)} />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <p role="status" className="corner-lead mt-4 max-w-[36rem]">
+              Order by 5pm on {long(daysAfter(posts, -1))} and it’s with you on {long(daysAfter(posts, days))}.
+            </p>
           </div>
+          <fieldset className="max-sm:w-full">
+            <legend className="corner-small mb-2" data-strong="">
+              Where’s it going?
+            </legend>
+            <div className="relative grid grid-cols-3 rounded-(--corner-round) bg-(--corner-sky-deep) p-1 sm:w-96">
+              <span
+                aria-hidden="true"
+                className="corner-switch-thumb absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-(--corner-white)"
+                style={{ transform: `translateX(${at * 100}%)` }}
+              />
+              {PLACES.map(({ id, label }, i) => (
+                <label key={id} className="corner-small relative grid min-h-10 cursor-pointer place-items-center rounded-lg" data-strong="">
+                  <input type="radio" name="corner-place" className="sr-only" checked={i === at} onChange={() => setAt(i)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
-        <ol className="mt-10 grid gap-2 md:grid-cols-5" aria-label="The week of your delivery" aria-live="polite">
-          {WEEK.map((day) => {
-            const date = daysAfter(posts, day - TUESDAY);
-            const landing = day - TUESDAY === place.days;
-            return (
-              <li
-                key={day}
-                className={`flex items-center gap-5 rounded-[1.75rem] px-6 py-4 transition-colors duration-150 md:block md:min-h-56 md:py-6 ${
-                  landing ? "bg-(--corner-tomato) text-(--corner-white)" : happening(day) ? "bg-(--corner-white)" : "max-md:hidden"
-                }`}
-              >
-                <p className="w-20 shrink-0 text-xl font-bold leading-none md:w-auto">
-                  {say(date, { weekday: "short" })}
-                  <span className="mt-1 block text-[2.75rem] font-extrabold tracking-[-0.03em] md:text-[4rem]">{say(date, { day: "numeric" })}</span>
-                </p>
-                <p className="text-xl font-semibold leading-snug md:mt-5">{happening(day)}</p>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="relative mt-10 md:mt-14">
+          <ol aria-label="The week of your delivery" className="grid max-md:pl-6 md:grid-cols-5 md:gap-x-6">
+            {week.map((happening, day) => {
+              const date = daysAfter(posts, day - TUESDAY);
+              const today = date.getTime() === now.date.getTime();
+              const quiet = day - TUESDAY > days;
+              return (
+                <li key={day} className="grid min-h-20 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 md:block">
+                  <p className={quiet ? "text-(--corner-muted)" : ""}>
+                    <span className={`corner-small block ${today ? "text-(--corner-tomato)" : ""}`} data-strong="">
+                      {today ? "Today" : say(date, { weekday: "short" })}
+                    </span>
+                    <span className="corner-h2 block tabular-nums">{say(date, { day: "numeric" })}</span>
+                  </p>
+                  <p className={`md:mt-9 md:min-h-20 md:max-w-[12rem] ${quiet ? "text-(--corner-muted)" : ""} ${day - TUESDAY === days ? "corner-label" : ""}`}>{happening}</p>
+                </li>
+              );
+            })}
+          </ol>
+          {/* the line runs from the day it's posted to the day it lands */}
+          <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1 rounded-full bg-(--corner-sky-deep) md:inset-x-0 md:top-22 md:bottom-auto md:h-1 md:w-full" />
+          <div
+            aria-hidden="true"
+            className="corner-journey absolute top-1/5 bottom-0 left-0 w-1 bg-(--corner-green) md:top-22 md:right-0 md:bottom-auto md:left-[calc(20%+0.3rem)] md:h-1 md:w-auto"
+            style={{ "--corner-part": (days + 1) / 4 } as React.CSSProperties}
+          />
+        </div>
       </div>
     </section>
   );

@@ -1,116 +1,111 @@
 "use client";
 
 import * as React from "react";
-import { ReceiptPrinter } from "@/components/anatomy/receipt-printer/receipt-printer";
-import { useBasket, type Line } from "@/components/templates/corner/use-basket";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { nextPost, say, useShopTime } from "@/components/templates/corner/clock";
-import { Stepper } from "@/components/templates/corner/stepper";
-import { money } from "@/components/templates/corner/stock";
+import { Roll, Stepper } from "@/components/templates/corner/stepper";
+import { FREE_POST_FROM, money, pounds } from "@/components/templates/corner/stock";
+import { useBasket, type Line } from "@/components/templates/corner/use-basket";
 import "@/components/templates/corner/corner.css";
 
-const TITLE = "Your basket";
-const POUNDS = (amount: number) => `£${amount.toFixed(2)}`;
+type Order = { lines: Line[]; goods: number; postage: number; total: number; email: string };
 
-/** The printer has four lines: three for the shopping, and one for the post. */
-function printed(lines: Line[], postage: number) {
-  const rows = lines.map(({ name, count, price }) => ({ label: `${count} ${name}`, count, amount: count * price }));
-  const rest = rows.length > 3 ? rows.splice(2) : [];
-  if (rest.length) {
-    const count = rest.reduce((sum, row) => sum + row.count, 0);
-    rows.push({ label: `${count} more things`, count, amount: rest.reduce((sum, row) => sum + row.amount, 0) });
-  }
-  const post = { label: "Postage", value: postage ? POUNDS(postage) : "Free" };
-  return [...rows.map(({ label, amount }) => ({ label, value: POUNDS(amount) })), ...(lines.length ? [post] : [])];
+function Totals({ goods, postage, children }: { goods: number; postage: number; children: React.ReactNode }) {
+  return (
+    <dl className="grid gap-1.5">
+      <div className="flex justify-between">
+        <dt>Shopping</dt>
+        <dd className="tabular-nums">{pounds(goods)}</dd>
+      </div>
+      <div className="flex justify-between">
+        <dt>Postage{postage ? <span className="text-(--corner-muted)">, free from {money(FREE_POST_FROM)}</span> : null}</dt>
+        <dd className="tabular-nums">{postage ? pounds(postage) : "Free"}</dd>
+      </div>
+      <div className="corner-label flex justify-between">
+        <dt>Total</dt>
+        <dd>{children}</dd>
+      </div>
+    </dl>
+  );
 }
 
+/** The basket, opened from the header. On a phone it comes up from the bottom. */
 export function CornerBasket() {
-  const { lines, postage, total, setCount, empty } = useBasket();
-  const [sentTo, setSentTo] = React.useState("");
+  const { lines, goods, postage, total, setCount, empty, open, setOpen } = useBasket();
+  const [order, setOrder] = React.useState<Order | null>(null);
   const [error, setError] = React.useState("");
+  const drawer = React.useRef<HTMLDialogElement>(null);
+  const title = React.useRef<HTMLHeadingElement>(null);
   const email = React.useRef<HTMLInputElement>(null);
   const posts = say(nextPost(useShopTime()), { weekday: "long", day: "numeric", month: "long" });
+  const ordered = lines.length ? null : order;
+
+  React.useEffect(() => {
+    if (open) drawer.current?.showModal();
+  }, [open]);
+
+  const close = () => drawer.current?.close();
+  const change = (id: string, count: number) => {
+    setCount(id, count);
+    // its buttons go with the line, so the keyboard goes back to the top
+    if (!count) title.current?.focus();
+  };
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const field = email.current;
     if (!field) return;
     if (!field.value || !field.validity.valid) {
-      setError("Enter an email address, like robin@example.com.");
+      setError("Enter an email address, like robin@example.com");
       return field.focus();
     }
     setError("");
-    setSentTo(field.value);
+    setOrder({ lines, goods, postage, total, email: field.value });
+    empty();
+    title.current?.focus();
   };
 
   return (
-    <section id="basket" aria-labelledby="corner-basket-title" className="corner overflow-clip bg-(--corner-green) py-20 md:py-28" data-on="colour">
-      <div className="corner-wrap grid grid-cols-1 items-start gap-x-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-y-12">
-        <div>
-          <h2 id="corner-basket-title" className="corner-sign" data-size="big">
-            {TITLE}
+    <dialog
+      ref={drawer}
+      aria-labelledby="corner-basket-title"
+      className="corner corner-drawer"
+      onClose={() => setOpen(false)}
+      onClick={(event) => event.target === event.currentTarget && close()}
+    >
+      <div className="flex min-h-full flex-col px-5 pb-5 sm:px-7 sm:pb-7">
+        <div className="sticky top-0 z-10 -mr-3 flex items-center justify-between bg-(--corner-white) py-3 sm:py-4">
+          <h2 ref={title} id="corner-basket-title" tabIndex={-1} className="corner-h3 outline-none!">
+            {ordered ? "Thanks, that’s ordered" : "Your basket"}
           </h2>
-          {sentTo ? null : lines.length ? (
-            <ul className="mt-10 grid gap-7">
+          <button type="button" onClick={close} aria-label="Close basket" className="corner-press corner-key grid size-11 place-items-center rounded-(--corner-round)">
+            <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={1.9} aria-hidden="true" />
+          </button>
+        </div>
+
+        {lines.length ? (
+          <>
+            <ul>
               {lines.map(({ id, name, note, price, count }) => (
-                <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 sm:gap-x-6">
-                  <div>
-                    <h3 className="text-2xl sm:text-[1.75rem] font-extrabold leading-tight">{name}</h3>
-                    <p className="leading-snug">
-                      {money(price)}. {note}
-                    </p>
-                  </div>
-                  <Stepper name={name} count={count} onChange={(next) => setCount(id, next)} />
+                <li key={id} className="border-t border-(--corner-line) py-4">
+                  <p className="corner-label flex justify-between gap-6">
+                    {name}
+                    <Roll>{pounds(price * count)}</Roll>
+                  </p>
+                  <p className="corner-small mt-0.5 mb-3 max-w-[18rem] text-(--corner-muted)">{note}</p>
+                  <Stepper name={name} count={count} onChange={(next) => change(id, next)} />
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="mt-10 text-2xl font-semibold">
-              Nothing in it yet.{" "}
-              <a href="#coffees" className="corner-link">
-                Pick a coffee
-              </a>{" "}
-              or{" "}
-              <a href="#box" className="corner-link">
-                build a box
-              </a>
-              .
-            </p>
-          )}
-          <div role="status">
-            {sentTo ? (
-              <div className="mt-10 max-w-[30rem]">
-                <p className="text-[1.75rem] font-extrabold leading-tight">Thanks, that’s ordered.</p>
-                <p className="mt-3 text-xl">
-                  It goes out on {posts}. We’ve sent the receipt to {sentTo}. Reply to it if you’d like your coffee ground.
-                </p>
-              </div>
-            ) : null}
-          </div>
-        </div>
-        <ReceiptPrinter
-          className="-mx-[28%] w-[156%]! lg:sticky! lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-ml-[14%] lg:mr-0 lg:-mt-16 lg:w-[154%]!"
-          title="Corner"
-          items={printed(lines, postage)}
-          total={{ label: "Total", value: POUNDS(total) }}
-          accent="#d42f1c"
-        />
-        <div>
-          {sentTo ? (
-            <button type="button" onClick={() => (empty(), setSentTo(""))} className="corner-press rounded-full bg-(--corner-white) px-8 py-4 text-xl font-bold text-(--corner-ink) hover:bg-(--corner-sky)">
-              Start another order
-            </button>
-          ) : lines.length ? (
-            <form onSubmit={submit} noValidate>
-              <p className="flex items-baseline justify-between text-[2.75rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums md:text-[4rem]">
-                Total <span>{POUNDS(total)}</span>
-              </p>
-              <p className="mt-3">
-                {postage ? `Includes ${POUNDS(postage)} postage.` : "Postage is free on this one."} Goes out on {posts}.
-              </p>
-              <label htmlFor="corner-basket-email" className="mb-3 mt-8 block text-xl font-bold">
-                Email for the receipt
-              </label>
-              <div className="flex flex-wrap gap-3">
+            <div className="sticky bottom-0 -mb-5 mt-auto border-t border-(--corner-line) bg-(--corner-white) pt-4 pb-5 sm:-mb-7 sm:pb-7">
+              <Totals goods={goods} postage={postage}>
+                <Roll>{pounds(total)}</Roll>
+              </Totals>
+              <form onSubmit={submit} noValidate className="mt-4">
+                <label htmlFor="corner-basket-email" className="corner-small block" data-strong="">
+                  Email for the receipt
+                </label>
                 <input
                   ref={email}
                   id="corner-basket-email"
@@ -119,20 +114,56 @@ export function CornerBasket() {
                   autoComplete="email"
                   placeholder="robin@example.com"
                   aria-invalid={error ? true : undefined}
-                  aria-describedby="corner-basket-error"
-                  className="h-16 min-w-0 flex-[1_1_16rem] rounded-full bg-(--corner-white) px-7 text-xl font-semibold text-(--corner-ink) placeholder:text-(--corner-ink-soft)"
+                  aria-describedby="corner-basket-note"
+                  onChange={() => setError("")}
+                  className="corner-field mt-1.5"
                 />
-                <button type="submit" className="corner-press h-16 grow rounded-full bg-(--corner-tomato) px-9 text-2xl font-bold hover:bg-(--corner-tomato-deep) sm:grow-0">
+                <p id="corner-basket-note" role="status" className={`corner-small mt-1.5 mb-3 ${error ? "text-(--corner-tomato)" : "text-(--corner-muted)"}`}>
+                  {error || `Goes out on ${posts}.`}
+                </p>
+                <button type="submit" data-kind="main" className="corner-button corner-press w-full">
                   Place order
                 </button>
-              </div>
-              <p id="corner-basket-error" role="alert" className="mt-3 min-h-7 font-semibold">
-                {error}
-              </p>
-            </form>
-          ) : null}
-        </div>
+              </form>
+            </div>
+          </>
+        ) : ordered ? (
+          <>
+            <p>
+              It goes out on {posts}. The receipt is on its way to <span className="corner-label break-words">{ordered.email}</span>.
+            </p>
+            <ul className="my-6 border-y border-(--corner-line) py-4">
+              {ordered.lines.map(({ id, name, note, price, count }) => (
+                <li key={id} className="flex justify-between gap-6 not-first:mt-3">
+                  <span>
+                    {count} {name}
+                    <span className="corner-small block text-pretty text-(--corner-muted)">{note}</span>
+                  </span>
+                  <span className="tabular-nums">{pounds(price * count)}</span>
+                </li>
+              ))}
+            </ul>
+            <Totals goods={ordered.goods} postage={ordered.postage}>
+              <span className="tabular-nums">{pounds(ordered.total)}</span>
+            </Totals>
+            <button type="button" onClick={close} className="corner-button corner-press mt-8 w-full">
+              Back to the shop
+            </button>
+          </>
+        ) : (
+          <div className="pb-6">
+            <p>There’s nothing in it yet. Start with a bag of coffee, or build a box and the postage is free.</p>
+            <div className="mt-6 grid gap-3">
+              <a href="#coffees" onClick={close} className="corner-button corner-press">
+                See this week’s coffee
+              </a>
+              <a href="#box" onClick={close} className="corner-button corner-press">
+                Build a box
+              </a>
+            </div>
+          </div>
+        )}
       </div>
-    </section>
+    </dialog>
   );
 }

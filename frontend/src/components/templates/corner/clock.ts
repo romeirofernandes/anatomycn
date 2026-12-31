@@ -50,6 +50,13 @@ export function statusAt({ weekday, hour }: ShopTime) {
   return { open: false, until: clockFace(HOURS[(weekday + 1) % 7].opens), day: "tomorrow" };
 }
 
+/** Days that keep the same hours, said once: Monday to Thursday, 8am to 6pm. */
+export const HOURS_IN_SHORT = HOURS.reduce<{ from: string; to: string; hours: string }[]>((rows, { day, opens, closes }) => {
+  const hours = `${clockFace(opens)} to ${clockFace(closes)}`;
+  const last = rows.at(-1);
+  return last?.hours === hours ? [...rows.slice(0, -1), { ...last, to: day }] : [...rows, { from: day, to: day, hours }];
+}, []).map(({ from, to, hours }) => ({ days: from === to ? from : `${from} to ${to}`, hours }));
+
 /* ————— the post ————— */
 
 const CUT_OFF = 17;

@@ -1,18 +1,18 @@
 "use client";
 
 import * as React from "react";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Parcel } from "@/components/anatomy/parcel/parcel";
-import { useBasket } from "@/components/templates/corner/use-basket";
 import { nextPost, say, useShopTime } from "@/components/templates/corner/clock";
 import { BOXES, money, type Box, type BoxItem } from "@/components/templates/corner/stock";
+import { useBasket } from "@/components/templates/corner/use-basket";
 import "@/components/templates/corner/corner.css";
 
 const TITLE = "Build a box";
+const NOTE = "Two coffees every week, or four things off the shelves just once. Either way the postage is on us.";
 const NUMBERS = ["none", "one", "two", "three", "four"];
 const PICKED: Record<Box["id"], string[]> = { coffee: ["side-door", "night-shift"], pantry: ["beans", "oil", "jam", "tea"] };
-
-const CHOICE =
-  "corner-press relative flex items-center rounded-full bg-(--corner-tomato-deep) has-checked:bg-(--corner-white) has-checked:text-(--corner-ink)";
 
 const cardOf = (box: Box, inside: BoxItem[]) => {
   const names = inside.map(({ short }) => short);
@@ -20,18 +20,27 @@ const cardOf = (box: Box, inside: BoxItem[]) => {
   return said ? said[0].toUpperCase() + said.slice(1) : "Nothing in here yet";
 };
 
+function Tick() {
+  return (
+    <span aria-hidden="true" className="corner-choice-tick">
+      <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={3} />
+    </span>
+  );
+}
+
 export function CornerBox() {
   const { add } = useBasket();
   const [kind, setKind] = React.useState<Box["id"]>("coffee");
   const [picked, setPicked] = React.useState(PICKED);
-  const [name, setName] = React.useState("Robin Hale");
+  const [name, setName] = React.useState("");
   const [tried, setTried] = React.useState<"" | "short" | "added">("");
-  const posts = nextPost(useShopTime());
+  const posts = say(nextPost(useShopTime()), { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 
   const box = BOXES.find(({ id }) => id === kind) ?? BOXES[0];
   const inside = picked[kind].flatMap((id) => box.items.find((item) => item.id === id) ?? []);
   const short = box.pick - inside.length;
-  const kilos = inside.reduce((sum, { grams }) => sum + grams, 0) / 1000;
+  const kilos = `${(inside.reduce((sum, { grams }) => sum + grams, 0) / 1000).toFixed(1)} kg`;
+  const card = cardOf(box, inside);
 
   const toggle = (id: string) => {
     setTried("");
@@ -45,86 +54,103 @@ export function CornerBox() {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (short > 0) return setTried("short");
-    const card = cardOf(box, inside);
     const to = name.trim();
-    add({ id: [kind, ...inside.map(({ id }) => id).sort(), to].join("/"), name: box.name, note: to ? `${card}, for ${to}` : card, price: box.price, postFree: true });
+    add({
+      id: [kind, ...inside.map(({ id }) => id).sort(), to].join("/"),
+      name: box.name,
+      note: `${card}${to ? `, for ${to}` : ""}. ${box.id === "coffee" ? "Every week until you stop it." : "Just once."}`,
+      price: box.price,
+      postFree: true,
+    });
     setTried("added");
   };
 
   return (
-    <section id="box" aria-labelledby="corner-box-title" className="corner overflow-clip bg-(--corner-tomato) py-20 md:py-28" data-on="colour">
+    <section id="box" aria-labelledby="corner-box-title" className="corner bg-(--corner-sky) pt-16 md:pt-28">
       <div className="corner-wrap">
-        <h2 id="corner-box-title" className="corner-sign" data-size="huge">
+        <h2 id="corner-box-title" className="corner-h2">
           {TITLE}
         </h2>
-        <form onSubmit={submit} className="mt-10 grid grid-cols-1 gap-x-10 gap-y-9 lg:mt-14 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
-          <fieldset>
-            <legend className="mb-4 text-2xl font-bold">Which box?</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {BOXES.map(({ id, name: label, how, price }) => (
-                <label key={id} className={`${CHOICE} rounded-[1.75rem]! px-6 py-5`}>
-                  <input type="radio" name="corner-box-kind" className="sr-only" checked={kind === id} onChange={() => (setKind(id), setTried(""))} />
-                  <span>
-                    <span className="block text-[1.75rem] font-extrabold leading-tight">
-                      {label}, {money(price)}
+        <p className="corner-lead mt-4 max-w-[36rem]">{NOTE}</p>
+        <form onSubmit={submit} className="mt-10 grid rounded-(--corner-round-panel) bg-(--corner-white) md:mt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="grid content-start gap-10 px-5 pt-6 sm:p-8 lg:p-10">
+            <fieldset>
+              <legend className="corner-h3">1. Choose a box</legend>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {BOXES.map(({ id, name: label, how, price }) => (
+                  <label key={id} className="corner-choice corner-press">
+                    <input type="radio" name="corner-box-kind" className="sr-only" checked={kind === id} onChange={() => (setKind(id), setTried(""))} />
+                    <span>
+                      <span className="corner-label block">
+                        {label}, {money(price)}
+                      </span>
+                      <span className="corner-small block text-(--corner-muted)">{how}</span>
                     </span>
-                    {how}
-                  </span>
-                </label>
-              ))}
+                    <Tick />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset aria-describedby="corner-box-hint">
+              <legend className="corner-h3">2. Pick {NUMBERS[box.pick]} things to go in it</legend>
+              <p id="corner-box-hint" className="corner-small mt-1 text-(--corner-muted)">
+                {short > 0 ? `Room for ${NUMBERS[short]} more.` : "That’s full. Pick another and it swaps with your first."}
+              </p>
+              <div className={`mt-4 grid gap-3 ${kind === "pantry" ? "grid-cols-2 sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+                {box.items.map((item) => (
+                  <label key={item.id} data-tight={kind === "pantry" || undefined} className="corner-choice corner-press">
+                    <input type="checkbox" className="sr-only" checked={picked[kind].includes(item.id)} onChange={() => toggle(item.id)} />
+                    <span className="corner-label">
+                      {item.name}
+                      <span className="corner-small block font-normal text-(--corner-muted)">{item.note}</span>
+                    </span>
+                    <Tick />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div>
+              <label htmlFor="corner-box-name" className="corner-h3 block">
+                3. Who’s it for?
+              </label>
+              <p id="corner-box-name-hint" className="corner-small mt-1 text-(--corner-muted)">
+                We’ll write it on the label.
+              </p>
+              <input
+                id="corner-box-name"
+                name="recipient"
+                autoComplete="name"
+                maxLength={16}
+                placeholder="Robin Hale"
+                aria-describedby="corner-box-name-hint"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className="corner-field mt-4"
+              />
             </div>
-          </fieldset>
-          <fieldset>
-            <legend className="text-2xl font-bold">Pick {NUMBERS[box.pick]}</legend>
-            <p className="mb-4">One more than that swaps out the first.</p>
-            <div className="flex flex-wrap gap-2.5">
-              {box.items.map((item) => (
-                <label key={item.id} className={`${CHOICE} min-h-12 px-5 text-xl font-bold`}>
-                  <input type="checkbox" className="sr-only" checked={picked[kind].includes(item.id)} onChange={() => toggle(item.id)} />
-                  {item.name}
-                </label>
-              ))}
+          </div>
+          <div className="flex flex-col p-5 sm:p-8 lg:p-10 lg:pl-0">
+            <div className="mx-auto my-auto aspect-4/3 w-full max-w-[30rem]">
+              <Parcel brand="Corner" to={name.trim() || "You"} status={`Posts ${posts}`} tracking={`${box.name} ${kilos}`} message={card} accent="#0b6b3a" />
             </div>
-          </fieldset>
-          <div className="relative -mx-[14%] lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:mx-0">
-            <Parcel
-              className="lg:absolute! lg:-left-[6%] lg:-top-24 lg:w-[122%]!"
-              brand="Corner"
-              to={name.trim() || "You"}
-              status={`Posts ${say(posts, { weekday: "short", day: "numeric", month: "short" }).replace(",", "")}`}
-              tracking={`${box.name} ${kilos.toFixed(1)} kg`}
-              message={cardOf(box, inside)}
-              accent="#0b6b3a"
-            />
-          </div>
-          <div>
-            <label htmlFor="corner-box-name" className="mb-3 block text-2xl font-bold">
-              Who’s it for?
-            </label>
-            <input
-              id="corner-box-name"
-              name="recipient"
-              autoComplete="name"
-              maxLength={16}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className="h-16 w-full rounded-full bg-(--corner-white) px-7 text-2xl font-bold text-(--corner-ink)"
-            />
-          </div>
-          <div>
-            <button type="submit" className="corner-press w-full rounded-full bg-(--corner-ink) px-8 py-5 text-2xl font-bold hover:bg-(--corner-green)">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 pt-6">
+              {[
+                { term: "Inside", value: card },
+                { term: "Weight", value: kilos },
+                { term: "Posted", value: posts },
+              ].map(({ term, value }) => (
+                <div key={term} className="col-span-2 grid grid-cols-subgrid border-t border-(--corner-line) py-2.5">
+                  <dt className="text-(--corner-muted)">{term}</dt>
+                  <dd className="text-right tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <button type="submit" data-kind="main" className="corner-button corner-press mt-3 w-full">
               Add to basket, {money(box.price)}
             </button>
-            <p role="status" className="mt-4 min-h-8 text-xl font-semibold leading-snug">
-              {tried === "short" ? `There’s room for ${NUMBERS[short]} more. Pick ${short > 1 ? "them" : "it"} and we’ll send the box.` : null}
-              {tried === "added" ? (
-                <>
-                  {box.name} added.{" "}
-                  <a href="#basket" className="corner-link">
-                    See your basket
-                  </a>
-                </>
-              ) : null}
+            <p role="status" className="corner-small mt-3 min-h-6 text-center">
+              {tried === "short" ? `Pick ${NUMBERS[short]} more and it’s ready to go.` : null}
+              {tried === "added" ? `${box.name} added to your basket.` : null}
             </p>
           </div>
         </form>
