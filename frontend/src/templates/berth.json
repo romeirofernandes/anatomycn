@@ -6,8 +6,8 @@
   "uses": ["Hosting and deploy platforms", "Developer tools with a CLI", "Managed databases", "Usage-priced infrastructure"],
   "sections": [
     { "slug": "header", "name": "Header", "what": "A slim sticky bar that marks the current section, and a full sheet on phones." },
-    { "slug": "hero", "name": "Hero", "what": "A headline and install command, over a crane that sets down a container named by the reader." },
-    { "slug": "deploy", "name": "Deploy walkthrough", "what": "Four steps that stay in view while the terminal beside them changes, by scrolling or by choice." },
+    { "slug": "hero", "name": "Hero", "what": "A line of words over a harbour from edge to edge, where a crane ships the container you name." },
+    { "slug": "deploy", "name": "Deploy walkthrough", "what": "One terminal session that runs as you scroll, while a diagram above it assembles what the commands make." },
     { "slug": "postgres", "name": "Postgres", "what": "Seven days on a line: slide to a minute and copy the command that restores it." },
     { "slug": "regions", "name": "Regions", "what": "A latency table that recalculates as regions are ticked, with the same cities pinned on a globe." },
     { "slug": "pricing", "name": "Pricing", "what": "A bill with its controls in the rows, next to the unit prices, and a total that rolls." },

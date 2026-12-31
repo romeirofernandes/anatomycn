@@ -1,3 +1,6 @@
+"use client";
+
+import * as React from "react";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import "@/components/templates/berth/berth.css";
@@ -67,19 +70,39 @@ export function Questions() {
 
           <div className="pt-12 pb-16 lg:py-24">
             <div className="border-b border-(--berth-line) lg:-mt-5 lg:border-b-0">
-              {QUESTIONS.map(({ question, answer }, i) => (
-                <details key={question} open={i === 0} className="berth-question border-(--berth-line) not-first:border-t max-lg:border-t">
-                  <summary className="flex min-h-16 rounded-lg items-center justify-between gap-6 py-4">
-                    <h3 className="berth-h3">{question}</h3>
-                    <HugeiconsIcon icon={PlusSignIcon} size={20} strokeWidth={1.75} className="shrink-0 text-(--berth-muted)" aria-hidden="true" />
-                  </summary>
-                  <p className="max-w-[60ch] pb-6 text-pretty text-(--berth-muted)">{answer}</p>
-                </details>
+              {QUESTIONS.map((each, i) => (
+                <Question key={each.question} {...each} first={i === 0} />
               ))}
             </div>
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function Question({ question, answer, first }: { question: string; answer: string; first: boolean }) {
+  const [open, setOpen] = React.useState(first);
+  const id = React.useId();
+  return (
+    <div className="border-(--berth-line) not-first:border-t max-lg:border-t">
+      <h3 className="berth-h3">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-16 w-full cursor-pointer items-center justify-between gap-6 rounded-lg py-4 text-start"
+        >
+          {question}
+          <HugeiconsIcon icon={PlusSignIcon} size={20} strokeWidth={1.75} className="berth-plus shrink-0 text-(--berth-muted)" aria-hidden="true" />
+        </button>
+      </h3>
+      <div id={id} className="berth-answer" data-open={open}>
+        <div>
+          <p className="max-w-[60ch] pb-6 text-pretty text-(--berth-muted)">{answer}</p>
+        </div>
+      </div>
+    </div>
   );
 }

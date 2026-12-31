@@ -4,6 +4,7 @@ import * as React from "react";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { DeskGlobe } from "@/components/anatomy/desk-globe/desk-globe";
+import { useArrived } from "@/components/templates/berth/arrived";
 import { CopyCommand } from "@/components/templates/berth/copy-command";
 import { Rolling } from "@/components/templates/berth/rolling";
 import "@/components/templates/berth/berth.css";
@@ -20,6 +21,9 @@ const REGIONS = [
   { code: "syd", city: "Sydney", trips: [272, 268, 202, 312, 150, 94, 106, 2] },
 ];
 const MOST = 4;
+/** closer than this, two flags would stand on top of each other */
+const CLOSE = 20;
+const FLAGS = 3;
 /** the longest trip there is, which fills the bar */
 const FAR = 326;
 /** the smallest container, for a month */
@@ -27,8 +31,22 @@ const SMALLEST = 7.665;
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
+/** The regions that get a flag. Of two that stand too close together the later one goes without. */
+function flagged(picked: number[]) {
+  const flags = [...picked];
+  while (flags.length > 2) {
+    const nearest = flags.map((at, i) => Math.min(...flags.slice(0, i).map((other) => REGIONS[at]!.trips[other]!)));
+    const crowded = nearest.indexOf(Math.min(...nearest));
+    if (flags.length <= FLAGS && nearest[crowded]! >= CLOSE) break;
+    flags.splice(crowded, 1);
+  }
+  return flags;
+}
+
 export function Regions() {
   const [picked, setPicked] = React.useState([0, 2]);
+  const table = React.useRef<HTMLTableElement>(null);
+  const arrived = useArrived(table);
   const cities = picked.map((at) => REGIONS[at]!.city);
 
   const toggle = (at: number) => setPicked((now) => (now.includes(at) ? now.filter((other) => other !== at) : [...now, at]));
@@ -45,7 +63,7 @@ export function Regions() {
               Tick up to four regions and see how far everyone else has to go. The price is the same in all eight.
             </p>
 
-            <table className="mt-10 w-full border-b border-(--berth-line) text-start">
+            <table ref={table} data-arrived={arrived} className="mt-10 w-full border-b border-(--berth-line) text-start">
               <caption className="sr-only">Round trip to the nearest region you picked, by city</caption>
               <thead>
                 <tr className="berth-small text-(--berth-muted) *:pb-2 *:text-start *:font-normal">
@@ -82,11 +100,15 @@ export function Regions() {
                           <span className={on ? "berth-strong" : ""}>{city}</span>
                         </label>
                       </th>
-                      <td className={on ? "" : "text-(--berth-muted)"}>{on ? "Here" : REGIONS[nearest]!.city}</td>
+                      <td className={on ? "" : "text-(--berth-muted)"}>
+                        <span key={on ? "here" : nearest} className="berth-arrive">
+                          {on ? "Here" : REGIONS[nearest]!.city}
+                        </span>
+                      </td>
                       <td aria-hidden="true" className="hidden w-[30%] sm:table-cell">
                         <span
-                          className={`block h-1.5 origin-left rounded-[1px] transition-transform duration-250 ease-(--berth-ease) motion-reduce:transition-none rtl:origin-right ${on ? "bg-(--berth-orange)" : "bg-(--berth-edge)"}`}
-                          style={{ transform: `scaleX(${trips[nearest]! / FAR})` }}
+                          className={`berth-trip ${on ? "bg-(--berth-orange)" : "bg-(--berth-edge)"}`}
+                          style={{ "--berth-far": trips[nearest]! / FAR } as React.CSSProperties}
                         />
                       </td>
                       <td className="w-18 text-end whitespace-nowrap">
@@ -104,7 +126,7 @@ export function Regions() {
           <div className="flex flex-col justify-between pt-8 pb-16 lg:pt-20 lg:pb-28">
             <div className="-mx-[8%] aspect-4/3 lg:-mx-[14%]">
               <DeskGlobe
-                places={cities}
+                places={flagged(picked).map((at) => REGIONS[at]!.city)}
                 title={picked.length === 1 ? "Running in 1 region" : `Running in ${picked.length} regions`}
                 line={`Postgres lives in ${cities[0]}`}
                 accent="#f4692a"

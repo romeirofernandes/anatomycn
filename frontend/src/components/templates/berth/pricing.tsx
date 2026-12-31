@@ -3,6 +3,7 @@
 import * as React from "react";
 import { MinusSignIcon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useArrived } from "@/components/templates/berth/arrived";
 import { Rolling } from "@/components/templates/berth/rolling";
 import "@/components/templates/berth/berth.css";
 
@@ -41,6 +42,8 @@ export function Pricing() {
   const [traffic, setTraffic] = React.useState(200);
   const [minutes, setMinutes] = React.useState(400);
 
+  const bill = React.useRef<HTMLFormElement>(null);
+  const arrived = useArrived(bill);
   const postgres = DATABASES[database]!;
   const cost = {
     containers: machine(SIZES[size]!) * containers * regions,
@@ -58,8 +61,8 @@ export function Pricing() {
         </h2>
         <p className="berth-lead mt-4 max-w-[58ch]">Billed by the second, with no seats and no plans. Set it to what you run and read the bill.</p>
 
-        <form className="mt-12 border-t border-(--berth-ink)" onSubmit={(event) => event.preventDefault()}>
-          <Row title="Containers" units={UNITS.containers} cost={cost.containers}>
+        <form ref={bill} className="mt-12 border-t border-(--berth-ink)" onSubmit={(event) => event.preventDefault()}>
+          <Row title="Containers" units={UNITS.containers} cost={cost.containers} empty={!arrived}>
             <div className="grid gap-5">
               <Choice legend="Container size" name="berth-size" options={SIZES} value={size} onChange={setSize} />
               <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -68,13 +71,13 @@ export function Pricing() {
               </div>
             </div>
           </Row>
-          <Row title="Postgres" units={UNITS.postgres} cost={cost.postgres}>
+          <Row title="Postgres" units={UNITS.postgres} cost={cost.postgres} empty={!arrived}>
             <Choice legend="Postgres size" name="berth-database" options={DATABASES} value={database} onChange={setDatabase} />
           </Row>
-          <Row title="Traffic out" units={UNITS.traffic} cost={cost.traffic}>
+          <Row title="Traffic out" units={UNITS.traffic} cost={cost.traffic} empty={!arrived}>
             <Slider id="berth-traffic" label="Traffic out a month" unit="GB" most={2000} step={50} value={traffic} onChange={setTraffic} />
           </Row>
-          <Row title="Builds" units={UNITS.builds} cost={cost.builds}>
+          <Row title="Builds" units={UNITS.builds} cost={cost.builds} empty={!arrived}>
             <Slider id="berth-builds" label="Build time a month" unit="minutes" most={4000} step={100} value={minutes} onChange={setMinutes} />
           </Row>
 
@@ -84,7 +87,7 @@ export function Pricing() {
               <span className="text-(--berth-muted)">New accounts start with $20 of credit.</span>
             </p>
             <output htmlFor="berth-traffic berth-builds" className="berth-h1">
-              <Rolling value={total} />
+              <Rolling value={total} empty={!arrived} />
             </output>
           </div>
         </form>
@@ -93,10 +96,10 @@ export function Pricing() {
   );
 }
 
-type RowProps = { title: string; units: string[]; cost: number; children: React.ReactNode };
+type RowProps = { title: string; units: string[]; cost: number; empty: boolean; children: React.ReactNode };
 
 /** one line of the bill: what it is and what a unit costs, how much of it, what that comes to */
-function Row({ title, units, cost, children }: RowProps) {
+function Row({ title, units, cost, empty, children }: RowProps) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-5 border-b border-(--berth-line) py-7 last-of-type:border-b-0 lg:grid-cols-12">
       <div className="lg:col-span-4">
@@ -109,7 +112,7 @@ function Row({ title, units, cost, children }: RowProps) {
       </div>
       <div className="max-lg:col-span-2 max-lg:row-start-2 lg:col-span-6">{children}</div>
       <p className="berth-h3 text-end lg:col-span-2">
-        <Rolling value={dollars.format(cost)} />
+        <Rolling value={dollars.format(cost)} empty={empty} />
       </p>
     </div>
   );
