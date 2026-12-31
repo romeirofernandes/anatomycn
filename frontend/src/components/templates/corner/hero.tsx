@@ -1,25 +1,28 @@
 "use client";
 
 import * as React from "react";
-import { ShopFront } from "@/components/anatomy/shop-front/shop-front";
-import { TextureGradient } from "@/components/anatomy/texture-gradient/texture-gradient";
-import { statusAt, useShopTime } from "@/components/templates/corner/clock";
+import { useReducedMotion, useSpring } from "motion/react";
+import { clockFace, statusAt, useShopTime } from "@/components/templates/corner/clock";
+import { DAWN, DUSK, lightAt, NIGHTFALL } from "@/components/templates/corner/day";
+import { DaySlider } from "@/components/templates/corner/day-slider";
+import { KeptShop } from "@/components/templates/corner/kept-shop";
+import { StreetBefore, StreetBehind, StreetGlow, StreetGround, StreetShadows } from "@/components/templates/corner/street";
+import { streetShadows } from "@/components/templates/corner/street-plan";
 import "@/components/templates/corner/corner.css";
 
-const TITLE = "Groceries on the corner, coffee in the post";
-const INTRO = "We’re a small grocer in Aldermouth with a coffee roaster in the back room. Come in for bread and butter beans, or have a box sent anywhere in the UK.";
+const TITLE = ["Groceries on the corner,", "coffee in the post"];
+const INTRO = "A small grocer in Aldermouth with a coffee roaster out the back.";
 const MAIN = { label: "Build a box", href: "#box" };
 const OTHER = { label: "See this week’s coffee", href: "#coffees" };
 
-/* a printed poster: plain sky for most of the list, so the dots only start past the words */
-const SKY = "#e4f2fa";
-const POSTER = [SKY, SKY, SKY, SKY, "#faf0dc", "#f9e0bf"];
+const NOON = lightAt(13) as React.CSSProperties;
+const STARS = [[6, 9], [14, 24], [21, 7], [33, 4], [47, 6], [61, 3.5], [70, 8], [83, 30], [94, 12], [97, 34]];
 
-/** Where the shop front meets the page. The only scalloped edge there is. */
+/** Where the street meets the shelves: the edge of an awning. */
 function Scallops() {
   const id = React.useId();
   return (
-    <svg aria-hidden="true" className="absolute inset-x-0 -bottom-px h-5 w-full">
+    <svg aria-hidden="true" className="absolute inset-x-0 -bottom-px z-10 h-5 w-full">
       <defs>
         <pattern id={id} width="56" height="20" patternUnits="userSpaceOnUse">
           <path d="M0 0A28 19 0 0 0 56 0V20H0Z" fill="var(--corner-white)" />
@@ -31,38 +34,92 @@ function Scallops() {
 }
 
 export function CornerHero() {
-  const { open, until, day } = statusAt(useShopTime());
+  const now = useShopTime();
+  const calm = useReducedMotion();
+  const [picked, setPicked] = React.useState<number | null>(null);
+  const hour = picked ?? now.hour;
+  const { open, until, day } = statusAt({ ...now, hour });
+
+  const scene = React.useRef<HTMLDivElement>(null);
+  const shadows = React.useRef<SVGPathElement>(null);
+  // the page opens at first light, and the day runs on to the time it really is
+  const sun = useSpring(DAWN, { stiffness: 70, damping: 20, mass: 0.9 });
+
+  React.useLayoutEffect(() => {
+    const lit = [...(scene.current?.querySelectorAll<HTMLElement>("[data-lit-by-day]") ?? [])];
+    const paint = (time: number) => {
+      const light = Object.entries(lightAt(time));
+      // only on what uses it: set on the whole street, every block in it would be worked out again
+      lit.forEach((el) => light.forEach(([name, value]) => el.style.setProperty(name, value)));
+      scene.current?.setAttribute("data-dark", String(time > NIGHTFALL));
+      shadows.current?.setAttribute("d", streetShadows(time));
+    };
+    paint(sun.get());
+    return sun.on("change", paint);
+  }, [sun]);
+
+  React.useEffect(() => {
+    const to = Math.min(DUSK, Math.max(DAWN, hour));
+    if (calm) sun.jump(to);
+    else sun.set(to);
+  }, [hour, calm, sun]);
 
   return (
-    <section id="top" aria-labelledby="corner-hero-title" className="corner relative overflow-x-clip bg-(--corner-sky)">
-      <TextureGradient className="absolute! inset-0" colors={POSTER} shape="linear" surface="halftone" angle={58} speed={0.4} />
-      <div className="corner-wrap relative z-10 grid items-center gap-x-8 gap-y-4 pt-12 pb-12 lg:grid-cols-2 lg:pt-10 lg:pb-14">
-        <div className="lg:pb-6">
-          <h1 id="corner-hero-title" className="corner-h1">
-            {TITLE}
-          </h1>
-          <p className="corner-lead mt-6 max-w-[31rem]">{INTRO}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a href={MAIN.href} data-kind="main" className="corner-button corner-press">
-              {MAIN.label}
-            </a>
-            <a href={OTHER.href} data-on="sky" className="corner-button corner-press">
-              {OTHER.label}
-            </a>
+    <section id="top" aria-labelledby="corner-hero-title" className="corner corner-hero bg-(--corner-white)">
+      <div ref={scene} className="corner-scene">
+        <div className="corner-picture" aria-hidden="true">
+          <div className="corner-sky" data-lit-by-day="" style={NOON}>
+            {STARS.map(([x, y]) => (
+              <i key={x} className="corner-star" style={{ left: `${x}%`, top: `${y}%` }} />
+            ))}
+            <i className="corner-sun" />
+          </div>
+          <div className="corner-stand">
+            <StreetGround />
+          </div>
+          <div className="corner-stand" data-lit-by-day="" style={NOON}>
+            <StreetShadows ref={shadows} />
+          </div>
+          <div className="corner-stand">
+            <StreetBehind />
+          </div>
+          <div className="corner-stand">
+            <KeptShop open={open} board={open ? `Open until ${until} today` : `Back at ${until}`} />
+          </div>
+          <div className="corner-stand pointer-events-none">
+            <StreetBefore />
+          </div>
+          <div className="corner-tint" data-lit-by-day="" style={NOON} />
+          <i className="corner-moon" data-lit-by-day="" style={NOON} />
+          <div className="corner-stand corner-glow pointer-events-none" data-lit-by-day="" style={NOON}>
+            <StreetGlow open={open} />
           </div>
         </div>
-        <div className="-mx-[6%] -mb-18 aspect-4/3 sm:mx-auto sm:w-full sm:max-w-[36rem] lg:-mr-[24%] lg:-mb-24 lg:-ml-[6%] lg:w-[130%] lg:max-w-none">
-          <ShopFront
-            name="Corner"
-            line="Coffee and groceries"
-            open={open ? "Open" : `Back ${until}`}
-            closed="Closed"
-            board={open ? `Open until ${until} today` : `Back at ${until} ${day}`}
-            accent="#0b6b3a"
-          />
+        <div className="corner-wrap corner-words relative z-10 text-center">
+          <h1 id="corner-hero-title" className="corner-h1">
+            {TITLE[0]} <br className="max-sm:hidden" />
+            {TITLE[1]}
+          </h1>
+          <p className="corner-lead mx-auto mt-4 max-w-[19rem] text-balance sm:max-w-none">{INTRO}</p>
+        </div>
+        <Scallops />
+      </div>
+      <div className="corner-wrap grid items-center gap-x-12 gap-y-5 pt-3 pb-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <DaySlider hour={hour} today={now} picked={picked !== null} onPick={setPicked}>
+          {picked === null ? "It’s" : "At"} {clockFace(hour)}, <span className="max-sm:hidden">we’re </span>
+          {open ? "open" : "shut"} until {until}
+          {open || day === "today" ? null : <span className="max-sm:hidden"> {day}</span>}
+        </DaySlider>
+        <div className="flex gap-3">
+          <a href={MAIN.href} data-kind="main" className="corner-button corner-press max-sm:px-4!">
+            {MAIN.label}
+          </a>
+          <a href={OTHER.href} className="corner-button corner-press max-sm:flex-1 max-sm:px-3!">
+            <span className="sm:hidden">This week’s coffee</span>
+            <span className="max-sm:hidden">{OTHER.label}</span>
+          </a>
         </div>
       </div>
-      <Scallops />
     </section>
   );
 }

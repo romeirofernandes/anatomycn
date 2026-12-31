@@ -64,9 +64,15 @@ html:has(.corner-drawer[open]) {
 }
 
 .corner-h1 {
-  font-size: clamp(2.625rem, 1.35rem + 4.2vw, 4.75rem);
+  font-size: clamp(2.625rem, 1.35rem + 4.2vw, 5.25rem);
   line-height: 1.03;
   letter-spacing: -0.024em;
+}
+
+@media (max-width: 22.4rem) {
+  .corner-h1 {
+    font-size: 2.25rem;
+  }
 }
 
 .corner-h2 {
@@ -242,7 +248,7 @@ html:has(.corner-drawer[open]) {
   }
 }
 
-/* ————— add, then how many: two layers in one place, so the row never moves ————— */
+/* ————— two things in one place, one at a time ————— */
 
 .corner-swap {
   display: grid;
@@ -260,15 +266,68 @@ html:has(.corner-drawer[open]) {
   opacity: 0;
 }
 
-.corner-roll {
-  display: inline-block;
+/* an add button is one plate: its word leaves to the side as the keys come out of the middle */
+.corner-add {
+  position: relative;
+  width: 8rem;
+  height: 2.75rem;
+  overflow: clip;
+  border-radius: var(--corner-round);
+  background: var(--corner-sky);
+}
+
+.corner-add > button,
+.corner-stepper > * {
   transition:
-    opacity 180ms ease,
-    transform 180ms var(--corner-out);
+    opacity 160ms ease,
+    transform 280ms var(--corner-out),
+    background-color 150ms ease;
+}
+
+.corner-add > button {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+
+.corner-add > .corner-stepper {
+  position: absolute;
+  inset: 0;
+  background: none;
+}
+
+.corner-add > button[inert],
+.corner-stepper[inert] > * {
+  opacity: 0;
+}
+
+/* a price or a count, each figure on a wheel of its own */
+.corner-roll {
+  display: inline-flex;
+  overflow: clip;
+  vertical-align: bottom;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.corner-roll > span {
+  display: block;
+  height: 1.6em;
+}
+
+.corner-wheel > span {
+  display: grid;
+  transform: translateY(calc(var(--corner-figure) * -10%));
+  transition: transform 420ms var(--corner-out);
+}
+
+.corner-roll,
+.corner-wheel {
+  transition: opacity 180ms ease;
 }
 
 @starting-style {
-  .corner-roll {
+  .corner-wheel {
     opacity: 0;
   }
 }
@@ -312,6 +371,355 @@ html:has(.corner-drawer[open]) {
   transition:
     transform 220ms var(--corner-out),
     opacity 150ms ease;
+}
+
+/* ————— the street: sky, ground, shop and light, one over the other ————— */
+
+.corner-hero {
+  /* what the header and the day's rail take, so the two fill the first screen with it */
+  --corner-taken: 15.5rem;
+}
+
+.corner-scene {
+  --corner-picture: max(33rem, calc(100svh - var(--corner-taken)));
+  position: relative;
+  height: var(--corner-picture);
+  padding-top: clamp(1.5rem, 4.6svh, 3.5rem);
+  overflow: clip;
+}
+
+.corner-words {
+  transition: color 160ms linear;
+}
+
+.corner-scene[data-dark="true"] .corner-words {
+  color: var(--corner-white);
+}
+
+.corner-picture,
+.corner-sky,
+.corner-tint {
+  position: absolute;
+  inset: 0;
+}
+
+.corner-picture {
+  isolation: isolate;
+  overflow: clip;
+}
+
+.corner-sky {
+  background: linear-gradient(var(--corner-high) 8%, var(--corner-low) 72%);
+}
+
+/* each layer is painted once and laid over the last, so the light can move without them */
+.corner-stand,
+.corner-tint {
+  will-change: transform;
+}
+
+.corner-tint {
+  background: var(--corner-tint);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.corner-sun,
+.corner-moon,
+.corner-star {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.corner-sun {
+  top: -2.75rem;
+  left: 4%;
+  width: 5.5rem;
+  height: 5.5rem;
+  background: color-mix(in oklab, #ffe9ad, #ff9c5a calc(var(--corner-sun-low) * 100%));
+  transform: translate(calc(var(--corner-sun-x) * 86vw), calc(var(--corner-sun-y) * 27rem));
+}
+
+.corner-moon {
+  top: 6%;
+  right: 15%;
+  width: 3.25rem;
+  height: 3.25rem;
+  box-shadow: inset -0.85rem 0.35rem 0 0 #fff6df;
+  opacity: var(--corner-moon);
+  transform: translateY(calc((1 - var(--corner-moon)) * 4rem)) rotate(12deg);
+}
+
+.corner-star {
+  width: 3px;
+  height: 3px;
+  background: var(--corner-white);
+  opacity: calc(var(--corner-dark) * 0.8);
+}
+
+/* every layer of the street sits on the shop's own box, and draws far past it */
+.corner-stand {
+  --corner-shop: calc((var(--corner-picture) - 17.75rem) * 1.44);
+  position: absolute;
+  bottom: calc(var(--corner-shop) * -0.012);
+  left: calc(50% - var(--corner-shop) / 2);
+  width: var(--corner-shop);
+}
+
+.corner-stand svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* the shop's slab becomes part of the pavement: same stone, no shadow of its own */
+.corner-stand [data-paint="grey"] {
+  --top: #d9dedb;
+  --left: #bcc5c3;
+  --right: #9ba7a7;
+  --rim: #eef1ef;
+  --seam: #7d8b8a;
+}
+
+.corner-stand .figure-shadow {
+  display: none;
+}
+
+.corner-town [data-paint="beige"] {
+  --top: #f3ead9;
+  --left: #efe0c6;
+  --right: #cdb996;
+  --rim: #fffaf0;
+  --seam: #96835f;
+}
+
+.corner-town [data-paint="glass"] {
+  --left: #8fb0bd;
+}
+
+.corner-road {
+  fill: #a9bbbd;
+}
+
+.corner-grass {
+  fill: #a8cba0;
+}
+
+.corner-paint {
+  fill: #f6f8f7;
+}
+
+.corner-joints {
+  fill: none;
+  stroke: #7d8b8a;
+  stroke-width: 0.7;
+  opacity: 0.5;
+}
+
+.corner-shadows {
+  fill: #12352a;
+  opacity: var(--corner-shade);
+}
+
+.corner-tree[data-tone="deep"] {
+  fill: #2f6b45;
+}
+
+.corner-tree[data-tone="leaf"] {
+  fill: #468556;
+}
+
+.corner-tree[data-tone="lit"] {
+  fill: #68a06c;
+}
+
+.corner-glow {
+  opacity: var(--corner-glow);
+}
+
+.corner-glow-shop {
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+
+.corner-glow-shop[data-open] {
+  opacity: 1;
+}
+
+/* shut: nothing lit, and the board still says when to come back */
+.corner-shop[data-shut] [data-part="night"] {
+  opacity: 1 !important;
+}
+
+.corner-shop[data-shut] [data-part="light"] {
+  opacity: 0 !important;
+}
+
+.corner-shop[data-shut] [data-part="words"] {
+  opacity: 1 !important;
+  transition: opacity 400ms ease;
+}
+
+/* ————— the day's rail ————— */
+
+.corner-day {
+  --corner-thumb: 2.5rem;
+}
+
+.corner-rail {
+  position: relative;
+  overflow-x: clip;
+  height: 2.75rem;
+}
+
+.corner-rail > span {
+  position: absolute;
+  pointer-events: none;
+}
+
+.corner-rail-line {
+  inset: calc(50% - 2px) 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--corner-sky-deep);
+}
+
+/* the centre of the thumb runs between two points half its width in, and so does the awning */
+.corner-rail-open {
+  --corner-run: (100% - var(--corner-thumb));
+  top: calc(50% - 0.5rem);
+  left: calc(var(--corner-thumb) / 2 + var(--corner-run) * var(--corner-opens));
+  width: calc(var(--corner-run) * (var(--corner-closes) - var(--corner-opens)));
+  height: 1rem;
+  border-radius: 0.1875rem;
+  background: repeating-linear-gradient(90deg, var(--corner-green) 0 0.75rem, #f1ebdc 0.75rem 1.5rem);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 0.375rem) no-repeat,
+    radial-gradient(0.375rem at 50% 0, #000 97%, #0000) bottom left / 0.75rem 0.375rem repeat-x;
+}
+
+.corner-rail-thumb {
+  top: calc(50% - var(--corner-thumb) / 2);
+  left: 0;
+  display: grid;
+  width: 100%;
+  height: var(--corner-thumb);
+  padding-right: calc(100% - var(--corner-thumb));
+  place-items: center;
+  color: var(--corner-ink);
+  transform: translateX(calc((100% - var(--corner-thumb)) * var(--corner-at)));
+  transition: transform 90ms linear;
+}
+
+.corner-rail-thumb::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: var(--corner-thumb);
+  height: var(--corner-thumb);
+  border: 2px solid var(--corner-ink);
+  border-radius: 50%;
+  background: #ffe9ad;
+  transition:
+    background-color 200ms ease,
+    transform 150ms var(--corner-out);
+}
+
+.corner-rail-thumb[data-night] {
+  color: var(--corner-white);
+}
+
+.corner-rail-thumb[data-night]::before {
+  background: #24335c;
+}
+
+.corner-rail-thumb svg {
+  z-index: 1;
+  grid-area: 1 / 1;
+  transition:
+    opacity 200ms ease,
+    transform 250ms var(--corner-out);
+}
+
+.corner-rail-thumb:not([data-night]) svg:last-child,
+.corner-rail-thumb[data-night] svg:first-of-type {
+  opacity: 0;
+}
+
+.corner-rail input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.corner-rail input::-webkit-slider-thumb {
+  width: 2.5rem;
+  height: 2.75rem;
+}
+
+.corner-rail input:active {
+  cursor: grabbing;
+}
+
+.corner-rail:has(:focus-visible) .corner-rail-thumb::before {
+  outline: 2.5px solid var(--corner-ink);
+  outline-offset: 2px;
+}
+
+.corner-hours {
+  position: relative;
+  height: 1.375rem;
+  margin-inline: calc(var(--corner-thumb) / 2);
+}
+
+.corner-hours > span {
+  position: absolute;
+  left: calc(var(--corner-opens) * 100%);
+  transform: translateX(-50%);
+}
+
+.corner-hours > span:last-child {
+  left: calc(var(--corner-closes) * 100%);
+}
+
+.corner-back {
+  transition: opacity 180ms ease;
+}
+
+.corner-back[inert] {
+  opacity: 0;
+}
+
+@media (max-width: 63.99rem) {
+  .corner-hero {
+    --corner-taken: 19rem;
+  }
+
+  .corner-scene {
+    --corner-picture: max(27rem, calc(100svh - var(--corner-taken)));
+  }
+
+  .corner-stand {
+    --corner-shop: calc((var(--corner-picture) - 16.5rem) * 1.5);
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .corner-stand {
+    --corner-shop: min(31rem, calc((var(--corner-picture) - 15.75rem) * 1.42));
+  }
+
+  .corner-moon {
+    top: 47%;
+    right: 9%;
+    width: 2.25rem;
+    height: 2.25rem;
+    box-shadow: inset -0.6rem 0.25rem 0 0 #fff6df;
+  }
 }
 
 /* ————— basket: from the side, or up from the bottom on a phone ————— */
@@ -376,16 +784,87 @@ html:has(.corner-drawer[open]) {
   transition: transform 220ms var(--corner-out);
 }
 
-.corner-journey {
-  transform: scaleY(var(--corner-part));
-  transform-origin: 50% 0;
-  transition: transform 250ms var(--corner-out);
+.corner-delivery-hold {
+  padding-block: 4.5rem;
 }
 
+.corner-slab .figure-svg {
+  overflow: visible;
+}
+
+.corner-slab [data-paint="grey"] {
+  --top: #f3f6f5;
+  --left: #c9d8dc;
+  --right: #aec2c8;
+  --rim: #ffffff;
+  --seam: #8aa1a8;
+}
+
+.corner-slab .corner-joints {
+  stroke: #8aa1a8;
+}
+
+.corner-slab-thing {
+  opacity: 0;
+  transform: translateY(-1.5rem);
+  transition:
+    opacity 180ms ease,
+    transform 320ms var(--corner-out);
+}
+
+.corner-slab-thing[data-here] {
+  opacity: 1;
+  transform: none;
+}
+
+.corner-traveller {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.corner-traveller svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.corner-traveller-box {
+  position: absolute;
+  inset: 0;
+  transform: translateY(var(--corner-up, 0));
+}
+
+.corner-arrive {
+  transition: opacity 220ms ease;
+}
+
+@starting-style {
+  .corner-arrive {
+    opacity: 0;
+  }
+}
+
+/* wide enough to see the whole week at once: it holds still while the box makes the trip */
 @media (min-width: 48rem) {
-  .corner-journey {
-    transform: scaleX(var(--corner-part));
-    transform-origin: 0 50%;
+  .corner-delivery-hold {
+    padding-block: 5.5rem;
+  }
+}
+
+@media (min-width: 48rem) and (min-height: 44rem) and (prefers-reduced-motion: no-preference) {
+  .corner-delivery {
+    height: 215vh;
+  }
+
+  .corner-delivery-hold {
+    position: sticky;
+    top: 4rem;
+    display: grid;
+    height: calc(100vh - 4rem);
+    align-content: center;
+    padding-block: 1.5rem;
   }
 }
 
@@ -443,7 +922,19 @@ html:has(.corner-drawer[open]) {
   }
 
   .corner-swap > [inert] {
-    transform: scale(0.96);
+    transform: translateY(0.35em);
+  }
+
+  .corner-add > button[inert] {
+    transform: translateX(-1.5rem);
+  }
+
+  .corner-stepper[inert] > :first-child {
+    transform: translateX(2.6rem);
+  }
+
+  .corner-stepper[inert] > :last-child {
+    transform: translateX(-2.6rem);
   }
 
   .corner-drawer {
@@ -456,10 +947,6 @@ html:has(.corner-drawer[open]) {
   }
 
   @starting-style {
-    .corner-roll {
-      transform: translateY(0.4em);
-    }
-
     .corner-drawer[open] {
       opacity: 1;
       transform: var(--corner-away);
@@ -471,7 +958,9 @@ html:has(.corner-drawer[open]) {
   .corner-header-links,
   .corner-header-mark,
   .corner-switch-thumb,
-  .corner-journey,
+  .corner-slab-thing,
+  .corner-rail-thumb,
+  .corner-wheel > span,
   .corner-answer::details-content,
   .corner-answer-mark {
     transition: none;

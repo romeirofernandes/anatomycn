@@ -40,7 +40,12 @@ export const HOURS: { day: string; opens: number; closes: number }[] = [
   { day: "Sunday", opens: 9, closes: 13 },
 ];
 
-export const clockFace = (hour: number) => `${hour % 12 || 12}${hour < 12 ? "am" : "pm"}`;
+/** 8am, or 7:45pm */
+export function clockFace(hour: number) {
+  const whole = Math.floor(hour + 1e-6);
+  const minutes = Math.floor((hour - whole) * 60 + 1e-6);
+  return `${whole % 12 || 12}${minutes > 0 ? `:${String(minutes).padStart(2, "0")}` : ""}${whole < 12 ? "am" : "pm"}`;
+}
 
 /** Open until when, or shut until when. */
 export function statusAt({ weekday, hour }: ShopTime) {
