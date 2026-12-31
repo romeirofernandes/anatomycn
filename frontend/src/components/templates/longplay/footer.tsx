@@ -1,4 +1,9 @@
+"use client";
+
+import * as React from "react";
+import { motion, useReducedMotion, useTransform } from "motion/react";
 import { FeedButton } from "@/components/templates/longplay/feed-button";
+import { useProgress } from "@/components/templates/motion/progress";
 import "@/components/templates/longplay/longplay.css";
 
 const CREDITS = [
@@ -31,8 +36,8 @@ const COLUMNS = [
 
 export function Footer() {
   return (
-    <footer className="longplay">
-      <div className="longplay-wrap pb-8">
+    <footer className="longplay overflow-hidden pt-16 lg:pt-24">
+      <div className="longplay-wrap">
         <div className="longplay-grid gap-y-10 sm:grid-cols-2">
           <div className="longplay-ruled sm:col-span-2 lg:col-span-6">
             <h2 className="longplay-label">Longplay is</h2>
@@ -66,11 +71,41 @@ export function Footer() {
             <FeedButton />
           </div>
           <div className="longplay-small text-(--longplay-quiet) lg:col-span-6">
-            <p>Scratched in the run-out: “Now play the other side.”</p>
-            <p>Clips are cleared with whoever owns them. © 2026 Longplay.</p>
+            <p>Clips are cleared with whoever owns them.</p>
+            <p>© 2026 Longplay.</p>
           </div>
         </div>
       </div>
+      <RunOut />
     </footer>
+  );
+}
+
+/** The end of the side: the last grooves, and what somebody scratched between them. It turns as the page runs out. */
+function RunOut() {
+  const box = React.useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
+  const end = useProgress(box, ["start end", "end end"]);
+  const rotate = useTransform(end, [0, 1], [-26, 0]);
+  return (
+    <div ref={box} className="longplay-runout">
+      <p className="sr-only">Scratched in the run-out: “Now play the other side.”</p>
+      <svg viewBox="-100 -100 200 200" aria-hidden="true">
+        <circle r={99.6} className="longplay-runout-disc" />
+        {[96.5, 95.5, 94.5, 93.2, 91.4, 89, 78, 75].map((r) => (
+          <circle key={r} r={r} />
+        ))}
+      </svg>
+      <motion.svg viewBox="-100 -100 200 200" aria-hidden="true" style={still ? undefined : { rotate }}>
+        <defs>
+          <path id="longplay-runout" d="M-82 0A82 82 0 0 1 82 0" />
+        </defs>
+        <text>
+          <textPath href="#longplay-runout" startOffset="50%" textAnchor="middle">
+            Now play the other side
+          </textPath>
+        </text>
+      </motion.svg>
+    </div>
   );
 }

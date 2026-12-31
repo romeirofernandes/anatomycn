@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { motion, useScroll } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { readNotes, useDeck } from "@/components/templates/longplay/deck";
@@ -16,7 +17,7 @@ const LINKS = [
   { label: "Membership", id: "membership" },
 ];
 
-/** Comes up when the header has gone and leaves before the footer arrives, so it is never over either. */
+/** Comes up when the hero, with its own buttons, has gone and leaves before the footer arrives, so it is never over either. */
 function useBetweenHeaderAndFooter() {
   const [shown, setShown] = React.useState(false);
   React.useEffect(() => {
@@ -30,7 +31,7 @@ function useBetweenHeaderAndFooter() {
       setShown(!seen.size);
     });
     // the root is there so a page with neither still gets an answer
-    [root, ...document.querySelectorAll("header.longplay, footer.longplay")].forEach((end) => watch.observe(end));
+    [root, ...document.querySelectorAll("header.longplay, .longplay-counter, footer.longplay")].forEach((end) => watch.observe(end));
     return () => watch.disconnect();
   }, []);
   return shown;
@@ -62,11 +63,14 @@ export function Dock() {
   const record = useDeck((deck) => deck.record);
   const shown = useBetweenHeaderAndFooter();
   const current = useSection();
+  const { scrollYProgress: played } = useScroll();
   const menu = React.useRef<HTMLDialogElement>(null);
   const close = () => menu.current?.close();
 
   return (
     <div className="longplay longplay-dock" data-shown={shown} inert={!shown}>
+      {/* how much of the page has been played */}
+      <motion.span aria-hidden="true" className="longplay-played" style={{ scaleX: played }} />
       <div className="longplay-wrap flex h-16 items-center gap-x-4 lg:grid lg:grid-cols-12 lg:gap-x-(--longplay-gap)">
         <a
           key={record.episode}

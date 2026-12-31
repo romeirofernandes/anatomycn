@@ -45,67 +45,69 @@ export function Tapings() {
   };
 
   return (
-    <section id="tapings" aria-labelledby="longplay-tapings" className="longplay pt-20 lg:pt-36">
+    <section id="tapings" aria-labelledby="longplay-tapings" data-side="b" className="longplay pt-20 lg:pt-36">
       <div className="longplay-wrap">
-        <div className="longplay-panel longplay-grid items-center gap-y-6">
-          <div className="lg:col-span-7">
-            <h2 id="longplay-tapings" className="longplay-h2">
-              Come and hear one being made
-            </h2>
-            <p className="longplay-lead mt-4 max-w-[50ch] text-(--longplay-quiet)">
-              Four tapings this spring, with an audience and a proper record player. They are free, but you need a ticket.
-            </p>
+        <h2 id="longplay-tapings" className="longplay-h2">
+          Come and hear one being made
+        </h2>
+        <p className="longplay-lead mt-3 max-w-[60ch] text-(--longplay-quiet)">
+          Four tapings this spring, with an audience and a proper record player. They are free, but you need a ticket.
+        </p>
 
-            <fieldset className="mt-8 border-b border-(--longplay-rule)">
-              <legend className="sr-only">Pick a date</legend>
-              {TAPINGS.map((one) => (
-                <label
-                  key={one.city}
-                  className="longplay-date grid cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-(--longplay-rule) py-3 sm:grid-cols-[1.25rem_11rem_minmax(0,1fr)_auto]"
-                >
-                  <input
-                    type="radio"
-                    name="longplay-taping"
-                    checked={one === taping}
-                    disabled={one.full}
-                    onChange={() => choose(one)}
-                    className="longplay-radio mt-1 self-start max-sm:row-span-2"
-                  />
-                  <span className="longplay-data max-sm:order-last max-sm:col-start-2">
+        {/* the machine in the middle, two dates on either side of it */}
+        <div className="longplay-dates mt-8 lg:mt-4">
+          <div role="radiogroup" aria-label="Pick a date" className="contents">
+            {TAPINGS.map((one) => (
+              <label key={one.city} className="longplay-date">
+                <input
+                  type="radio"
+                  name="longplay-taping"
+                  checked={one === taping}
+                  disabled={one.full}
+                  onChange={() => choose(one)}
+                  className="longplay-radio"
+                />
+                <span>
+                  <span className="longplay-h3 block">{one.city}</span>
+                  <span className="longplay-data block">
                     {one.day}, {one.time}
                   </span>
-                  <span>
-                    <span className="longplay-label">{one.city}</span>, {one.venue}
-                    <span className="longplay-small block text-(--longplay-quiet)">with {one.guest}</span>
+                  <span className="longplay-small mt-1 block text-(--longplay-quiet)">
+                    {one.venue}, with {one.guest}
+                    {one.full ? ". Full" : ""}
                   </span>
-                  <span className="longplay-small text-(--longplay-quiet)">{one.full ? "Full" : ""}</span>
-                </label>
-              ))}
-            </fieldset>
+                </span>
+              </label>
+            ))}
+          </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <button type="button" data-kind="primary" className="longplay-button min-w-40" aria-disabled={printing} onClick={print}>
-                {printing ? "Printing" : printed ? "Print another" : "Print my ticket"}
-              </button>
-              <p role="status" className="longplay-small min-h-[3em] flex-1 basis-60 content-center text-pretty text-(--longplay-quiet)">
+          <div className="longplay-press">
+            <div ref={machine} onClick={print} className="longplay-machine">
+              <TicketMachine
+                theme="light"
+                accent="#ee4c32"
+                brand="Longplay"
+                event={`Live in ${taping.city}`}
+                date={`${taping.day}, ${taping.time}`}
+                place={taping.venue}
+                number={number}
+                playing={printing}
+              />
+            </div>
+            <button type="button" data-kind="primary" className="longplay-button longplay-print" aria-disabled={printing} onClick={print}>
+              <span className="longplay-swap">
+                <span data-off={printing || Boolean(printed)}>Print my ticket</span>
+                <span data-off={!printing}>Printing</span>
+                <span data-off={printing || !printed}>Print another</span>
+              </span>
+            </button>
+            <p role="status" className="longplay-small mt-3 min-h-[3em] text-balance text-(--longplay-quiet)">
+              <span key={`${taping.city}${printing}${printed}`} className="longplay-new block">
                 {printed && !printing
                   ? `${number} is yours. Give the number at the door of ${taping.venue}.`
                   : `One seat at ${taping.venue}. Doors open half an hour before.`}
-              </p>
-            </div>
-          </div>
-
-          <div ref={machine} onClick={print} className="longplay-machine lg:col-span-5">
-            <TicketMachine
-              theme="dark"
-              accent="#ee4c32"
-              brand="Longplay"
-              event={`Live in ${taping.city}`}
-              date={`${taping.day}, ${taping.time}`}
-              place={taping.venue}
-              number={number}
-              playing={printing}
-            />
+              </span>
+            </p>
           </div>
         </div>
       </div>

@@ -14,14 +14,14 @@ export function Letter() {
   };
 
   return (
-    <section id="letter" aria-labelledby="longplay-letter" className="longplay pt-20 pb-20 lg:pt-32 lg:pb-32">
+    <section id="letter" aria-labelledby="longplay-letter" data-side="label" className="longplay py-14 lg:py-20">
       <div className="longplay-wrap">
-        <div className="longplay-ruled longplay-grid items-start gap-y-5">
+        <div className="longplay-grid items-center gap-y-6">
           <div className="lg:col-span-6">
-            <h2 id="longplay-letter" className="longplay-h3">
+            <h2 id="longplay-letter" className="longplay-h2">
               Liner notes, by email
             </h2>
-            <p className="mt-1 max-w-[48ch] text-pretty text-(--longplay-quiet)">
+            <p className="mt-2 max-w-[48ch] text-pretty">
               Who played what, the photographs we were lent and the parts Dov cut. One with each episode, free.
             </p>
           </div>
@@ -41,7 +41,7 @@ export function Letter() {
                 placeholder="sam@example.com"
                 className="longplay-field min-w-0 flex-1 basis-44"
               />
-              <button type="submit" className="longplay-button">
+              <button type="submit" data-kind="ink" className="longplay-button">
                 Send me them
               </button>
             </form>
