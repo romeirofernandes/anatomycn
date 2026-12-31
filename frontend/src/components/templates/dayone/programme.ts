@@ -14,8 +14,8 @@ export type Day = { id: string; short: string; name: string; rows: Row[] };
 export const DAYS: Day[] = [
   {
     id: "thu",
-    short: "Thu 16",
-    name: "Thursday",
+    short: "Thursday",
+    name: "Thursday 16",
     rows: [
       { time: "08:30", everyone: "Doors and coffee", note: "Collect your badge" },
       {
@@ -95,8 +95,8 @@ export const DAYS: Day[] = [
   },
   {
     id: "fri",
-    short: "Fri 17",
-    name: "Friday",
+    short: "Friday",
+    name: "Friday 17",
     rows: [
       { time: "08:30", everyone: "Doors and coffee", note: "Keep your badge from Thursday" },
       {

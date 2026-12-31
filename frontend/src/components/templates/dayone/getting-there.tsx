@@ -1,80 +1,66 @@
-"use client";
-
-import * as React from "react";
-import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { PlatformTrain } from "@/components/anatomy/platform-train/platform-train";
 import "@/components/templates/dayone/dayone.css";
 
-const HEADING = "Come by train";
-const DIRECTIONS = "East exit, then twelve minutes on foot along the old goods line. The hall has a yellow door.";
+const HEADING = "Come by train, it’s twelve minutes on foot";
 
-/** `sign` is what the platform sign shows for the journey, up to 20 characters */
-const CITIES = [
-  { name: "Berlin", time: "1 h 15", sign: "About 1 h 15 min", advice: "Leave by 06:50 on Thursday and you are here for coffee at 08:30." },
-  { name: "Dresden", time: "1 h 10", sign: "About 1 h 10 min", advice: "Leave by 06:55 on Thursday and you are here for coffee at 08:30." },
-  { name: "Frankfurt", time: "3 h", sign: "About 3 hours", advice: "Come on Wednesday evening, or leave by 05:00 and sleep on the way." },
-  { name: "Munich", time: "3 h 15", sign: "About 3 h 15 min", advice: "Come on Wednesday evening. The first talk is at 09:30." },
-  { name: "Prague", time: "3 h 30", sign: "Change in Dresden", advice: "Change in Dresden, and come on Wednesday evening." },
-  { name: "Airport", time: "15 min", sign: "About 15 minutes", advice: "The airport has its own station. Land by 07:15 to make coffee at 08:30." },
+const NOTE = "Leave by these times and you’re at the hall for coffee at 08:30.";
+const JOURNEYS = [
+  { from: "Leipzig airport", time: "15 min", leave: "08:00" },
+  { from: "Dresden", time: "1 h 10 min", leave: "06:55" },
+  { from: "Berlin", time: "1 h 15 min", leave: "06:50" },
+  { from: "Frankfurt", time: "3 h", leave: "05:00" },
+  { from: "Munich", time: "3 h 15 min", leave: "Wed evening" },
+  { from: "Prague, via Dresden", time: "3 h 30 min", leave: "Wed evening" },
+];
+
+const DIRECTIONS = [
+  { title: "From the station", text: "Leave by the east exit and follow the old goods line. The hall is the one with the orange door." },
+  { title: "If you drive", text: "There is no parking at the hall. Use the station car park and walk from there." },
+  { title: "Where to sleep", text: "We hold 60 rooms in two hotels by the station until 16 August. The code comes with your ticket." },
 ];
 
 export function GettingThere() {
-  const [city, setCity] = React.useState(CITIES[0]);
-
   return (
-    <section id="getting-there" aria-labelledby="dayone-getting-there" className="dayone overflow-hidden bg-(--dayone-white) text-(--dayone-black)">
-      <div className="px-4 pt-20 md:px-8 md:pt-28">
-        <h2 id="dayone-getting-there" className="dayone-display text-7xl md:text-8xl lg:text-9xl">
+    <section id="getting-there" aria-labelledby="dayone-getting-there" className="dayone bg-(--dayone-light-6)">
+      <div className="dayone-wrap dayone-section">
+        <h2 id="dayone-getting-there" className="dayone-h2 max-w-[13em]">
           {HEADING}
         </h2>
-
-        <div className="mt-8 grid items-center gap-x-8 lg:grid-cols-12">
-          <div className="mx-auto w-full max-w-[860px] lg:col-span-7 lg:-ml-10 lg:w-[calc(100%+2.5rem)]">
-            <PlatformTrain
-              theme="light"
-              accent="#0b3fc4"
-              brand="Day One"
-              heading={`From ${city.name}`}
-              destination="Leipzig"
-              status={city.sign}
-              arrived="Walk 12 minutes"
-              station="Gleishalle 7"
-            />
-          </div>
-
-          <div className="lg:col-span-5">
-            <fieldset>
-              <legend className="font-bold">Where are you coming from?</legend>
-              <div className="mt-3">
-                {CITIES.map((entry) => (
-                  <label
-                    key={entry.name}
-                    className="dayone-display flex cursor-pointer items-baseline justify-between px-3 py-2 text-4xl transition-colors duration-150 has-checked:bg-(--dayone-yellow) md:text-5xl"
-                  >
-                    <input
-                      type="radio"
-                      name="dayone-city"
-                      className="sr-only"
-                      checked={entry === city}
-                      onChange={() => setCity(entry)}
-                    />
-                    <span>{entry.name}</span>
-                    <span className="tabular-nums">{entry.time}</span>
-                  </label>
+        <div className="mt-10 grid gap-x-8 gap-y-12 @4xl:mt-12 @4xl:grid-cols-12">
+          <div className="@4xl:col-span-7">
+            <table className="w-full text-left">
+              <caption className="sr-only">Travel times to Leipzig</caption>
+              <thead className="dayone-small text-(--dayone-muted) [&_th]:pb-3 [&_th]:align-bottom [&_th]:font-normal">
+                <tr>
+                  <th scope="col">From</th>
+                  <th scope="col">Train</th>
+                  <th scope="col" className="text-right">
+                    Leave by
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="border-b border-(--dayone-line) tabular-nums">
+                {JOURNEYS.map(({ from, time, leave }) => (
+                  <tr key={from} className="border-t border-(--dayone-line)">
+                    <th scope="row" className="dayone-title py-3.5 pr-3">
+                      {from}
+                    </th>
+                    <td className="dayone-body py-3.5 pr-3 whitespace-nowrap text-(--dayone-muted)">{time}</td>
+                    <td className="dayone-body py-3.5 text-right whitespace-nowrap">{leave}</td>
+                  </tr>
                 ))}
-              </div>
-            </fieldset>
-            <p role="status" className="mt-5 min-h-[3em] max-w-[34em] text-pretty">
-              {city.advice}
-            </p>
+              </tbody>
+            </table>
+            <p className="dayone-small mt-4 text-(--dayone-muted)">{NOTE}</p>
           </div>
+          <dl className="grid content-start gap-7 @4xl:col-span-4 @4xl:col-start-9">
+            {DIRECTIONS.map(({ title, text }) => (
+              <div key={title}>
+                <dt className="dayone-title">{title}</dt>
+                <dd className="dayone-body mt-1 text-(--dayone-muted)">{text}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      </div>
-
-      <div className="mt-12 flex items-center gap-6 bg-(--dayone-black) px-4 py-8 text-(--dayone-yellow) md:gap-10 md:px-8">
-        <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2.5} className="size-16 shrink-0 md:size-28" aria-hidden />
-        <p className="dayone-display max-w-[20em] text-3xl text-(--dayone-white) md:text-4xl lg:text-6xl">{DIRECTIONS}</p>
       </div>
     </section>
   );

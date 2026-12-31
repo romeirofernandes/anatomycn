@@ -6,9 +6,6 @@ export type Ticket = {
   price: string;
   places: number;
   includes: string;
-  /** what the machine shows and prints, inside its character limits */
-  printed: string;
-  number: string;
   /** what the fob beside the badge says, up to 12 characters */
   fob: string;
 };
@@ -20,8 +17,6 @@ export const TICKETS: Ticket[] = [
     price: "€290",
     places: 300,
     includes: "Both days at the stage, the desks, lunch twice, and every talk as a recording.",
-    printed: "Seat, both days",
-    number: "S118",
     fob: "Seat",
   },
   {
@@ -29,9 +24,7 @@ export const TICKETS: Ticket[] = [
     name: "Seat and workshops",
     price: "€420",
     places: 80,
-    includes: "Everything in Seat, and one workshop a day in a room of 40.",
-    printed: "Seat and workshops",
-    number: "W043",
+    includes: "Everything above, and one workshop a day in a room of 40.",
     fob: "Workshops",
   },
   {
@@ -39,9 +32,7 @@ export const TICKETS: Ticket[] = [
     name: "Seat, workshops, dinner",
     price: "€520",
     places: 40,
-    includes: "All of that, and a place at the one long table on Thursday night.",
-    printed: "Seat, workshops, dinner",
-    number: "D017",
+    includes: "Everything above, and a place at the one long table on Thursday night.",
     fob: "Dinner",
   },
 ];

@@ -6,7 +6,7 @@ import { useTicket } from "@/components/templates/dayone/ticket";
 import "@/components/templates/dayone/dayone.css";
 
 const HEADING = "Your badge has two sides";
-const TEXT = "One says what you do now. The other says founder. Turn it round when you’re ready.";
+const TEXT = "One says what you do now. The other says founder. This is how yours will print.";
 const BADGE = { brand: "Day One 2027", code: "16–17.09.2027", nextRole: "Founder" };
 const EXAMPLE = { name: "Noor Aziz", job: "Physiotherapist" };
 
@@ -18,6 +18,11 @@ export function Register() {
   const [errors, setErrors] = React.useState<{ name?: string; email?: string }>({});
   const [sent, setSent] = React.useState(false);
   const form = React.useRef<HTMLFormElement>(null);
+  const done = React.useRef<HTMLHeadingElement>(null);
+
+  React.useEffect(() => {
+    if (sent) done.current?.focus({ preventScroll: true });
+  }, [sent]);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -34,19 +39,19 @@ export function Register() {
   };
 
   return (
-    <section id="register" aria-labelledby="dayone-register" className="dayone overflow-hidden bg-(--dayone-blue) text-(--dayone-white)">
-      <div className="grid gap-x-8 px-4 py-20 md:px-8 md:py-28 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
-        <div className="lg:col-span-5">
-          <h2 id="dayone-register" className="dayone-display text-7xl xl:text-8xl">
+    <section id="register" aria-labelledby="dayone-register" className="dayone overflow-hidden bg-(--dayone-light-5)">
+      <div className="dayone-wrap dayone-section grid gap-x-8 @4xl:grid-cols-12 @4xl:grid-rows-[auto_1fr]">
+        <div className="@4xl:col-span-5">
+          <h2 id="dayone-register" className="dayone-h2">
             {HEADING}
           </h2>
-          <p className="mt-5 max-w-[30em] text-pretty">{TEXT}</p>
+          <p className="dayone-body mt-4 max-w-[26em] text-(--dayone-muted)">{TEXT}</p>
         </div>
 
-        <div className="-mx-[14%] -my-4 lg:col-span-7 lg:row-span-2 lg:-mx-[6%] lg:my-0 lg:self-center">
+        <div className="-mx-5 aspect-4/3 @4xl:col-span-7 @4xl:row-span-2 @4xl:-mr-[14%] @4xl:-ml-[8%] @4xl:self-center">
           <LanyardBadge
             theme="light"
-            accent="#ffd400"
+            accent="#ff8437"
             brand={BADGE.brand}
             name={name.trim() || EXAMPLE.name}
             role={job.trim() || EXAMPLE.job}
@@ -56,23 +61,18 @@ export function Register() {
           />
         </div>
 
-        <div className="relative lg:col-span-5">
-          <div role="status">
-            {sent && (
-              <div className="mt-8 bg-(--dayone-yellow) p-6 text-(--dayone-black)">
-                <p className="dayone-display text-5xl">Held for 48 hours, {name.trim()}</p>
-                <p className="mt-4 text-pretty [overflow-wrap:anywhere]">
-                  The payment link for {ticket.price} is on its way to {email.trim()}. Your badge is printed once it’s paid.
-                </p>
-                <button type="button" onClick={() => setSent(false)} className="mt-4 min-h-11 cursor-pointer font-bold underline underline-offset-4">
-                  Change the details
-                </button>
-              </div>
-            )}
-          </div>
-
-          {!sent && (
-            <form ref={form} noValidate onSubmit={submit} className="mt-8 grid gap-5">
+        <div className="@4xl:col-span-5">
+          {/* The confirmation takes the form's place and its height, so nothing below moves. */}
+          <div className="grid *:col-start-1 *:row-start-1 @4xl:mt-8">
+            <form ref={form} noValidate onSubmit={submit} inert={sent} className={`grid content-start gap-5 ${sent ? "invisible" : ""}`}>
+              <p className="dayone-small flex items-baseline justify-between gap-4 border-y border-(--dayone-line) py-3">
+                <span>
+                  <span className="dayone-label">{ticket.name}</span>, {ticket.price}
+                </span>
+                <a href="#tickets" className="dayone-link whitespace-nowrap">
+                  Change ticket
+                </a>
+              </p>
               <Field
                 label="Name on the badge"
                 name="name"
@@ -109,20 +109,28 @@ export function Register() {
                 }}
                 error={errors.email}
               />
-              <p>
-                {ticket.name}, {ticket.price}.{" "}
-                <a href="#tickets" className="font-bold underline underline-offset-4">
-                  Change ticket
-                </a>
-              </p>
-              <button
-                type="submit"
-                className="dayone-button bg-(--dayone-yellow) text-(--dayone-black) hover:bg-(--dayone-white)"
-              >
-                Hold my seat
-              </button>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                <button type="submit" className="dayone-button dayone-primary">
+                  Hold my seat
+                </button>
+                <span className="dayone-small text-(--dayone-muted)">Free for 48 hours, then you pay by link.</span>
+              </div>
             </form>
-          )}
+
+            {sent && (
+              <div className="dayone-swap border-y border-(--dayone-line) self-start py-6">
+                <h3 ref={done} tabIndex={-1} className="dayone-h3 outline-none">
+                  Your seat is held for 48 hours
+                </h3>
+                <p className="dayone-body mt-2 text-(--dayone-muted) [overflow-wrap:anywhere]">
+                  The payment link for {ticket.price} is on its way to {email.trim()}. We print the badge for {name.trim()} once it’s paid.
+                </p>
+                <button type="button" onClick={() => setSent(false)} className="dayone-button dayone-secondary mt-5">
+                  Change the details
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>
@@ -140,7 +148,7 @@ function Field({ label, name, error, onChange, ...input }: FieldProps) {
   const id = `dayone-field-${name}`;
   return (
     <div>
-      <label htmlFor={id} className="block font-bold">
+      <label htmlFor={id} className="dayone-label mb-1.5 block">
         {label}
       </label>
       <input
@@ -150,10 +158,10 @@ function Field({ label, name, error, onChange, ...input }: FieldProps) {
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 h-14 w-full rounded-none bg-(--dayone-white) px-4 text-xl text-(--dayone-black) placeholder:text-(--dayone-hint)"
+        className="dayone-field dayone-body"
       />
       {error && (
-        <p id={`${id}-error`} className="mt-2 font-bold text-(--dayone-yellow)">
+        <p id={`${id}-error`} className="dayone-small mt-1.5 text-(--dayone-error)">
           {error}
         </p>
       )}

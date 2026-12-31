@@ -1,65 +1,57 @@
 "use client";
 
-import { TicketMachine } from "@/components/anatomy/ticket-machine/ticket-machine";
 import { TICKETS, useTicket } from "@/components/templates/dayone/ticket";
 import "@/components/templates/dayone/dayone.css";
 
-const HEADING = "Pick one, it prints";
+const HEADING = "Three tickets, one price each";
 const TEXT = "Prices include VAT and stay the same until the seats are gone. There is no early price and no late one.";
-const PRINTED = { brand: "Day One", date: "16–17 Sep 2027", place: "Gleishalle 7" };
 
 export function Tickets() {
   const [ticket, pick] = useTicket();
 
   return (
-    <section id="tickets" aria-labelledby="dayone-tickets" className="dayone overflow-hidden bg-(--dayone-yellow) text-(--dayone-black)">
-      <div className="grid gap-x-8 px-4 py-20 md:px-8 md:py-28 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <h2 id="dayone-tickets" className="dayone-display text-7xl md:text-9xl">
-            {HEADING}
-          </h2>
-          <div className="-mx-[10%] mt-2 lg:-mr-[14%] lg:-ml-[16%]">
-            <TicketMachine
-              theme="light"
-              accent="#0b3fc4"
-              brand={PRINTED.brand}
-              event={ticket.printed}
-              date={PRINTED.date}
-              place={PRINTED.place}
-              number={ticket.number}
-            />
-          </div>
-        </div>
+    <section id="tickets" aria-labelledby="dayone-tickets" className="dayone bg-(--dayone-light-4)">
+      <div className="dayone-wrap dayone-section">
+        <h2 id="dayone-tickets" className="dayone-h2">
+          {HEADING}
+        </h2>
+        <p className="dayone-body mt-4 max-w-[36em] text-(--dayone-muted)">{TEXT}</p>
 
-        <div className="relative mt-6 lg:col-span-6 lg:mt-2">
-          <p className="max-w-[34em] text-pretty">{TEXT}</p>
-          <fieldset className="mt-6">
-            <legend className="sr-only">Ticket</legend>
-            <div className="grid gap-1">
-              {TICKETS.map((entry) => (
-                <label
-                  key={entry.id}
-                  className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-3 bg-(--dayone-white) p-5 transition-colors duration-150 has-checked:bg-(--dayone-black) has-checked:text-(--dayone-white) md:p-6"
-                >
+        <fieldset className="mt-10 border-b border-(--dayone-line) @4xl:mt-12">
+          <legend className="sr-only">Ticket</legend>
+          {TICKETS.map((entry) => (
+            <label
+              key={entry.id}
+              className="group grid cursor-pointer grid-cols-[1.375rem_minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-(--dayone-line) py-6 @4xl:grid-cols-12 @4xl:items-center @4xl:gap-x-8 @4xl:py-7"
+            >
+              <span className="contents @4xl:col-span-4 @4xl:flex @4xl:items-center @4xl:gap-4">
+                <span className="relative mt-[3px] size-[1.375rem] shrink-0 rounded-full bg-(--dayone-field) shadow-[inset_0_0_0_1px_var(--dayone-edge)] group-has-checked:shadow-[inset_0_0_0_2px_var(--dayone-ink)] @4xl:mt-0">
                   <input
                     type="radio"
                     name="dayone-ticket"
-                    className="sr-only"
                     checked={entry.id === ticket.id}
                     onChange={() => pick(entry)}
+                    className="absolute inset-0 m-0 cursor-pointer appearance-none"
                   />
-                  <span className="dayone-display text-4xl md:text-5xl">{entry.name}</span>
-                  <span className="dayone-display text-6xl tabular-nums md:text-8xl">{entry.price}</span>
-                  <span className="max-w-[30em] text-pretty max-md:col-span-2">{entry.includes}</span>
-                  <span className="tabular-nums md:self-end md:text-right">{entry.places} places</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <a
-            href="#register"
-            className="dayone-button mt-6 w-full bg-(--dayone-blue) text-(--dayone-white) hover:bg-(--dayone-black)"
-          >
+                  <span className="dayone-slide pointer-events-none absolute inset-[5px] scale-0 rounded-full bg-(--dayone-sun) group-has-checked:scale-100" />
+                </span>
+                <span className="dayone-h3">{entry.name}</span>
+              </span>
+              <span className="dayone-body col-start-2 row-start-2 text-(--dayone-muted) @4xl:col-span-5 @4xl:col-start-auto @4xl:row-start-auto">
+                {entry.includes}
+              </span>
+              <span className="dayone-small col-start-2 row-start-3 text-(--dayone-muted) tabular-nums @4xl:col-span-1 @4xl:col-start-auto @4xl:row-start-auto @4xl:text-right @4xl:whitespace-nowrap">
+                {entry.places} places
+              </span>
+              <span className="dayone-h3 col-start-3 row-start-1 text-right tabular-nums @4xl:col-span-2 @4xl:col-start-auto @4xl:row-start-auto">
+                {entry.price}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <div className="mt-8 flex @4xl:justify-end">
+          <a href="#register" className="dayone-button dayone-primary w-full @2xl:w-auto">
             Register for {ticket.price}
           </a>
         </div>

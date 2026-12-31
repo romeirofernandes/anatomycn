@@ -2,17 +2,17 @@
   "slug": "dayone",
   "name": "Day One",
   "kind": "Conference site",
-  "tagline": "Two days in a Leipzig railway hall for people about to start a company, set like station signage.",
+  "tagline": "Two days in a Leipzig railway hall for people about to start a company, set as one day from dawn to dusk.",
   "uses": ["A conference or a festival", "A meetup or a workshop day", "A course with fixed dates", "Any event that sells seats"],
   "sections": [
-    { "slug": "header", "name": "Header", "what": "A black strip with the date, five links and the ticket button. The links fold into a menu on a phone." },
-    { "slug": "hero", "name": "Hero", "what": "The event's name across the full width, a flap board turning through what happens when, and the four facts people look for." },
-    { "slug": "timetable", "name": "Timetable", "what": "Two days in tabs, three rooms side by side, in a real table that stacks on a phone." },
-    { "slug": "speakers", "name": "Speakers", "what": "Everyone on stage, set in type only, with what each talk is about." },
-    { "slug": "tickets", "name": "Tickets", "what": "Three prices to choose from. The ticket machine prints the one that is picked." },
+    { "slug": "header", "name": "Header", "what": "A side rail with the dates, a marker that follows the sections and the ticket button. A bar at the bottom on a phone." },
+    { "slug": "hero", "name": "Hero", "what": "What the event is, over a sunrise, with a flap board showing the first day’s times." },
+    { "slug": "timetable", "name": "Timetable", "what": "Two days in tabs, three rooms side by side, and talks that open in place. One list on a phone." },
+    { "slug": "speakers", "name": "Speakers", "what": "An index by surname. Each name opens its talk in the timetable." },
+    { "slug": "tickets", "name": "Tickets", "what": "Three tickets to choose from. The choice carries over to the form." },
     { "slug": "register", "name": "Register", "what": "A short form whose name and job appear on the badge as they are typed." },
-    { "slug": "getting-there", "name": "Getting there", "what": "Pick a city and the platform sign shows the journey, with when to leave." },
-    { "slug": "questions", "name": "Questions", "what": "The refund policy in three figures, then practical answers in full." },
-    { "slug": "footer", "name": "Footer", "what": "The venue as a platform name board, with the address, contacts and links." }
+    { "slug": "getting-there", "name": "Getting there", "what": "Travel times and when to leave in a small table, with directions beside it." },
+    { "slug": "questions", "name": "Questions", "what": "What you get back and until when, then practical questions that open." },
+    { "slug": "footer", "name": "Footer", "what": "Dates to keep, the venue and contacts under the evening sky." }
   ]
 }

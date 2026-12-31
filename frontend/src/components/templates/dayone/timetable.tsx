@@ -1,58 +1,79 @@
 "use client";
 
 import * as React from "react";
-import { DAYS, type Row, type Session } from "@/components/templates/dayone/programme";
+import { PlusSignIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { DAYS, type Row, type Session, type Talk } from "@/components/templates/dayone/programme";
+import { showDay, showTalk, talkId, toggleTalk, useTimetable } from "@/components/templates/dayone/timetable-view";
 import "@/components/templates/dayone/dayone.css";
 
-const HEADING = "Timetable";
-const TEXT =
-  "Talks run 30 minutes with ten to change over. Workshops and desks run beside them, and everything on stage is recorded, so you can leave without missing it.";
+const HEADING = "Both days, hour by hour";
+const TEXT = "A talk is 30 minutes, with ten to change over. Workshops and desks run beside the stage. Open a talk to see what it’s about.";
+
+const OPENING = "Nothing else runs during the opening talk.";
 
 const ROOMS = [
-  { name: "Stage", note: "420 seats, every ticket" },
-  { name: "Waiting room", note: "40 places, workshop tickets" },
-  { name: "Ticket office", note: "Walk up, 20 minutes each" },
+  { name: "Stage", note: "Every ticket" },
+  { name: "Waiting room", note: "Workshop tickets" },
+  { name: "Ticket office", note: "Desks, 20 minutes each" },
 ];
 
 export function Timetable() {
-  const [day, setDay] = React.useState(DAYS[0]);
+  const { day: index, open } = useTimetable();
+  const day = DAYS[index];
   const tabs = React.useRef<(HTMLButtonElement | null)[]>([]);
+
+  // a link to a talk works from outside the page too
+  React.useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id.startsWith("talk-")) return;
+    showTalk(id);
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+  }, []);
 
   const onArrow = (event: React.KeyboardEvent) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    const step = event.key === "ArrowRight" ? 1 : DAYS.length - 1;
-    const next = (DAYS.indexOf(day) + step) % DAYS.length;
-    setDay(DAYS[next]);
+    const next = (index + 1) % DAYS.length;
+    showDay(next);
     tabs.current[next]?.focus();
   };
 
   return (
-    <section id="timetable" aria-labelledby="dayone-timetable" className="dayone bg-(--dayone-black) text-(--dayone-white)">
-      <div className="px-4 pt-20 pb-20 md:px-8 md:pt-28 md:pb-28">
-        <div className="grid items-end gap-6 lg:grid-cols-12 lg:gap-8">
-          <h2 id="dayone-timetable" className="dayone-display text-[21.5cqi] lg:col-span-8 lg:text-[15cqi]">
-            {HEADING}
-          </h2>
-          <p className="max-w-[34em] text-pretty text-(--dayone-ash) lg:col-span-4">{TEXT}</p>
-        </div>
+    <section id="timetable" aria-labelledby="dayone-timetable" className="dayone bg-(--dayone-light-2)">
+      <div className="dayone-wrap dayone-section">
+        <h2 id="dayone-timetable" className="dayone-h2">
+          {HEADING}
+        </h2>
+        <p className="dayone-body mt-4 max-w-[36em] text-(--dayone-muted)">{TEXT}</p>
 
-        <div role="tablist" aria-label="Day" onKeyDown={onArrow} className="mt-10 grid grid-cols-2 gap-1">
-          {DAYS.map((entry, i) => (
-            <button
-              key={entry.id}
-              ref={(el) => void (tabs.current[i] = el)}
-              type="button"
-              role="tab"
-              id={`dayone-tab-${entry.id}`}
-              aria-selected={entry === day}
-              aria-controls="dayone-day"
-              tabIndex={entry === day ? 0 : -1}
-              onClick={() => setDay(entry)}
-              className="dayone-display bg-(--dayone-panel) px-4 py-4 text-left text-[min(3rem,12cqi)] whitespace-nowrap transition-colors duration-150 aria-selected:bg-(--dayone-yellow) aria-selected:text-(--dayone-black) md:px-5 md:text-8xl"
-            >
-              {entry.short}
-            </button>
-          ))}
+        <div className="sticky top-0 z-2 mt-8 bg-(--dayone-light-2) py-3 @4xl:mt-10">
+          <div
+            role="tablist"
+            aria-label="Day"
+            onKeyDown={onArrow}
+            className="relative grid h-11 grid-cols-2 rounded-[10px] bg-(--dayone-ink)/8 p-[3px] @2xl:w-96"
+          >
+            <span
+              className="dayone-slide absolute inset-y-[3px] left-[3px] w-[calc(50%-3px)] rounded-[7px] bg-(--dayone-ink)"
+              style={{ transform: `translateX(${index * 100}%)` }}
+            />
+            {DAYS.map((entry, i) => (
+              <button
+                key={entry.id}
+                ref={(el) => void (tabs.current[i] = el)}
+                type="button"
+                role="tab"
+                id={`dayone-tab-${entry.id}`}
+                aria-selected={i === index}
+                aria-controls="dayone-day"
+                tabIndex={i === index ? 0 : -1}
+                onClick={() => showDay(i)}
+                className="dayone-label relative cursor-pointer rounded-[7px] transition-colors duration-200 aria-selected:text-white"
+              >
+                {entry.name}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div role="tabpanel" id="dayone-day" aria-labelledby={`dayone-tab-${day.id}`}>
@@ -60,25 +81,20 @@ export function Timetable() {
           <table role="table" className="dayone-table" aria-label={`${day.name}, by time and room`}>
             <thead role="rowgroup">
               <tr role="row">
-                <th role="columnheader" scope="col" className="w-[10%]">
+                <th role="columnheader" scope="col" className="w-20">
                   <span className="sr-only">Time</span>
                 </th>
                 {ROOMS.map((room, i) => (
-                  <th key={room.name} role="columnheader" scope="col" className={i ? "w-[24%]" : undefined}>
-                    <span className="dayone-display block text-4xl">{room.name}</span>
-                    <span className="mt-1 block text-base font-normal text-(--dayone-ash)">{room.note}</span>
+                  <th key={room.name} role="columnheader" scope="col" className={i ? "w-[27%]" : undefined}>
+                    <span className="dayone-label block">{room.name}</span>
+                    <span className="dayone-small block text-(--dayone-muted)">{room.note}</span>
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody role="rowgroup">
+            <tbody key={day.id} role="rowgroup" className="dayone-swap">
               {day.rows.map((row) => (
-                <tr key={row.time} role="row">
-                  <th role="rowheader" scope="row" className="dayone-display text-4xl text-(--dayone-yellow) tabular-nums">
-                    {row.time}
-                  </th>
-                  <Cells row={row} />
-                </tr>
+                <TimetableRow key={row.time} row={row} open={open} />
               ))}
             </tbody>
           </table>
@@ -88,44 +104,70 @@ export function Timetable() {
   );
 }
 
-function Cells({ row }: { row: Row }) {
-  if ("everyone" in row) {
-    return (
-      <td role="cell" colSpan={3} className="bg-(--dayone-yellow) text-(--dayone-black)">
-        <span className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <span className="dayone-display text-4xl">{row.everyone}</span>
-          <span>{row.note}</span>
-        </span>
-      </td>
-    );
-  }
-  const { talk, opening, workshop, desk } = row;
+function TimetableRow({ row, open }: { row: Row; open: string[] }) {
+  const quiet = "everyone" in row;
   return (
-    <>
-      <td role="cell" colSpan={opening ? 3 : 1} className="bg-(--dayone-panel)">
-        <span className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <span>
-            <span className={`dayone-display block ${opening ? "text-[min(3.75rem,15cqi)] md:text-7xl" : "text-[min(2.25rem,9cqi)]"}`}>{talk.title}</span>
-            <span className="mt-2 block text-(--dayone-ash)">{talk.speaker}</span>
-          </span>
-          {opening && <span className="max-w-[24em] text-pretty text-(--dayone-ash)">{talk.about}</span>}
-        </span>
-      </td>
-      {workshop && <SideCell room={ROOMS[1].name} session={workshop} className="bg-(--dayone-blue) text-(--dayone-white)" />}
-      {desk && <SideCell room={ROOMS[2].name} session={desk} className="bg-(--dayone-white) text-(--dayone-black)" />}
-    </>
+    <tr role="row">
+      <th role="rowheader" scope="row" className={`dayone-small tabular-nums ${quiet ? "dayone-break text-(--dayone-muted)" : ""}`}>
+        {row.time}
+      </th>
+      {quiet ? (
+        <td role="cell" colSpan={3} className="dayone-small dayone-break text-(--dayone-muted)">
+          {row.everyone}. {row.note}.
+        </td>
+      ) : (
+        <>
+          <td role="cell" >
+            <TalkFold talk={row.talk} open={open.includes(talkId(row.talk))} />
+          </td>
+          {row.opening && (
+            <td role="cell" colSpan={2} className="dayone-small text-(--dayone-muted) @max-4xl:hidden">
+              {OPENING}
+            </td>
+          )}
+          {row.workshop && <SideCell room={ROOMS[1].name} session={row.workshop} />}
+          {row.desk && <SideCell room={ROOMS[2].name} session={row.desk} />}
+        </>
+      )}
+    </tr>
   );
 }
 
-function SideCell({ room, session, className }: { room: string; session: Session; className: string }) {
+function TalkFold({ talk, open }: { talk: Talk; open: boolean }) {
+  const id = talkId(talk);
   return (
-    <td role="cell" rowSpan={2} className={className}>
-      <span className="block tabular-nums">
-        <span className="@min-[860px]:hidden">{room}, </span>
+    <div id={id} className="dayone-talk">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`${id}-about`}
+        onClick={() => toggleTalk(id)}
+        className="-my-2 flex w-full cursor-pointer items-start justify-between gap-4 rounded-md py-2 text-left"
+      >
+        <span>
+          <span className="dayone-title block">{talk.title}</span>
+          <span className="dayone-small mt-0.5 block text-(--dayone-muted)">{talk.speaker}</span>
+        </span>
+        <HugeiconsIcon icon={PlusSignIcon} size={18} strokeWidth={2} className="dayone-turn mt-0.5" aria-hidden />
+      </button>
+      <div id={`${id}-about`} className="dayone-fold" data-open={open || undefined}>
+        <div>
+          <p className="dayone-body max-w-[34em] pt-4 pr-8">{talk.about}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SideCell({ room, session }: { room: string; session: Session }) {
+  return (
+    <td role="cell" rowSpan={2}>
+      <span className="dayone-title block">{session.title}</span>
+      <span className="dayone-small mt-0.5 block text-(--dayone-muted) tabular-nums">
+        <span className="@4xl:hidden">{room}, </span>
         {session.time}
       </span>
-      <span className="dayone-display mt-2 block text-[min(2.25rem,9cqi)]">{session.title}</span>
-      <span className="mt-3 block text-pretty">{session.note}</span>
+      <span className="dayone-small mt-2 block text-(--dayone-muted)">{session.note}</span>
     </td>
   );
 }

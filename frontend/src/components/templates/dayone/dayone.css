@@ -1,127 +1,472 @@
-@import "@fontsource-variable/big-shoulders";
+@import "@fontsource-variable/host-grotesk";
 
-@layer components {
-  .dayone-button {
-    display: inline-flex;
-    min-height: 3.5rem;
-    align-items: center;
-    justify-content: center;
-    padding: 0.5rem 1.5rem;
-    font-family: "Big Shoulders Variable", "Arial Narrow", Impact, sans-serif;
-    font-size: 1.625rem;
-    font-weight: 800;
-    line-height: 1;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition:
-      transform 150ms var(--dayone-ease),
-      background-color 150ms ease,
-      color 150ms ease;
+/* The bar and the timetable's sticky head are the only things that can cover what you jump to. */
+html:has(.dayone) {
+  scroll-padding-bottom: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.dayone) {
+    scroll-behavior: smooth;
   }
 }
 
 .dayone {
-  --dayone-yellow: #ffd400;
-  --dayone-black: #0b0b0b;
-  --dayone-panel: #202020;
-  --dayone-white: #ffffff;
-  --dayone-blue: #0b3fc4;
-  --dayone-ash: #c9c9c9;
-  --dayone-hint: #666666;
+  /* the light, from before sunrise to the afternoon: one step a section */
+  --dayone-light-1: #eff3f9;
+  --dayone-light-2: #f2f4f8;
+  --dayone-light-3: #f5f5f6;
+  --dayone-light-4: #f8f6f4;
+  --dayone-light-5: #faf6f1;
+  --dayone-light-6: #fbf5ec;
+  --dayone-light-7: #fcf3e7;
+  --dayone-night: #0c1630;
+
+  --dayone-ink: #101b33;
+  --dayone-muted: #525c70;
+  --dayone-line: #101b3324;
+  --dayone-edge: #7b8496;
+  --dayone-field: #ffffff;
+  --dayone-sun: #ff8437;
+  --dayone-sun-lit: #ff9750;
+  --dayone-on-sun: #101b33;
+  --dayone-error: #a8320b;
   --dayone-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
   container-type: inline-size;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 1.0625rem;
-  line-height: 1.5;
+  color: var(--dayone-ink);
+  font-family: "Host Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.dayone-display {
-  font-family: "Big Shoulders Variable", "Arial Narrow", Impact, sans-serif;
-  font-weight: 900;
-  line-height: 0.96;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  text-wrap-style: balance;
+.dayone-dark {
+  --dayone-ink: #f3f5fa;
+  --dayone-muted: #b9c3d9;
+  --dayone-line: #f3f5fa2e;
+  --dayone-edge: #8d9abb;
+
+  color: var(--dayone-ink);
 }
 
-/* Sized so the seven characters run from margin to margin at any width. */
-.dayone-name {
-  font-size: calc((100cqi - 2rem) / 3.07);
-  line-height: 0.8;
-  letter-spacing: -0.015em;
-  margin-inline-start: -0.045em;
-  white-space: nowrap;
-}
-
-@container (min-width: 48rem) {
-  .dayone-name {
-    font-size: calc((100cqi - 4rem) / 3.07);
+@layer components {
+  /* Type: eight styles, and nothing on the page sets its own size. */
+  .dayone-h1 {
+    font-size: 2.625rem;
+    font-weight: 560;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    word-spacing: -0.04em;
+    text-wrap: balance;
   }
-}
 
-/* Black and white together, so the ring shows on every colour the page uses. */
-.dayone :is(a, button, input):focus-visible,
-.dayone label:has(input[type="radio"]:focus-visible) {
-  outline: 3px solid var(--dayone-black);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--dayone-white);
-}
+  .dayone-h2 {
+    font-size: 2rem;
+    font-weight: 560;
+    line-height: 1.14;
+    letter-spacing: -0.022em;
+    word-spacing: -0.03em;
+    text-wrap: balance;
+  }
 
-@media (prefers-reduced-motion: no-preference) {
+  .dayone-h3 {
+    font-size: 1.3125rem;
+    font-weight: 560;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .dayone-lead {
+    font-size: 1.125rem;
+    font-weight: 400;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  .dayone-body {
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .dayone-title {
+    font-size: 1.0625rem;
+    font-weight: 560;
+    line-height: 1.35;
+    letter-spacing: -0.005em;
+    text-wrap: pretty;
+  }
+
+  .dayone-small {
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .dayone-label {
+    font-size: 0.9375rem;
+    font-weight: 560;
+    line-height: 1.5;
+  }
+
+  @container (min-width: 56rem) {
+    .dayone-h1 {
+      font-size: 3.75rem;
+      line-height: 1.02;
+      letter-spacing: -0.034em;
+    }
+
+    .dayone-h2 {
+      font-size: 2.75rem;
+      line-height: 1.12;
+      letter-spacing: -0.026em;
+    }
+
+    .dayone-lead {
+      font-size: 1.25rem;
+    }
+  }
+
+  @container (min-width: 72rem) {
+    .dayone-h1 {
+      font-size: 4.5rem;
+    }
+  }
+
+  /* Space and grid */
+  .dayone-wrap {
+    width: 100%;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .dayone-section {
+    padding-block: 4.5rem;
+  }
+
+  @container (min-width: 40rem) {
+    .dayone-wrap {
+      padding-inline: 3rem;
+    }
+  }
+
+  @container (min-width: 56rem) {
+    .dayone-section {
+      padding-block: 7rem;
+    }
+
+    /* the form carries on from the tickets, so they sit closer than two subjects do */
+    #tickets > .dayone-section {
+      padding-bottom: 4rem;
+    }
+
+    #register > .dayone-section {
+      padding-top: 5rem;
+    }
+  }
+
+  /* Controls */
+  .dayone-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.625rem;
+    padding: 0.5rem 1.125rem 0.5625rem;
+    font-size: 0.9375rem;
+    font-weight: 560;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--dayone-ease),
+      background-color 160ms ease;
+  }
+
   .dayone-button:active {
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
-}
 
-.dayone-enter {
-  animation: dayone-rise 420ms var(--dayone-ease) both;
-  animation-delay: var(--dayone-delay, 0ms);
-}
+  .dayone-primary {
+    background: var(--dayone-sun);
+    color: var(--dayone-on-sun);
+  }
 
-@keyframes dayone-rise {
-  from {
+  .dayone-secondary {
+    box-shadow: inset 0 0 0 1px var(--dayone-edge);
+  }
+
+  /* over the sky it brings its own piece of night */
+  .dayone-dark .dayone-secondary {
+    background: color-mix(in srgb, var(--dayone-night) 72%, transparent);
+  }
+
+  .dayone-link {
+    text-decoration: underline;
+    text-decoration-color: var(--dayone-edge);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition: text-decoration-color 160ms ease;
+  }
+
+  @media (hover: hover) {
+    .dayone-primary:hover {
+      background: var(--dayone-sun-lit);
+    }
+
+    .dayone-secondary:hover {
+      background: color-mix(in srgb, var(--dayone-ink) 7%, transparent);
+    }
+
+    .dayone-dark .dayone-secondary:hover {
+      background: var(--dayone-night);
+    }
+
+    .dayone-link:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  .dayone-field {
+    display: block;
+    width: 100%;
+    height: 3rem;
+    border-radius: 0.625rem;
+    background: var(--dayone-field);
+    padding-inline: 0.875rem;
+    box-shadow: inset 0 0 0 1px var(--dayone-edge);
+    transition: box-shadow 160ms ease;
+  }
+
+  .dayone-field::placeholder {
+    color: #687184;
+  }
+
+  .dayone-field[aria-invalid] {
+    box-shadow: inset 0 0 0 2px var(--dayone-error);
+  }
+
+  /* A row that opens: the height moves, and what is inside can't be reached until it does. */
+  .dayone-fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
     opacity: 0;
-    transform: translateY(24px);
+    transition:
+      grid-template-rows 240ms var(--dayone-ease),
+      opacity 180ms ease,
+      visibility 240ms;
+  }
+
+  .dayone-fold[data-open] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .dayone-fold > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .dayone-turn {
+    flex: none;
+    color: var(--dayone-muted);
+    transition: transform 240ms var(--dayone-ease);
+  }
+
+  [aria-expanded="true"] > .dayone-turn {
+    transform: rotate(45deg);
+  }
+
+  /* New content in the same place: the other day, the confirmation. */
+  .dayone-swap {
+    transition:
+      opacity 220ms ease,
+      transform 220ms var(--dayone-ease);
+  }
+
+  @starting-style {
+    .dayone-swap {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  .dayone-list {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+  }
+
+  .dayone-list > :not(a),
+  .dayone-list a {
+    padding-block: 0.125rem;
+  }
+
+  .dayone-list > li {
+    padding-block: 0;
+  }
+
+  .dayone-slide {
+    transition:
+      transform 240ms var(--dayone-ease),
+      scale 240ms var(--dayone-ease);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dayone-enter {
-    animation-name: dayone-fade;
+.dayone :is(a, button, input):focus-visible {
+  outline: 2px solid var(--dayone-ink);
+  outline-offset: 2px;
+}
+
+/* the ring goes round the dot, where the choice is */
+.dayone span:has(> input[type="radio"]:focus-visible) {
+  outline: 2px solid var(--dayone-ink);
+  outline-offset: 2px;
+}
+
+.dayone span > input[type="radio"]:focus-visible {
+  outline: none;
+}
+
+/* ——— Header: a rail beside the page, or a bar under it ——— */
+
+.dayone-page {
+  background: #0c1630;
+  padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+}
+
+.dayone-rail {
+  display: none;
+}
+
+.dayone-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+}
+
+/* slides out from behind the bar */
+.dayone-sheet {
+  visibility: hidden;
+  transform: translateY(100%);
+  transition:
+    transform 260ms var(--dayone-ease),
+    visibility 260ms;
+}
+
+.dayone-shade {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 240ms ease,
+    visibility 240ms;
+}
+
+/* seen at once on the way in, or the first link can't take the focus */
+.dayone-bar[data-open] .dayone-sheet {
+  visibility: visible;
+  transform: none;
+  transition-duration: 260ms, 0s;
+}
+
+.dayone-bar[data-open] .dayone-shade {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (min-width: 1180px) {
+  html:has(.dayone) {
+    scroll-padding-bottom: 0;
+  }
+
+  .dayone-page {
+    padding-bottom: 0;
+    padding-left: 13.5rem;
+  }
+
+  .dayone-rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    display: flex;
+    width: 13.5rem;
+  }
+
+  .dayone-bar {
+    display: none;
   }
 }
 
-@keyframes dayone-fade {
-  from {
-    opacity: 0;
+/* ——— Hero: how far the board stands in front of the horizon ——— */
+
+.dayone-hero {
+  --dayone-ground: 8.5rem;
+}
+
+@container (min-width: 56rem) {
+  .dayone-hero {
+    --dayone-ground: 14rem;
   }
 }
 
-/* The timetable: solid cells with the board showing between them. */
+/* ——— Timetable ——— */
+
 .dayone-table {
-  width: calc(100% + 8px);
-  margin-inline: -4px;
+  width: 100%;
   border-collapse: separate;
-  border-spacing: 4px;
+  border-spacing: 0;
+  table-layout: fixed;
 }
 
 .dayone-table :is(td, th) {
-  padding: 1rem 1.25rem 1.125rem;
+  border-top: 1px solid var(--dayone-line);
+  padding: 1.125rem 1.5rem 1.25rem;
   text-align: start;
   vertical-align: top;
+  font-weight: inherit;
 }
 
-@container (max-width: 860px) {
+.dayone-table tbody th {
+  padding-inline: 0;
+}
+
+.dayone-table td + td {
+  border-inline-start: 1px solid var(--dayone-line);
+}
+
+.dayone-table thead th {
+  position: sticky;
+  top: 4.25rem;
+  z-index: 1;
+  border-top: 0;
+  background: var(--dayone-light-2);
+  padding-block: 0.75rem;
+  box-shadow: inset 0 -1px var(--dayone-line);
+}
+
+.dayone-table tbody tr:first-child > * {
+  border-top: 0;
+}
+
+.dayone-table .dayone-break {
+  padding-block: 0.75rem;
+}
+
+/* level with the sticky head, so a talk that is jumped to lands under it */
+.dayone-talk {
+  scroll-margin-top: 9.5rem;
+}
+
+@container (max-width: 55.99rem) {
   .dayone-table,
   .dayone-table tbody {
     display: block;
-    width: auto;
-    margin-inline: 0;
-  }
-
-  .dayone-table tbody {
-    padding-top: 4px;
   }
 
   .dayone-table thead {
@@ -134,17 +479,35 @@
 
   .dayone-table tr {
     display: grid;
-    grid-template-columns: 5.75rem minmax(0, 1fr);
-    gap: 4px;
-    margin-bottom: 4px;
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+    border-top: 1px solid var(--dayone-line);
   }
 
-  .dayone-table tbody th {
-    padding-inline: 0;
+  .dayone-table :is(td, th) {
+    border-top: 0;
+    padding: 1rem 0 1.125rem;
   }
 
   .dayone-table td {
     grid-column: 2;
-    padding-inline: 1rem;
+  }
+
+  .dayone-table td + td {
+    border-inline-start: 0;
+    border-top: 1px solid var(--dayone-line);
+  }
+
+  .dayone-talk {
+    scroll-margin-top: 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dayone :is(.dayone-button, .dayone-fold, .dayone-turn, .dayone-swap, .dayone-slide, .dayone-sheet, .dayone-shade) {
+    transition: none;
+  }
+
+  .dayone .dayone-button:active {
+    transform: none;
   }
 }
