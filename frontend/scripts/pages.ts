@@ -3,11 +3,12 @@ import { dirname, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { createServer, type Plugin } from "vite";
 import type { FigureEntry } from "../src/lib/catalog.ts";
+import type { TemplateEntry } from "../src/lib/template-entry.ts";
 
 /**
  * The site is drawn in the browser, so a search engine or an assistant that
  * doesn't run it would find an empty page. After the build this writes one html
- * file per component with its own title, description, preview picture and plain
+ * file per component and per landing page with its own title, description, preview picture and plain
  * text, all read from src/catalog, plus robots.txt, sitemap.xml, llms.txt and
  * the component list the skill reads. Nothing here is written twice by hand.
  */
@@ -153,7 +154,35 @@ const figurePage = (entry: FigureEntry) => ({
     .join("")}</ul><h2>How it moves</h2><p>${esc(entry.summary)}</p></main>`,
 });
 
-const llms = (figures: FigureEntry[]) => `# anatomycn
+const galleryPage = (templates: TemplateEntry[]) => ({
+  head: head({
+    path: "/pages",
+    title: "Landing pages for React, with the code",
+    description: `${templates.length} complete landing pages built with anatomycn. Install a whole page or one section with a shadcn command.`,
+    image: `/og/page-${templates[0].slug}.jpg`,
+    alt: `The ${templates[0].name} landing page`,
+    graph: [WEBSITE],
+  }),
+  body: `<main id="plain"><p><a href="/">anatomycn</a></p><h1>Landing pages for React</h1><ul>${templates
+    .map((entry) => `<li><a href="/pages/${entry.slug}">${esc(entry.name)}</a>: ${esc(entry.tagline)}</li>`)
+    .join("")}</ul></main>`,
+});
+
+const templatePage = (entry: TemplateEntry) => ({
+  head: head({
+    path: `/pages/${entry.slug}`,
+    title: `${entry.name}: ${entry.kind} landing page for React`,
+    description: `${entry.tagline} A complete React landing page in ${entry.sections.length} sections. Install all of it or one section.`,
+    image: `/og/page-${entry.slug}.jpg`,
+    alt: `The first screen of ${entry.name}`,
+    graph: [WEBSITE],
+  }),
+  body: `<main id="plain"><p><a href="/pages">Landing pages</a></p><h1>${esc(entry.name)}: ${esc(entry.kind)} landing page</h1><p>${esc(entry.tagline)}</p><h2>Install it</h2><pre><code>${esc(install(`page-${entry.slug}`))}</code></pre><h2>Sections</h2><ul>${entry.sections
+    .map((section) => `<li>${esc(section.name)}: ${esc(section.what)} <code>${esc(install(`${entry.slug}-${section.slug}`))}</code></li>`)
+    .join("")}</ul></main>`,
+});
+
+const llms = (figures: FigureEntry[], templates: TemplateEntry[]) => `# anatomycn
 
 > ${WHAT}
 
@@ -164,6 +193,10 @@ ${questions(figures.length)
 ## Components
 
 ${figures.map((entry) => `- [${entry.name}](${SITE}/${entry.slug}): ${entry.tagline} Good for: ${entry.uses.join("; ")}. Install: \`${install(entry.slug)}\``).join("\n")}
+
+## Landing pages
+
+${templates.map((entry) => `- [${entry.name}](${SITE}/pages/${entry.slug}): ${entry.kind}. ${entry.tagline} Install: \`${install(`page-${entry.slug}`)}\`. One section: ${entry.sections.map((section) => `\`${entry.slug}-${section.slug}\``).join(", ")}`).join("\n")}
 
 ## Links
 
@@ -221,8 +254,10 @@ export function pages(): Plugin {
         resolve: { alias: { "@": resolve(ROOT, "src") } },
       });
       let figures: FigureEntry[];
+      let templates: TemplateEntry[];
       try {
         figures = (await server.ssrLoadModule("/src/figures.ts")).FIGURES;
+        templates = (await server.ssrLoadModule("/src/lib/templates.ts")).TEMPLATES;
       } finally {
         await server.close();
       }
@@ -244,14 +279,20 @@ export function pages(): Plugin {
       write("404.html", fill({ head: `<meta name="robots" content="noindex" />`, body: home.body }));
       for (const entry of figures) write(`${entry.slug}/index.html`, fill(figurePage(entry), `${entry.name} · anatomycn`));
 
+      write("pages/index.html", fill(galleryPage(templates), "Landing pages · anatomycn"));
+      for (const entry of templates) {
+        write(`pages/${entry.slug}/index.html`, fill(templatePage(entry), `${entry.name} · anatomycn`));
+        write(`view/${entry.slug}/index.html`, fill({ head: `<meta name="robots" content="noindex" />`, body: "" }, entry.name));
+      }
+
       write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
       write(
         "sitemap.xml",
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["", ...figures.map((entry) => entry.slug)]
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["", ...figures.map((entry) => entry.slug), "pages", ...templates.map((entry) => `pages/${entry.slug}`)]
           .map((slug) => `  <url><loc>${SITE}/${slug}</loc></url>`)
           .join("\n")}\n</urlset>\n`,
       );
-      write("llms.txt", llms(figures));
+      write("llms.txt", llms(figures, templates));
       write("../../skills/anatomycn/components.md", skillList(figures));
     },
   };
