@@ -1,0 +1,176 @@
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* Every section carries `.longplay`, so each one works alone. `data-surface` turns it over. */
+.longplay {
+  --longplay-ink: #141312;
+  --longplay-raised: #232120;
+  --longplay-bone: #efe9dd;
+  --longplay-red: #ff4320;
+
+  --longplay-surface: var(--longplay-ink);
+  --longplay-text: var(--longplay-bone);
+  --longplay-quiet: #aca598;
+  --longplay-line: #4a4642;
+  --longplay-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  background: var(--longplay-surface);
+  color: var(--longplay-text);
+  font-family: "Archivo Variable", "Arial Narrow", ui-sans-serif, sans-serif;
+  font-size: 1.0625rem;
+  font-stretch: 84%;
+  line-height: 1.5;
+}
+
+.longplay[data-surface="raised"] {
+  --longplay-surface: var(--longplay-raised);
+  --longplay-line: #857e74;
+}
+
+.longplay[data-surface="red"] {
+  --longplay-surface: var(--longplay-red);
+  --longplay-text: var(--longplay-ink);
+  --longplay-quiet: var(--longplay-ink);
+}
+
+.longplay[data-surface="bone"] {
+  --longplay-surface: var(--longplay-bone);
+  --longplay-text: var(--longplay-ink);
+  --longplay-quiet: #5c564d;
+  --longplay-line: #7d766b;
+}
+
+.longplay ::selection {
+  background: var(--longplay-red);
+  color: var(--longplay-ink);
+}
+
+.longplay :focus-visible,
+.longplay input:focus-visible + label {
+  outline: 2px solid var(--longplay-text);
+  outline-offset: 3px;
+}
+
+/* The two voices: as wide as the font goes for names, as narrow as it goes for times and quotes. */
+.longplay-wide {
+  font-stretch: 125%;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 0.96;
+}
+
+.longplay-narrow {
+  font-stretch: 62%;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 0.9;
+}
+
+.longplay-button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0.625rem 1.25rem;
+  background: var(--longplay-red);
+  color: var(--longplay-ink);
+  font-stretch: 100%;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    scale 150ms var(--longplay-ease),
+    background-color 150ms ease;
+}
+
+.longplay[data-surface="bone"] .longplay-button {
+  background: var(--longplay-ink);
+  color: var(--longplay-bone);
+}
+
+.longplay-button[aria-disabled="true"] {
+  cursor: default;
+}
+
+.longplay-field {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.875rem;
+  border: 2px solid var(--longplay-line);
+  background: transparent;
+  color: var(--longplay-text);
+  font-size: 1.0625rem;
+}
+
+.longplay-field::placeholder {
+  color: var(--longplay-quiet);
+  opacity: 1;
+}
+
+.longplay-link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+/* the dots that run from a title to its time on the back of a sleeve */
+.longplay-leader {
+  min-width: 1.5rem;
+  flex: 1;
+  translate: 0 -0.3em;
+  border-bottom: 2px dotted var(--longplay-line);
+}
+
+@media (hover: hover) {
+  .longplay-button:not([aria-disabled="true"]):hover {
+    background: var(--longplay-bone);
+    color: var(--longplay-ink);
+  }
+
+  .longplay[data-surface="bone"] .longplay-button:hover {
+    background: var(--longplay-red);
+    color: var(--longplay-ink);
+  }
+
+  .longplay-link:hover {
+    text-decoration-color: var(--longplay-red);
+  }
+
+  .longplay[data-surface="red"] .longplay-link:hover {
+    text-decoration-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .longplay-button:not([aria-disabled="true"]):active {
+    scale: 0.96;
+  }
+
+  .longplay-rise {
+    animation: longplay-rise 520ms var(--longplay-ease) both;
+    animation-delay: calc(var(--longplay-turn, 0) * 80ms);
+  }
+
+  /* a new record is set down from above, a new card comes up from the stand */
+  .longplay-swap {
+    transition:
+      opacity 260ms var(--longplay-ease),
+      translate 260ms var(--longplay-ease);
+  }
+
+  @starting-style {
+    .longplay-swap {
+      opacity: 0;
+      translate: 0 var(--longplay-from, -20px);
+    }
+  }
+}
+
+@keyframes longplay-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
