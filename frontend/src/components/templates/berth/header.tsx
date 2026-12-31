@@ -24,7 +24,7 @@ function useCurrent() {
     const watch = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) seen[isIntersecting ? "add" : "delete"](target.id);
-        setCurrent(LINKS.findLast(({ id }) => seen.has(id))?.id ?? "");
+        setCurrent(LINKS.filter(({ id }) => seen.has(id)).pop()?.id ?? "");
       },
       { rootMargin: "-45% 0px -55% 0px" },
     );

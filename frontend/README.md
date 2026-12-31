@@ -147,6 +147,7 @@ it until the CLI stops wanting it.
 | `<slug>` | A finished figure with the kit it needs. |
 | `figure-kit` | The kit alone. Install this if you are building your own figure. |
 | `gradient-backdrop` | The gradient behind the hero. |
+| `texture-gradient` | The textured gradient behind some of the landing pages. |
 | `anatomy-kit` | The old line-drawing kit. No figure uses it now; it stays so existing installs keep working. |
 
 ## Landing pages

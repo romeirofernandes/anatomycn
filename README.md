@@ -163,6 +163,9 @@ npx shadcn@latest add https://anatomycn.vercel.app/r/figure-kit.json
 
 the gradient behind the hero is its own item as well, `gradient-backdrop`.
 
+and the textured ones on the pages are `texture-gradient` - four shapes and ten surfaces
+(grain, dither, ribbed glass, silk and so on), you just give it your colours.
+
 ## the skill
 
 there's a skill for coding agents too, so yours can pick a figure and wire it up

@@ -6,7 +6,7 @@
   off its imports, so none of them are listed by hand. Figures stay links to their
   own items, which keeps a section down to the code somebody would want to read.
 */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -68,6 +68,11 @@ const made = templates.flatMap((page) => {
     ...page.sections.map((section) => item(`${page.slug}-${section.slug}`, `${page.name} ${section.name}`, section.what, `${folder}/${section.slug}.tsx`)),
   ];
 });
+const names = new Set(made.map((row) => row.name));
+// shadcn build never deletes, so a section that is gone would stay installable
+for (const { name, categories } of registry.items) {
+  if (categories?.includes("landing-page") && !names.has(name)) rmSync(resolve(root, `public/r/${name}.json`), { force: true });
+}
 registry.items = [...registry.items.filter((row) => !row.categories?.includes("landing-page")), ...made];
 writeFileSync(resolve(root, "registry.json"), `${JSON.stringify(registry, null, 2)}\n`);
 console.log(`${templates.length} pages, ${made.length} items`);
