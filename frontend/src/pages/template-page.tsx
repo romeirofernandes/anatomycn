@@ -7,33 +7,54 @@ import { Link } from "@/lib/link";
 import { figuresIn, filesOf, itemOf, type TemplateEntry } from "@/lib/templates";
 
 const HEADING = "m-0 text-xl font-medium tracking-[-0.02em] text-foreground";
-const WIDTHS = { desktop: 1440, phone: 390 } as const;
-type Device = keyof typeof WIDTHS;
+const SCREENS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 780 } } as const;
+type Device = keyof typeof SCREENS;
 
-/** The page in a frame at its real width, scaled to whatever room there is. */
+/** a desktop screen wider than this stops filling the frame and sits in the middle of it */
+const WIDEST = 2560;
+/** what stays under the frame: the tray's edge and a margin */
+const BELOW = 22;
+
+/**
+ * The page in a frame, scaled so its whole first screen is on the reader's. A
+ * desktop screen is widened to the shape of the frame instead of leaving gaps
+ * beside it; the page inside is responsive, so it takes the room.
+ */
 function Preview({ entry, device }: { entry: TemplateEntry; device: Device }) {
   const box = React.useRef<HTMLDivElement>(null);
-  const [room, setRoom] = React.useState(0);
+  const [room, setRoom] = React.useState({ width: 0, height: 0 });
 
   React.useLayoutEffect(() => {
-    const watch = new ResizeObserver(([seen]) => setRoom(seen.contentRect.width));
+    const measure = () => {
+      const seen = box.current!.getBoundingClientRect();
+      const height = window.innerHeight - (seen.top + window.scrollY) - BELOW;
+      setRoom((old) => (old.width === seen.width && old.height === height ? old : { width: seen.width, height }));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
     watch.observe(box.current!);
-    return () => watch.disconnect();
+    window.addEventListener("resize", measure);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
-  const width = WIDTHS[device];
-  const scale = Math.min(1, room / width);
-  const height = device === "phone" ? 780 : 900;
+  const screen = SCREENS[device];
+  const across = Math.min(1, room.width / screen.width);
+  // a short window still gets a preview worth looking at, and a phone scrolls anyway
+  const scale = room.width < 640 ? across : Math.min(across, Math.max(room.height, 440) / screen.height);
+  const width = device === "phone" ? screen.width : Math.min(WIDEST, room.width / scale);
 
   return (
-    <div ref={box} className="flex justify-center overflow-hidden rounded-[1.375rem] border border-border bg-background">
-      <div style={{ width: width * scale, height: height * scale }}>
-        {room ? (
+    <div ref={box} className="flex justify-center overflow-hidden rounded-[1.375rem] bg-background outline outline-1 -outline-offset-1 outline-border">
+      <div style={{ width: width * scale, height: screen.height * scale }}>
+        {room.width ? (
           <iframe
             title={`${entry.name}, live`}
             src={`/view/${entry.slug}`}
             className="block origin-top-left border-0"
-            style={{ width, height, transform: `scale(${scale})` }}
+            style={{ width, height: screen.height, transform: `scale(${scale})` }}
           />
         ) : null}
       </div>
@@ -53,11 +74,11 @@ export function TemplatePage({ entry }: { entry: TemplateEntry }) {
   const figures = figuresIn(item);
 
   return (
-    <article className="px-4 pt-10 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+    <article className="px-4 pt-5 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
         <div>
-          <h1 className="m-0 text-4xl font-medium tracking-[-0.04em] text-balance text-foreground sm:text-5xl">{entry.name}</h1>
-          <p className="mt-3 max-w-[56ch] text-lg text-pretty text-muted-foreground">{entry.tagline}</p>
+          <h1 className="m-0 text-4xl font-medium tracking-[-0.04em] text-balance text-foreground">{entry.name}</h1>
+          <p className="mt-2 text-base text-pretty text-muted-foreground">{entry.tagline}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Tabs value={device} onValueChange={(next) => setDevice(next as Device)} variant="segment">
@@ -79,7 +100,7 @@ export function TemplatePage({ entry }: { entry: TemplateEntry }) {
         </div>
       </div>
 
-      <div className="mt-7 rounded-[1.75rem] bg-card p-1.5">
+      <div className="mt-5 rounded-[1.75rem] bg-card p-1.5">
         <Preview entry={entry} device={device} />
       </div>
 
