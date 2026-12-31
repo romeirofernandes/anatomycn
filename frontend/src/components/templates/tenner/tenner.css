@@ -29,18 +29,23 @@ html:has(.tenner dialog[open]) {
     --tenner-on-green: #cfe0d6;
     --tenner-butter: #ffd966;
     --tenner-butter-deep: #f7cb48;
+    --tenner-night: #062c20;
+    --tenner-morning: #fbf4dc;
+    --tenner-morning-line: #e3dabb;
     --tenner-error: #a32a1c;
     --tenner-focus: var(--tenner-green);
 
-    /* a sheet, a panel on it, a block in that, a control */
-    --tenner-r-sheet: 1.75rem;
+    /* a panel, a block in it, a control */
     --tenner-r-panel: 1.75rem;
     --tenner-r-block: 1.25rem;
     --tenner-r-control: 0.75rem;
 
     --tenner-inset: 0.5rem;
-    --tenner-gutter: 1.5rem;
+    --tenner-gutter: 1.25rem;
     --tenner-section: 4.5rem;
+    --tenner-column: 80rem;
+    /* the first screen is as wide as its sentence, and that is as tall as the window allows */
+    --tenner-hero-width: calc(100vw - 2 * var(--tenner-gutter));
     --tenner-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
     color: var(--tenner-ink);
@@ -56,12 +61,19 @@ html:has(.tenner dialog[open]) {
 
   @media (width >= 48rem) {
     .tenner {
-      --tenner-r-sheet: 2.5rem;
       --tenner-r-panel: 2rem;
       --tenner-inset: 0.75rem;
       --tenner-gutter: 2.5rem;
       --tenner-section: 7rem;
+      --tenner-hero-width: min(100vw - 2 * var(--tenner-gutter), max(44rem, 142svh), 100rem);
       font-size: 1.0625rem;
+    }
+  }
+
+  @media (width >= 80rem) {
+    .tenner {
+      --tenner-gutter: 5rem;
+      --tenner-section: 8rem;
     }
   }
 
@@ -91,6 +103,24 @@ html:has(.tenner dialog[open]) {
     line-height: 1.16;
     letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+
+  /* one or two lines that carry a whole section */
+  .tenner-quote {
+    max-width: 21em;
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  /* an amount that is the point of what's around it */
+  .tenner-total {
+    font-size: clamp(2.5rem, 1.9rem + 2.4vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
   }
 
   .tenner-heading {
@@ -123,22 +153,20 @@ html:has(.tenner dialog[open]) {
 
   /* Layout */
   .tenner-wrap {
-    width: min(100% - 2 * var(--tenner-gutter), 75rem);
+    width: min(100% - 2 * var(--tenner-gutter), var(--tenner-column));
     margin-inline: auto;
   }
 
-  /* Each section is a sheet laid over the end of the one before it. */
-  .tenner-sheet {
-    position: relative;
-    margin-top: calc(-1 * var(--tenner-r-sheet));
-    padding-block: var(--tenner-section) calc(var(--tenner-section) + var(--tenner-r-sheet));
-    border-radius: var(--tenner-r-sheet) var(--tenner-r-sheet) 0 0;
-    background: var(--tenner-page);
+  .tenner-section {
+    padding-block: var(--tenner-section);
     scroll-margin-top: calc(1.5rem - var(--tenner-section));
   }
 
-  .tenner-sheet[data-soft] {
-    background: var(--tenner-soft);
+  .tenner-dark {
+    --tenner-focus: var(--tenner-butter);
+    --tenner-line: rgb(255 255 255 / 0.2);
+    background: var(--tenner-green);
+    color: #ffffff;
   }
 
   /* Controls */
@@ -163,6 +191,11 @@ html:has(.tenner dialog[open]) {
   .tenner-button[data-tone="butter"] {
     background: var(--tenner-butter);
     color: var(--tenner-ink);
+  }
+
+  .tenner-button[data-size="large"] {
+    min-height: 3.25rem;
+    padding-inline: 1.5rem;
   }
 
   .tenner-button[data-tone="glass"] {
@@ -209,12 +242,27 @@ html:has(.tenner dialog[open]) {
     color: var(--tenner-ink);
   }
 
+  .tenner-field[data-tone="glass"] {
+    min-height: 3.25rem;
+    border-color: rgb(255 255 255 / 0.45);
+    background: rgb(6 44 32 / 0.55);
+    color: #ffffff;
+  }
+
+  .tenner-field[data-tone="glass"]::placeholder {
+    color: #a9c4b6;
+  }
+
   .tenner-field::placeholder {
     color: #6b7a72;
   }
 
   .tenner-field[aria-invalid="true"] {
     border-color: var(--tenner-error);
+  }
+
+  .tenner-field[data-tone="glass"][aria-invalid="true"] {
+    border-color: var(--tenner-butter);
   }
 
   .tenner-segments {
@@ -270,6 +318,9 @@ html:has(.tenner dialog[open]) {
   }
 
   .tenner-range {
+    --tenner-rail: rgb(11 69 51 / 0.2);
+    /* the middle of the thumb, which doesn't travel the whole track */
+    --tenner-stop: calc(1rem + (100% - 2rem) * var(--tenner-fill));
     display: block;
     width: 100%;
     height: 2.75rem;
@@ -279,32 +330,32 @@ html:has(.tenner dialog[open]) {
   }
 
   .tenner-range::-webkit-slider-runnable-track {
-    height: 0.375rem;
+    height: 0.5rem;
     border-radius: 1rem;
-    background: linear-gradient(to right, var(--tenner-green) var(--tenner-fill), var(--tenner-line) var(--tenner-fill));
+    background: linear-gradient(to right, var(--tenner-green) var(--tenner-stop), var(--tenner-rail) var(--tenner-stop));
   }
 
   .tenner-range::-moz-range-track {
-    height: 0.375rem;
+    height: 0.5rem;
     border-radius: 1rem;
-    background: linear-gradient(to right, var(--tenner-green) var(--tenner-fill), var(--tenner-line) var(--tenner-fill));
+    background: linear-gradient(to right, var(--tenner-green) var(--tenner-stop), var(--tenner-rail) var(--tenner-stop));
   }
 
   .tenner-range::-webkit-slider-thumb {
-    width: 1.75rem;
-    height: 1.75rem;
-    margin-top: -0.6875rem;
+    width: 2rem;
+    height: 2rem;
+    margin-top: -0.75rem;
     appearance: none;
-    border: 0.375rem solid var(--tenner-green);
+    border: 0.4375rem solid var(--tenner-green);
     border-radius: 50%;
     background: #ffffff;
     transition: transform 150ms var(--tenner-ease);
   }
 
   .tenner-range::-moz-range-thumb {
-    width: 1rem;
-    height: 1rem;
-    border: 0.375rem solid var(--tenner-green);
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 0.4375rem solid var(--tenner-green);
     border-radius: 50%;
     background: #ffffff;
   }
@@ -323,11 +374,9 @@ html:has(.tenner dialog[open]) {
     outline-offset: 3px;
   }
 
-  /* Header. On its own it is a green bar; above the hero it lies on the panel. */
+  /* Header. On its own it is a green bar; above the hero it lies on it, as wide as the sentence. */
   .tenner-top {
     --tenner-focus: var(--tenner-butter);
-    margin: var(--tenner-inset);
-    border-radius: var(--tenner-r-panel);
     background: var(--tenner-green);
     color: #ffffff;
   }
@@ -339,32 +388,181 @@ html:has(.tenner dialog[open]) {
     background: transparent;
   }
 
-  /* lines up with the page's grid, although the panel starts at the inset */
-  .tenner-top .tenner-wrap {
-    width: min(100% - 2 * (var(--tenner-gutter) - var(--tenner-inset)), 75rem);
+  .tenner-top:has(+ main) > .tenner-wrap {
+    width: var(--tenner-hero-width);
   }
 
-  .tenner-panel {
-    display: grid;
+  /* The first screen: one sentence with the reader standing in it as a word. Everything on the
+     stage is in ems of that sentence, so it scales as one picture. */
+  .tenner-hero {
+    --tenner-focus: var(--tenner-butter);
+    position: relative;
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
     overflow: hidden;
-    border-radius: var(--tenner-r-panel);
+    padding-top: 4.5rem;
     background: var(--tenner-green);
+    color: #ffffff;
   }
 
-  .tenner-panel-words {
-    padding-inline: calc(var(--tenner-gutter) - var(--tenner-inset));
+  .tenner-hero-glass {
+    position: absolute;
+    inset: 0;
+    /* the small print below the sentence sits on the plain green */
+    mask: linear-gradient(#000 40%, rgb(0 0 0 / 0.3) 62%, transparent);
+  }
+
+  .tenner-hero-stage {
+    position: relative;
+    width: var(--tenner-hero-width);
+    margin: auto;
+    font-size: calc(var(--tenner-hero-width) / 5.36);
+  }
+
+  .tenner-hero-type {
+    font-size: 1em;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  .tenner-hero-gap {
+    display: block;
+    height: 2.7em;
+  }
+
+  .tenner-hero-gap[data-card] {
+    display: none;
+  }
+
+  .tenner-hero-reader {
+    position: absolute;
+    top: 1.1em;
+    left: -0.2em;
+    width: 5.8em;
+    aspect-ratio: 4 / 3;
+  }
+
+  .tenner-hero-foot {
+    position: relative;
+    display: grid;
+    width: var(--tenner-hero-width);
+    margin-inline: auto;
+    padding-block: 1.5rem;
+    gap: 1.25rem;
+  }
+
+  .tenner-try {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.375rem 1rem;
+  }
+
+  @media (width >= 48rem) {
+    .tenner-hero {
+      padding-top: 5rem;
+    }
+
+    .tenner-hero-glass {
+      mask: linear-gradient(#000 70%, transparent);
+    }
+
+    .tenner-hero-stage {
+      font-size: calc(var(--tenner-hero-width) / 6.09);
+    }
+
+    .tenner-hero-type {
+      line-height: 1;
+    }
+
+    .tenner-hero-gap {
+      display: inline-block;
+      width: 2.27em;
+      height: 0;
+    }
+
+    .tenner-hero-gap[data-card] {
+      display: inline-block;
+      width: 0.6em;
+    }
+
+    .tenner-hero-reader {
+      top: 0.39em;
+      left: 1.37em;
+      width: 2.9em;
+    }
+
+    .tenner-hero-foot {
+      grid-template-columns: 17rem auto;
+      align-items: end;
+      justify-content: space-between;
+      gap: 2rem 3rem;
+      padding-block: 1.5rem 2.5rem;
+    }
+
+    .tenner-hero-foot .tenner-lead {
+      max-width: 33rem;
+      grid-column: 1 / -1;
+    }
   }
 
   @media (width >= 64rem) {
-    .tenner-panel {
-      min-height: min(50rem, 100svh - 2 * var(--tenner-inset));
-      grid-template-columns: minmax(0, 53fr) minmax(0, 47fr);
-      grid-template-rows: 1fr auto;
+    .tenner-hero-foot {
+      grid-template-columns: minmax(0, 1fr) 17rem auto;
     }
 
-    .tenner-panel-words {
-      padding-inline: max(var(--tenner-gutter) - var(--tenner-inset), (100vw - 75rem) / 2 - var(--tenner-inset)) 1.5rem;
+    .tenner-hero-foot .tenner-lead {
+      grid-column: auto;
     }
+  }
+
+  /* A number that rolls */
+  .tenner-roll {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .tenner-roll-line {
+    display: inline-flex;
+  }
+
+  .tenner-roll-place {
+    display: inline-grid;
+    grid-template-columns: 1fr;
+    transition:
+      grid-template-columns 260ms var(--tenner-ease),
+      opacity 160ms ease;
+  }
+
+  .tenner-roll-place[data-shut] {
+    grid-template-columns: 0fr;
+    opacity: 0;
+  }
+
+  @starting-style {
+    .tenner-roll-place {
+      grid-template-columns: 0fr;
+      opacity: 0;
+    }
+  }
+
+  /* tabular digits are too far apart when they're this big */
+  .tenner-total .tenner-roll-place {
+    margin-inline: -0.02em;
+  }
+
+  .tenner-roll-window {
+    height: 1lh;
+    min-width: 0;
+    overflow: clip;
+  }
+
+  .tenner-roll-column {
+    display: grid;
+    transition: transform 420ms var(--tenner-ease);
   }
 
   .tenner-bar {
@@ -450,12 +648,489 @@ html:has(.tenner dialog[open]) {
     }
   }
 
-  /* Invoice */
-  .tenner-paper {
-    aspect-ratio: 210 / 297;
-    border-radius: var(--tenner-r-control);
+  /* Evening to morning: one screen that stays while three screens go by */
+  .tenner-night {
+    position: relative;
+    height: 250svh;
+    background: var(--tenner-green);
+  }
+
+  .tenner-night-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 38rem;
+    overflow: hidden;
+    background: var(--tenner-green);
+  }
+
+  .tenner-night-deep,
+  .tenner-night-morning,
+  .tenner-night-words {
+    position: absolute;
+    inset: 0;
+  }
+
+  .tenner-night-deep {
+    background: var(--tenner-night);
+  }
+
+  .tenner-night-morning {
+    background: var(--tenner-morning);
+  }
+
+  .tenner-night-words {
+    display: flex;
+    width: min(100% - 2 * var(--tenner-gutter), var(--tenner-column));
+    flex-direction: column;
+    justify-content: space-between;
+    margin-inline: auto;
+    padding-block: 5.25rem 1.5rem;
+    color: #ffffff;
+  }
+
+  .tenner-night-words[data-tone="morning"] {
+    color: var(--tenner-ink);
+  }
+
+  @media (width < 23rem) {
+    .tenner-night-words .tenner-title {
+      font-size: 1.375rem;
+    }
+  }
+
+  .tenner-clock {
+    /* room for 12:00am at every hour, so the title beside it never wraps again */
+    min-width: 3.8em;
+    font-size: clamp(1.375rem, 0.4rem + 4.6vw, 4.5rem);
+    font-weight: 600;
+    text-align: right;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+
+  .tenner-clock-day {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .tenner-night-line {
+    display: block;
+    height: 2px;
+    background: color-mix(in srgb, currentColor 25%, transparent);
+  }
+
+  .tenner-night-line > span {
+    display: block;
+    height: 100%;
+    background: currentColor;
+    transform-origin: left;
+  }
+
+  .tenner-night-steps ol {
+    display: grid;
+    margin-top: 1rem;
+  }
+
+  .tenner-night-steps li {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
+
+  .tenner-night-steps li[data-now] {
+    opacity: 1;
+  }
+
+  .tenner-night-things {
+    position: absolute;
+    inset: 9.75rem 0 8.5rem;
+    width: min(100% - 2 * var(--tenner-gutter), var(--tenner-column));
+    margin-inline: auto;
+  }
+
+  .tenner-night-reader {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: min(82vw, 34rem, (100svh - 33.5rem) * 1.33);
+    aspect-ratio: 4 / 3;
+    transform: translateX(-50%);
+  }
+
+  .tenner-bank {
+    --tap-x: -1rem;
+    --tap-y: -15rem;
+    --out-x: 0rem;
+    --out-y: -11.75rem;
+    --drift: 0rem;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    border-radius: var(--tenner-r-block);
     background: #ffffff;
-    box-shadow: 0 1px 2px rgb(11 69 51 / 0.1), 0 24px 48px -24px rgb(11 69 51 / 0.22);
+    color: var(--tenner-ink);
+  }
+
+  .tenner-bank-rows {
+    height: calc(8.5rem + 1px);
+    overflow: hidden;
+    border-top: 1px solid var(--tenner-line);
+    border-radius: 0 0 var(--tenner-r-block) var(--tenner-r-block);
+  }
+
+  .tenner-bank-rows > ul {
+    --tenner-row: 4.25rem;
+    height: var(--tenner-row);
+    margin-top: -1px;
+  }
+
+  .tenner-bank-row {
+    display: flex;
+    height: 4.25rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-inline: 1rem;
+  }
+
+  .tenner-bank-rows .tenner-bank-row {
+    border-top: 1px solid var(--tenner-line);
+  }
+
+  /* its place at the end is the first row, so it is laid out there and carried back */
+  .tenner-slip {
+    position: absolute;
+    right: 0;
+    bottom: 4.25rem;
+    left: 0;
+    height: calc(4.25rem - 1px);
+    margin-bottom: 1px;
+  }
+
+  .tenner-slip-face {
+    position: relative;
+    height: 100%;
+    background: #ffffff;
+  }
+
+  .tenner-slip-face,
+  .tenner-slip-shadow {
+    border-radius: 1rem;
+  }
+
+  .tenner-slip-shadow {
+    position: absolute;
+    inset: 0;
+    box-shadow: 0 1px 2px rgb(4 28 20 / 0.2), 0 18px 36px -12px rgb(4 28 20 / 0.5);
+  }
+
+  .tenner-slip-tab {
+    position: absolute;
+    inset: auto 0.75rem 0;
+    display: flex;
+    height: 3.25rem;
+    align-items: end;
+    justify-content: space-between;
+    padding: 0 0.75rem 0.5rem;
+    border-radius: 0 0 0.875rem 0.875rem;
+    background: var(--tenner-butter);
+    color: var(--tenner-ink);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.5;
+    opacity: 0;
+    transition:
+      transform 360ms var(--tenner-ease),
+      opacity 100ms ease 200ms;
+  }
+
+  .tenner-slip-tab[data-out] {
+    opacity: 1;
+    transform: translateY(2.25rem);
+    transition-delay: 0ms;
+  }
+
+  /* a short phone sees one row of the account instead of two */
+  @media (width < 64rem) and (height < 46rem) {
+    .tenner-night-reader {
+      width: min(82vw, (100svh - 29.25rem) * 1.33);
+    }
+
+    .tenner-bank-rows {
+      height: calc(4.25rem + 1px);
+    }
+
+    .tenner-slip {
+      bottom: 0;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .tenner-night-words {
+      padding-block: 6.75rem 2.5rem;
+    }
+
+    .tenner-night-steps ol {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2rem;
+    }
+
+    .tenner-night-steps li {
+      grid-area: auto;
+      opacity: 0.68;
+    }
+
+    .tenner-night-steps li[data-now] {
+      opacity: 1;
+    }
+
+    .tenner-night-things {
+      inset: 11.5rem 0 10rem;
+    }
+
+    .tenner-night-reader {
+      top: 50%;
+      left: -2rem;
+      width: min(43%, (100svh - 21rem) * 1.33);
+      transform: translateY(-50%);
+    }
+
+    .tenner-bank {
+      --tap-x: -38rem;
+      --tap-y: -6rem;
+      --out-x: -20.25rem;
+      --out-y: -2rem;
+      --drift: 0.5rem;
+      top: 50%;
+      bottom: auto;
+      width: 19rem;
+      transform: translateY(-50%);
+    }
+
+    .tenner-bank-rows {
+      height: calc(12.75rem + 1px);
+    }
+
+    .tenner-slip {
+      bottom: 8.5rem;
+    }
+  }
+
+  @media (width >= 80rem) {
+    .tenner-bank {
+      --tap-x: -46rem;
+      --tap-y: -7rem;
+      --out-x: -27rem;
+      --out-y: -3rem;
+      width: 26rem;
+    }
+
+    .tenner-night-reader {
+      width: min(50%, (100svh - 21rem) * 1.33);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tenner-night {
+      height: auto;
+    }
+
+    .tenner-night-stage {
+      position: relative;
+    }
+  }
+
+  /* nothing scrolls past, so a phone lists all four steps under the picture */
+  @media (prefers-reduced-motion: reduce) and (width < 64rem) {
+    .tenner-night-stage {
+      height: calc(100svh + 17rem);
+    }
+
+    .tenner-night-morning {
+      clip-path: none !important;
+    }
+
+    .tenner-night-things {
+      bottom: 25.5rem;
+    }
+
+    .tenner-night-steps ol {
+      gap: 1rem;
+    }
+
+    .tenner-night-steps li {
+      grid-area: auto;
+      opacity: 1;
+    }
+  }
+
+  /* Invoice: a sheet with a payment slip to tear off, as on the end of a bill */
+  .tenner-invoice {
+    --tenner-notch: 0.625rem;
+    display: grid;
+    filter: drop-shadow(0 1px 1px rgb(11 69 51 / 0.12)) drop-shadow(0 20px 28px rgb(11 69 51 / 0.1));
+  }
+
+  .tenner-sheet-main,
+  .tenner-sheet-stub {
+    padding: 1.5rem;
+    background: #ffffff;
+  }
+
+  .tenner-sheet-main {
+    border-radius: 0.75rem 0.75rem 0 0;
+    mask: radial-gradient(circle at 0 100%, transparent var(--tenner-notch), #000 calc(var(--tenner-notch) + 0.5px)) left / 51% 100% no-repeat,
+      radial-gradient(circle at 100% 100%, transparent var(--tenner-notch), #000 calc(var(--tenner-notch) + 0.5px)) right / 51% 100% no-repeat;
+  }
+
+  .tenner-sheet-stub {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-radius: 0 0 0.75rem 0.75rem;
+    mask: radial-gradient(circle at 0 0, transparent var(--tenner-notch), #000 calc(var(--tenner-notch) + 0.5px)) left / 51% 100% no-repeat,
+      radial-gradient(circle at 100% 0, transparent var(--tenner-notch), #000 calc(var(--tenner-notch) + 0.5px)) right / 51% 100% no-repeat;
+    transition: transform 420ms var(--tenner-ease);
+  }
+
+  /* where it tears */
+  .tenner-sheet-stub::before {
+    position: absolute;
+    inset: 0 1rem auto;
+    border-top: 2px dashed var(--tenner-line);
+    content: "";
+  }
+
+  .tenner-sheet-stub[data-paid] {
+    transform: translateY(0.75rem);
+  }
+
+  .tenner-stamp-room {
+    display: grid;
+    min-height: 13rem;
+    align-items: center;
+    justify-items: center;
+  }
+
+  .tenner-stamp {
+    padding: 0.625rem 1.5rem 0.75rem;
+    border: 3px solid currentColor;
+    border-radius: 0.75rem;
+    color: var(--tenner-green);
+    outline: none;
+    text-align: center;
+    transform: rotate(-7deg);
+    transition:
+      transform 260ms var(--tenner-ease),
+      opacity 120ms ease;
+  }
+
+  .tenner-sheet-stub[data-paid] .tenner-stamp {
+    transition-delay: 140ms;
+  }
+
+  .tenner-stamp[inert] {
+    opacity: 0;
+    transform: rotate(-2deg) scale(1.5);
+  }
+
+  @media (width >= 64rem) {
+    .tenner-invoice {
+      grid-template-columns: minmax(0, 1fr) 25rem;
+    }
+
+    .tenner-sheet-main,
+    .tenner-sheet-stub {
+      padding: 3rem;
+    }
+
+    .tenner-sheet-stub {
+      padding-inline: 2.5rem;
+    }
+
+    .tenner-sheet-main {
+      border-radius: 0.75rem 0 0 0.75rem;
+      mask: radial-gradient(circle at 100% 0, transparent var(--tenner-notch), #000 calc(var(--tenner-notch) + 0.5px)) top / 100% 51% no-repeat,
+        radial-gradient(circle at 100% 100%, transparent var(--tenner-notch), #000 calc(var(--tenner-notch) + 0.5px)) bottom / 100% 51% no-repeat;
+    }
+
+    .tenner-sheet-stub {
+      border-radius: 0 0.75rem 0.75rem 0;
+      mask: radial-gradient(circle at 0 0, transparent var(--tenner-notch), #000 calc(var(--tenner-notch) + 0.5px)) top / 100% 51% no-repeat,
+        radial-gradient(circle at 0 100%, transparent var(--tenner-notch), #000 calc(var(--tenner-notch) + 0.5px)) bottom / 100% 51% no-repeat;
+      transform-origin: 0 100%;
+    }
+
+    .tenner-sheet-stub::before {
+      inset: 1rem auto 1rem 0;
+      border-top: 0;
+      border-left: 2px dashed var(--tenner-line);
+    }
+
+    .tenner-sheet-stub[data-paid] {
+      transform: translateX(1rem) rotate(1.1deg);
+    }
+  }
+
+  .tenner-slide {
+    position: relative;
+    height: 4rem;
+    padding: 0.25rem;
+    border-radius: 1.125rem;
+    background: var(--tenner-soft);
+  }
+
+  .tenner-slide-fill {
+    position: absolute;
+    inset: 0.25rem;
+    background: var(--tenner-green);
+  }
+
+  .tenner-slide-label {
+    position: absolute;
+    inset: 0 1rem 0 4.25rem;
+    display: grid;
+    place-items: center;
+    color: var(--tenner-green);
+    font-weight: 500;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .tenner-slide-thumb {
+    position: relative;
+    display: grid;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 0.875rem;
+    background: var(--tenner-green);
+    color: #ffffff;
+    cursor: grab;
+    place-items: center;
+    touch-action: pan-y;
+  }
+
+  .tenner-slide-thumb:active {
+    cursor: grabbing;
+  }
+
+  .tenner-arrive {
+    transition:
+      opacity 220ms ease,
+      transform 220ms var(--tenner-ease);
+  }
+
+  @starting-style {
+    .tenner-arrive {
+      opacity: 0;
+      transform: translateY(6px);
+    }
   }
 
   .tenner-swap {
@@ -474,16 +1149,6 @@ html:has(.tenner dialog[open]) {
     transform: translateY(6px);
   }
 
-  .tenner-step-rail {
-    transform: scaleY(0);
-    transform-origin: top;
-    transition: transform 240ms var(--tenner-ease);
-  }
-
-  [data-done] > .tenner-step-rail {
-    transform: none;
-  }
-
   .tenner-fold {
     display: grid;
     grid-template-rows: 0fr;
@@ -498,37 +1163,242 @@ html:has(.tenner dialog[open]) {
     opacity: 1;
   }
 
-  /* Questions */
-  .tenner-faq {
-    interpolate-size: allow-keywords;
+  /* Price: the printer stands between the two things that decide what it prints */
+  .tenner-price {
+    --tenner-quiet: #3c4a3a;
+    background: var(--tenner-butter);
   }
 
-  .tenner-faq summary {
-    list-style: none;
+  .tenner-price .tenner-segments {
+    background: rgb(11 69 51 / 0.14);
   }
 
-  .tenner-faq summary::-webkit-details-marker {
+  .tenner-till {
+    display: grid;
+    margin-top: 1rem;
+    gap: 2rem;
+  }
+
+  .tenner-till-printer {
+    width: 100%;
+    max-width: 48rem;
+    aspect-ratio: 4 / 3;
+    margin-inline: auto;
+  }
+
+  .tenner-sums {
+    display: grid;
+    margin-top: 2.5rem;
+    border-top: 2px solid var(--tenner-green);
+  }
+
+  .tenner-sums > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-block: 0.875rem;
+  }
+
+  .tenner-sums > div + div {
+    border-top: 1px solid rgb(11 69 51 / 0.2);
+  }
+
+  @media (width >= 64rem) {
+    .tenner-till {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr) minmax(0, 1fr);
+      grid-template-areas: "jobs printer each";
+      align-items: end;
+      gap: 1rem;
+      margin-top: -2rem;
+    }
+
+    .tenner-till-printer {
+      grid-area: printer;
+    }
+
+    .tenner-till-jobs {
+      grid-area: jobs;
+      padding-bottom: 5rem;
+    }
+
+    .tenner-till-each {
+      grid-area: each;
+      padding-bottom: 5rem;
+    }
+
+    .tenner-sums {
+      grid-template-columns: repeat(3, 1fr);
+      margin-top: 1rem;
+    }
+
+    .tenner-sums > div {
+      display: block;
+      padding-block: 1.25rem 0;
+    }
+
+    .tenner-sums > div + div {
+      border-top: 0;
+    }
+
+    .tenner-sums > :nth-child(2) {
+      text-align: center;
+    }
+
+    .tenner-sums > :nth-child(3) {
+      text-align: right;
+    }
+  }
+
+  /* Compare */
+  .tenner-compare {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  .tenner-compare-column {
     display: none;
   }
 
-  .tenner-faq summary svg {
-    transition: transform 220ms var(--tenner-ease);
+  .tenner-compare-ours {
+    color: var(--tenner-green);
   }
 
-  .tenner-faq details[open] summary svg {
+  @media (width >= 48rem) {
+    .tenner-compare {
+      position: relative;
+    }
+
+    .tenner-compare-table {
+      position: relative;
+      grid-row: 2;
+      grid-column: 1;
+    }
+
+    .tenner-compare-ours {
+      color: #ffffff;
+    }
+
+    .tenner-compare-column {
+      display: block;
+      width: 22%;
+      grid-row: 2;
+      grid-column: 1;
+      margin: -1.5rem 0 -1rem 34%;
+      border-radius: var(--tenner-r-block);
+      background: linear-gradient(var(--tenner-green), var(--tenner-green)) bottom / 100% 90% no-repeat;
+      overflow: hidden;
+    }
+
+    .tenner-compare-column > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--tenner-green);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .tenner-compare-words {
+      position: relative;
+      z-index: 1;
+      width: 31%;
+      grid-row: 1;
+      grid-column: 1;
+      align-self: start;
+    }
+
+    .tenner-compare-table,
+    .tenner-compare-column {
+      grid-row: 1;
+    }
+
+    .tenner-compare-note {
+      width: 34%;
+      margin-left: 34%;
+      padding-left: 1.75rem;
+    }
+
+    .tenner-compare-table thead tr {
+      height: 15.5rem;
+    }
+  }
+
+  /* Questions: the answer opens beside its question where there's room */
+  .tenner-question {
+    border-bottom: 1px solid var(--tenner-line);
+  }
+
+  .tenner-question button {
+    display: flex;
+    width: 100%;
+    min-height: 4rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+
+  .tenner-question svg {
+    flex-shrink: 0;
+    color: var(--tenner-green);
+    transition: transform 240ms var(--tenner-ease);
+  }
+
+  .tenner-question [aria-expanded="true"] svg {
     transform: rotate(45deg);
   }
 
-  .tenner-faq details::details-content {
-    height: 0;
-    overflow: clip;
-    transition:
-      height 220ms var(--tenner-ease),
-      content-visibility 220ms allow-discrete;
+  .tenner-answer {
+    padding-bottom: 1.5rem;
+    color: var(--tenner-quiet);
+    text-wrap: pretty;
   }
 
-  .tenner-faq details[open]::details-content {
-    height: auto;
+  @media (width >= 64rem) {
+    .tenner-question {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    .tenner-question > * {
+      grid-area: 1 / 1;
+    }
+
+    .tenner-question .tenner-fold {
+      width: 50%;
+      margin-left: 42%;
+      pointer-events: none;
+    }
+
+    .tenner-answer {
+      padding-block: 1.125rem 1.75rem;
+    }
+  }
+
+  .tenner-box {
+    display: grid;
+    margin-top: 1rem;
+    border-top: 1px solid var(--tenner-line);
+  }
+
+  .tenner-box > li {
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--tenner-line);
+  }
+
+  @media (width >= 64rem) {
+    .tenner-box {
+      grid-template-columns: repeat(4, 1fr);
+      column-gap: 2rem;
+    }
+
+    .tenner-box > li {
+      padding-block: 1rem;
+    }
   }
 
   @media (hover: hover) {
@@ -564,7 +1434,7 @@ html:has(.tenner dialog[open]) {
       transform: scale(1.08);
     }
 
-    .tenner-faq summary:hover {
+    .tenner-question button:hover {
       color: var(--tenner-green);
     }
   }
@@ -573,19 +1443,28 @@ html:has(.tenner dialog[open]) {
     .tenner-button:active {
       transform: scale(0.97);
     }
+
+    .tenner-range:active::-webkit-slider-thumb {
+      transform: scale(1.12);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .tenner-button,
+    .tenner-roll-place,
+    .tenner-roll-column,
     .tenner-link svg,
     .tenner-segments-thumb,
     .tenner-bar,
     .tenner-marker,
     .tenner-menu,
-    .tenner-step-rail,
     .tenner-fold,
-    .tenner-faq summary svg,
-    .tenner-faq details::details-content {
+    .tenner-question svg,
+    .tenner-slip-tab,
+    .tenner-night-steps li,
+    .tenner-sheet-stub,
+    .tenner-stamp,
+    .tenner-arrive {
       transition-duration: 0ms;
     }
 

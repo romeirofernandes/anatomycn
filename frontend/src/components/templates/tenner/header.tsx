@@ -7,8 +7,8 @@ import { Wordmark } from "@/components/templates/tenner/wordmark";
 import "@/components/templates/tenner/tenner.css";
 
 const LINKS = [
-  { label: "Invoices", id: "invoices" },
   { label: "Payouts", id: "payouts" },
+  { label: "Invoices", id: "invoices" },
   { label: "Price", id: "price" },
   { label: "Compare", id: "compare" },
   { label: "Questions", id: "questions" },
@@ -85,14 +85,14 @@ export function Header() {
             </a>
           ))}
         </nav>
-        <a href={ORDER.href} className="tenner-button max-lg:hidden">
+        <a href={ORDER.href} className="tenner-button max-lg:hidden" data-tone="glass">
           {ORDER.label}
         </a>
         {menuButton("glass")}
       </div>
 
       <div className="tenner tenner-bar" inert={!past}>
-        <div className="mx-auto flex h-16 w-[min(100%-2*var(--tenner-gutter),75rem)] items-center gap-2">
+        <div className="mx-auto flex h-16 w-[min(100%-2*var(--tenner-gutter),var(--tenner-column))] items-center gap-2">
           <a href="#top" aria-label="Tenner, back to the top" className="mr-auto flex min-h-11 items-center text-(--tenner-green) lg:mr-2 xl:mr-4">
             <Wordmark />
           </a>
