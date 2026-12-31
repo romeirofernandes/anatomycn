@@ -48,7 +48,7 @@ Prints your line items one at a time, then the total.
 
 - slug: `receipt-printer`, component: `ReceiptPrinter`, accent: `#1f8f5f`
 - `title` (string, 18 characters): Shop name
-- `items` ({ label, value }[], up to 4, 20 / 8 characters): Lines
+- `items` ({ label, value }[], up to 4, 18 / 8 characters): Lines
 - `total` ({ label, value }, 12 / 9 characters): Total
 - good for: A pricing section that shows exactly what the bill looks like; A checkout or order confirmation page; A savings comparison, with the discount as its own line; An invoicing, billing or expenses product
 
