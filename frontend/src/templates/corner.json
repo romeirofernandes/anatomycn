@@ -1,0 +1,18 @@
+{
+  "slug": "corner",
+  "name": "Corner",
+  "kind": "Shop site",
+  "tagline": "A neighbourhood grocer that roasts its own coffee and posts boxes nationwide.",
+  "uses": ["A small food or drink shop", "A coffee roaster with a subscription", "A café or deli that also delivers", "Any local shop with opening hours to show"],
+  "sections": [
+    { "slug": "header", "name": "Header", "what": "The shop's name, four links and a basket button that counts what's in it." },
+    { "slug": "hero", "name": "Hero", "what": "A big headline beside the shop, whose door sign and pavement board follow your real opening hours." },
+    { "slug": "coffees", "name": "Product list", "what": "Products as wide painted boards with a description, a price and a quantity stepper that fills the basket." },
+    { "slug": "box", "name": "Box builder", "what": "Pick a box, what goes in and who it's for, and the parcel's label and card show it." },
+    { "slug": "delivery", "name": "Delivery days", "what": "Works out the next posting day from today's date and shows on a calendar when it lands in each area." },
+    { "slug": "basket", "name": "Basket", "what": "The basket with a receipt that reprints as quantities change, postage included, and an order form." },
+    { "slug": "visit", "name": "Opening hours", "what": "Hours for the week with today picked out, the address and whether the shop is open right now." },
+    { "slug": "questions", "name": "Questions", "what": "Six delivery questions with the answers in plain sight." },
+    { "slug": "footer", "name": "Footer", "what": "The shop's name at full size under an awning, with links and contact details." }
+  ]
+}

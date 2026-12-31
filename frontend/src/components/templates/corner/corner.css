@@ -1,0 +1,108 @@
+@import "@fontsource-variable/gabarito";
+
+.corner {
+  --corner-green: #0b6b3a;
+  --corner-tomato: #d42f1c;
+  --corner-tomato-deep: #ad2212;
+  --corner-sky: #bfe4f5;
+  --corner-sky-pale: #e4f4fb;
+  --corner-white: #ffffff;
+  --corner-ink: #0b2c1c;
+  --corner-ink-soft: #3a5648;
+  --corner-ring: var(--corner-ink);
+  --corner-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  font-family: "Gabarito Variable", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--corner-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.corner p,
+.corner dd {
+  text-wrap: pretty;
+}
+
+/* sections in full colour take a white ring, the only one that shows on them */
+.corner[data-on="colour"] {
+  --corner-ring: var(--corner-white);
+  color: var(--corner-white);
+}
+
+.corner :focus-visible,
+.corner label:has(:focus-visible) {
+  outline: 3px solid var(--corner-ring);
+  outline-offset: 3px;
+}
+
+.corner label :focus-visible {
+  outline: none;
+}
+
+.corner-wrap {
+  width: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 4rem);
+}
+
+/* sign writing: as big as the board allows */
+.corner-sign {
+  font-weight: 850;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.corner-sign[data-size="huge"] {
+  font-size: clamp(3.9rem, 12.5vw, 12.5rem);
+}
+
+.corner-sign[data-size="big"] {
+  font-size: clamp(3.1rem, 7.6vw, 7.75rem);
+}
+
+.corner-sign[data-size="mid"] {
+  font-size: clamp(2.6rem, 5.4vw, 5.25rem);
+}
+
+.corner-press {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 150ms var(--corner-out),
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.corner-link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+  .corner-link:hover {
+    text-decoration-thickness: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .corner-press:active {
+    transform: scale(0.96);
+  }
+
+  .corner-arrive {
+    animation: corner-arrive 480ms var(--corner-out) both;
+    animation-delay: calc(var(--corner-step, 0) * 80ms);
+  }
+}
+
+@keyframes corner-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
