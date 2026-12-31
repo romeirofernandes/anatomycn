@@ -6,10 +6,10 @@
   "uses": ["A small food or drink shop", "A coffee roaster with a subscription", "A café or deli that also delivers", "Any local shop with opening hours to show"],
   "sections": [
     { "slug": "header", "name": "Header", "what": "The shop's name, whether it's open, and a basket that slides in with quantities, postage and an order form. Section links tuck away as you scroll." },
-    { "slug": "hero", "name": "Hero", "what": "What the shop sells and two ways in, beside a shop front whose door sign and pavement board follow your real opening hours." },
-    { "slug": "coffees", "name": "Product list", "what": "Aligned rows with tasting words and a price, and an add button that turns into a stepper." },
-    { "slug": "box", "name": "Box builder", "what": "Three steps in one panel: pick a box, what goes in and who it's for, and the parcel's label and card show it." },
-    { "slug": "delivery", "name": "Delivery days", "what": "Works out the next posting day from today's date and draws the week from order to doorstep for each area." },
+    { "slug": "hero", "name": "Hero", "what": "A whole street corner drawn round the shop, under the headline. Drag the day from 7am to 9pm and the light, the shadows, the lamps and the shop itself follow your opening hours." },
+    { "slug": "coffees", "name": "Product list", "what": "Aligned rows with tasting words and a price, and an add button that opens into a stepper." },
+    { "slug": "box", "name": "Box builder", "what": "Three steps in one panel: pick a box, what goes in and who it's for. The parcel's label and card show it, and the panel eases to fit." },
+    { "slug": "delivery", "name": "Delivery days", "what": "The week as five paving slabs. Scroll, and a box is packed, taped shut and sent to the door on the day it would arrive for each area." },
     { "slug": "visit", "name": "Opening hours", "what": "The week's hours with today marked, a drawn street map, the address to copy and how to get there." },
     { "slug": "questions", "name": "Questions", "what": "Six questions in two columns that open in place, with no script needed." },
     { "slug": "footer", "name": "Footer", "what": "The next roast date, hours, contact and links, all from the same data as the page." }

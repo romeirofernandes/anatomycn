@@ -35,7 +35,10 @@ function CopyAddress() {
             <HugeiconsIcon icon={Tick02Icon} size={18} strokeWidth={2.4} />
           </span>
         </span>
-        <span className="min-w-[6.6rem] text-left">{copied ? "Copied" : "Copy address"}</span>
+        <span className="corner-swap text-left">
+          <span inert={copied}>Copy address</span>
+          <span inert={!copied}>Copied</span>
+        </span>
       </button>
       <span role="status" className="sr-only">
         {copied ? "Address copied" : ""}

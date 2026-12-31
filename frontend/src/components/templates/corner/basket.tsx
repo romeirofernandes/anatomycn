@@ -3,10 +3,12 @@
 import * as React from "react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { nextPost, say, useShopTime } from "@/components/templates/corner/clock";
 import { Roll, Stepper } from "@/components/templates/corner/stepper";
 import { FREE_POST_FROM, money, pounds } from "@/components/templates/corner/stock";
 import { useBasket, type Line } from "@/components/templates/corner/use-basket";
+import { Resize } from "@/components/templates/motion/resize";
 import "@/components/templates/corner/corner.css";
 
 type Order = { lines: Line[]; goods: number; postage: number; total: number; email: string };
@@ -16,7 +18,9 @@ function Totals({ goods, postage, children }: { goods: number; postage: number; 
     <dl className="grid gap-1.5">
       <div className="flex justify-between">
         <dt>Shopping</dt>
-        <dd className="tabular-nums">{pounds(goods)}</dd>
+        <dd>
+          <Roll>{pounds(goods)}</Roll>
+        </dd>
       </div>
       <div className="flex justify-between">
         <dt>Postage{postage ? <span className="text-(--corner-muted)">, free from {money(FREE_POST_FROM)}</span> : null}</dt>
@@ -27,6 +31,23 @@ function Totals({ goods, postage, children }: { goods: number; postage: number; 
         <dd>{children}</dd>
       </div>
     </dl>
+  );
+}
+
+/** Comes in and goes out with its height, so what is under it slides. */
+function Folding({ children, as = "div", className }: { children: React.ReactNode; as?: "div" | "li"; className?: string }) {
+  const calm = useReducedMotion();
+  const Tag = motion[as];
+  return (
+    <Tag
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={{ duration: calm ? 0 : 0.28, ease: [0.23, 1, 0.32, 1] }}
+      className={`overflow-clip ${className ?? ""}`}
+    >
+      {children}
+    </Tag>
   );
 }
 
@@ -84,85 +105,99 @@ export function CornerBasket() {
           </button>
         </div>
 
-        {lines.length ? (
-          <>
-            <ul>
-              {lines.map(({ id, name, note, price, count }) => (
-                <li key={id} className="border-t border-(--corner-line) py-4">
+        <ul>
+          <AnimatePresence initial={false}>
+            {lines.map(({ id, name, note, price, count }) => (
+              <Folding key={id} as="li">
+                <div className="border-t border-(--corner-line) py-4">
                   <p className="corner-label flex justify-between gap-6">
                     {name}
                     <Roll>{pounds(price * count)}</Roll>
                   </p>
                   <p className="corner-small mt-0.5 mb-3 max-w-[18rem] text-(--corner-muted)">{note}</p>
                   <Stepper name={name} count={count} onChange={(next) => change(id, next)} />
-                </li>
-              ))}
-            </ul>
-            <div className="sticky bottom-0 -mb-5 mt-auto border-t border-(--corner-line) bg-(--corner-white) pt-4 pb-5 sm:-mb-7 sm:pb-7">
-              <Totals goods={goods} postage={postage}>
-                <Roll>{pounds(total)}</Roll>
+                </div>
+              </Folding>
+            ))}
+          </AnimatePresence>
+        </ul>
+        {/* its answer opens under the lines while the till below folds away */}
+        <AnimatePresence initial={false}>
+          {lines.length ? null : ordered ? (
+            <Folding key="done">
+              <p>
+                It goes out on {posts}. The receipt is on its way to <span className="corner-label break-words">{ordered.email}</span>.
+              </p>
+              <ul className="my-6 border-y border-(--corner-line) py-4">
+                {ordered.lines.map(({ id, name, note, price, count }) => (
+                  <li key={id} className="flex justify-between gap-6 not-first:mt-3">
+                    <span>
+                      {count} {name}
+                      <span className="corner-small block text-pretty text-(--corner-muted)">{note}</span>
+                    </span>
+                    <span className="tabular-nums">{pounds(price * count)}</span>
+                  </li>
+                ))}
+              </ul>
+              <Totals goods={ordered.goods} postage={ordered.postage}>
+                <span className="tabular-nums">{pounds(ordered.total)}</span>
               </Totals>
-              <form onSubmit={submit} noValidate className="mt-4">
-                <label htmlFor="corner-basket-email" className="corner-small block" data-strong="">
-                  Email for the receipt
-                </label>
-                <input
-                  ref={email}
-                  id="corner-basket-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="robin@example.com"
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby="corner-basket-note"
-                  onChange={() => setError("")}
-                  className="corner-field mt-1.5"
-                />
-                <p id="corner-basket-note" role="status" className={`corner-small mt-1.5 mb-3 ${error ? "text-(--corner-tomato)" : "text-(--corner-muted)"}`}>
-                  {error || `Goes out on ${posts}.`}
-                </p>
-                <button type="submit" data-kind="main" className="corner-button corner-press w-full">
-                  Place order
-                </button>
-              </form>
-            </div>
-          </>
-        ) : ordered ? (
-          <>
-            <p>
-              It goes out on {posts}. The receipt is on its way to <span className="corner-label break-words">{ordered.email}</span>.
-            </p>
-            <ul className="my-6 border-y border-(--corner-line) py-4">
-              {ordered.lines.map(({ id, name, note, price, count }) => (
-                <li key={id} className="flex justify-between gap-6 not-first:mt-3">
-                  <span>
-                    {count} {name}
-                    <span className="corner-small block text-pretty text-(--corner-muted)">{note}</span>
-                  </span>
-                  <span className="tabular-nums">{pounds(price * count)}</span>
-                </li>
-              ))}
-            </ul>
-            <Totals goods={ordered.goods} postage={ordered.postage}>
-              <span className="tabular-nums">{pounds(ordered.total)}</span>
-            </Totals>
-            <button type="button" onClick={close} className="corner-button corner-press mt-8 w-full">
-              Back to the shop
-            </button>
-          </>
-        ) : (
-          <div className="pb-6">
-            <p>There’s nothing in it yet. Start with a bag of coffee, or build a box and the postage is free.</p>
-            <div className="mt-6 grid gap-3">
-              <a href="#coffees" onClick={close} className="corner-button corner-press">
-                See this week’s coffee
-              </a>
-              <a href="#box" onClick={close} className="corner-button corner-press">
-                Build a box
-              </a>
-            </div>
-          </div>
-        )}
+              <button type="button" onClick={close} className="corner-button corner-press mt-8 w-full">
+                Back to the shop
+              </button>
+            </Folding>
+          ) : (
+            <Folding key="empty">
+              <div className="pb-6">
+                <p>There’s nothing in it yet. Start with a bag of coffee, or build a box and the postage is free.</p>
+                <div className="mt-6 grid gap-3">
+                  <a href="#coffees" onClick={close} className="corner-button corner-press">
+                    See this week’s coffee
+                  </a>
+                  <a href="#box" onClick={close} className="corner-button corner-press">
+                    Build a box
+                  </a>
+                </div>
+              </div>
+            </Folding>
+          )}
+        </AnimatePresence>
+        <AnimatePresence initial={false}>
+          {lines.length ? (
+            <Folding key="pay" className="sticky bottom-0 -mb-5 mt-auto shrink-0 bg-(--corner-white) sm:-mb-7">
+              <div className="border-t border-(--corner-line) pt-4 pb-5 sm:pb-7">
+                <Totals goods={goods} postage={postage}>
+                  <Roll>{pounds(total)}</Roll>
+                </Totals>
+                <form onSubmit={submit} noValidate className="mt-4">
+                  <label htmlFor="corner-basket-email" className="corner-small block" data-strong="">
+                    Email for the receipt
+                  </label>
+                  <input
+                    ref={email}
+                    id="corner-basket-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="robin@example.com"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby="corner-basket-note"
+                    onChange={() => setError("")}
+                    className="corner-field mt-1.5"
+                  />
+                  <Resize>
+                    <p id="corner-basket-note" role="status" className={`corner-small mt-1.5 mb-3 ${error ? "text-(--corner-tomato)" : "text-(--corner-muted)"}`}>
+                      {error || `Goes out on ${posts}.`}
+                    </p>
+                  </Resize>
+                  <button type="submit" data-kind="main" className="corner-button corner-press w-full">
+                    Place order
+                  </button>
+                </form>
+              </div>
+            </Folding>
+          ) : null}
+        </AnimatePresence>
       </div>
     </dialog>
   );

@@ -5,8 +5,10 @@ import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Parcel } from "@/components/anatomy/parcel/parcel";
 import { nextPost, say, useShopTime } from "@/components/templates/corner/clock";
+import { Roll } from "@/components/templates/corner/stepper";
 import { BOXES, money, type Box, type BoxItem } from "@/components/templates/corner/stock";
 import { useBasket } from "@/components/templates/corner/use-basket";
+import { Resize } from "@/components/templates/motion/resize";
 import "@/components/templates/corner/corner.css";
 
 const TITLE = "Build a box";
@@ -96,18 +98,20 @@ export function CornerBox() {
               <p id="corner-box-hint" className="corner-small mt-1 text-(--corner-muted)">
                 {short > 0 ? `Room for ${NUMBERS[short]} more.` : "That’s full. Pick another and it swaps with your first."}
               </p>
-              <div className={`mt-4 grid gap-3 ${kind === "pantry" ? "grid-cols-2 sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-                {box.items.map((item) => (
-                  <label key={item.id} data-tight={kind === "pantry" || undefined} className="corner-choice corner-press">
-                    <input type="checkbox" className="sr-only" checked={picked[kind].includes(item.id)} onChange={() => toggle(item.id)} />
-                    <span className="corner-label">
-                      {item.name}
-                      <span className="corner-small block font-normal text-(--corner-muted)">{item.note}</span>
-                    </span>
-                    <Tick />
-                  </label>
-                ))}
-              </div>
+              <Resize className="-mx-1">
+                <div key={kind} className={`corner-arrive grid gap-3 px-1 pt-4 pb-1 ${kind === "pantry" ? "grid-cols-2 sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+                  {box.items.map((item) => (
+                    <label key={item.id} data-tight={kind === "pantry" || undefined} className="corner-choice corner-press">
+                      <input type="checkbox" className="sr-only" checked={picked[kind].includes(item.id)} onChange={() => toggle(item.id)} />
+                      <span className="corner-label">
+                        {item.name}
+                        <span className="corner-small block font-normal text-(--corner-muted)">{item.note}</span>
+                      </span>
+                      <Tick />
+                    </label>
+                  ))}
+                </div>
+              </Resize>
             </fieldset>
             <div>
               <label htmlFor="corner-box-name" className="corner-h3 block">
@@ -133,20 +137,25 @@ export function CornerBox() {
             <div className="mx-auto my-auto aspect-4/3 w-full max-w-[30rem]">
               <Parcel brand="Corner" to={name.trim() || "You"} status={`Posts ${posts}`} tracking={`${box.name} ${kilos}`} message={card} accent="#0b6b3a" />
             </div>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 pt-6">
-              {[
-                { term: "Inside", value: card },
-                { term: "Weight", value: kilos },
-                { term: "Posted", value: posts },
-              ].map(({ term, value }) => (
-                <div key={term} className="col-span-2 grid grid-cols-subgrid border-t border-(--corner-line) py-2.5">
-                  <dt className="text-(--corner-muted)">{term}</dt>
-                  <dd className="text-right tabular-nums">{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <Resize>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 pt-6">
+                {[
+                  { term: "Inside", value: card },
+                  { term: "Weight", value: kilos },
+                  { term: "Posted", value: posts },
+                ].map(({ term, value }) => (
+                  <div key={term} className="col-span-2 grid grid-cols-subgrid border-t border-(--corner-line) py-2.5">
+                    <dt className="text-(--corner-muted)">{term}</dt>
+                    <dd className="text-right tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Resize>
             <button type="submit" data-kind="main" className="corner-button corner-press mt-3 w-full">
-              Add to basket, {money(box.price)}
+              Add to basket,{" "}
+              <span>
+                <Roll>{money(box.price)}</Roll>
+              </span>
             </button>
             <p role="status" className="corner-small mt-3 min-h-6 text-center">
               {tried === "short" ? `Pick ${NUMBERS[short]} more and it’s ready to go.` : null}
