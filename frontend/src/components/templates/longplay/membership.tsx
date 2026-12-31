@@ -1,139 +1,107 @@
 "use client";
 
 import * as React from "react";
-import { CardStack } from "@/components/anatomy/card-stack/card-stack";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
 import "@/components/templates/longplay/longplay.css";
 
 const TIERS = [
-  {
-    name: "Single",
-    price: 4,
-    gets: ["Every episode without adverts", "Two days early, on the Wednesday"],
-    pays: "Pays for the tea and the train fares.",
-  },
-  {
-    name: "Album",
-    price: 8,
-    gets: ["Everything in Single", "The whole conversation, uncut, usually about three hours", "First go at tickets for the tapings, a week ahead"],
-    pays: "Pays for a day at Pell Street.",
-  },
-  {
-    name: "Box set",
-    price: 15,
-    gets: ["Everything in Album", "A 7-inch in the post four times a year, with something from an episode on it", "Your name in the credits, read out by Dov"],
-    pays: "Pays for the pressing, and most of the postage.",
-  },
+  { name: "Single", price: "£4" },
+  { name: "Album", price: "£8" },
+  { name: "Box set", price: "£15" },
+];
+
+/** one entry a tier: words, true for a tick, false for nothing */
+const ROWS: { what: string; gets: (string | boolean)[] }[] = [
+  { what: "Every episode without adverts", gets: [true, true, true] },
+  { what: "New episodes early", gets: ["Two days", "Two days", "Two days"] },
+  { what: "The whole conversation, uncut", gets: [false, "About 3 hours", "About 3 hours"] },
+  { what: "First go at taping tickets", gets: [false, "A week ahead", "A week ahead"] },
+  { what: "A 7-inch in the post", gets: [false, false, "Four a year"] },
+  { what: "Your name read out by Dov", gets: [false, false, true] },
 ];
 
 export function Membership() {
-  const [chosen, setChosen] = React.useState(1);
-  const [name, setName] = React.useState("");
-  const [joined, setJoined] = React.useState(false);
-  const tier = TIERS[chosen];
-  // the chosen card goes to the front of the stand
-  const cards = [...TIERS.slice(chosen), ...TIERS.slice(0, chosen)].map((one) => ({ label: one.name, value: `£${one.price} a month` }));
-
-  const choose = (index: number) => {
-    setChosen(index);
-    setJoined(false);
-  };
+  const [chosen, setChosen] = React.useState<(typeof TIERS)[number] | null>(null);
 
   return (
-    <section id="membership" aria-labelledby="longplay-membership" data-surface="raised" className="longplay overflow-hidden">
-      <div className="mx-auto max-w-[1680px] px-5 py-20 md:px-8 lg:py-28">
-        <div className="grid gap-x-8 gap-y-4 lg:grid-cols-12">
-          <h2 id="longplay-membership" className="text-2xl font-bold lg:col-span-4 lg:text-3xl lg:leading-tight">
+    <section id="membership" aria-labelledby="longplay-membership" className="longplay pt-20 lg:pt-36">
+      <div className="longplay-wrap">
+        <div className="longplay-grid items-baseline gap-y-4">
+          <h2 id="longplay-membership" className="longplay-h2 lg:col-span-6">
             Membership keeps the show going
           </h2>
-          <p className="max-w-[56ch] text-lg text-pretty lg:col-span-6 lg:col-start-7">
-            Every episode is free in the end. About one listener in thirty pays, and that covers the studio, the clearances and
-            Hanne. Stop whenever you like.
+          <p className="longplay-lead max-w-[54ch] text-(--longplay-quiet) lg:col-span-6">
+            Every episode is free. About one listener in thirty pays, and that covers the studio, the clearances and the mixing.
+            Stop whenever you like.
           </p>
         </div>
 
-        <fieldset className="mt-12 flex flex-col items-start gap-x-[3.5vw] md:flex-row md:flex-wrap lg:mt-16">
-          <legend className="sr-only">Pick a membership</legend>
-          {TIERS.map((one, i) => (
-            <div key={one.name} className="relative">
-              <input
-                type="radio"
-                name="longplay-tier"
-                id={`longplay-tier-${i}`}
-                checked={i === chosen}
-                onChange={() => choose(i)}
-                className="peer sr-only"
-              />
-              <label
-                htmlFor={`longplay-tier-${i}`}
-                className="longplay-wide block cursor-pointer py-1 text-[clamp(3.25rem,7vw,7.5rem)] text-[#857e74] decoration-[0.06em] underline-offset-[0.12em] peer-checked:text-(--longplay-red) peer-checked:underline hover:text-(--longplay-text) peer-checked:hover:text-(--longplay-red)"
-              >
-                {one.name}
-              </label>
-            </div>
-          ))}
-        </fieldset>
-
-        <div className="mt-6 grid items-center gap-x-8 gap-y-6 lg:grid-cols-12">
-          {/* a press on the stand turns to the next card, the same as picking it above */}
-          <div
-            onClickCapture={(event) => {
-              event.stopPropagation();
-              choose((chosen + 1) % TIERS.length);
-            }}
-            className="-mx-5 lg:col-span-7 lg:-my-10 lg:-ml-16"
-          >
-            <div key={chosen} className="longplay-swap [--longplay-from:16px]">
-              <CardStack theme="dark" accent="#ff4320" brand="Longplay" cards={cards} holder={name.trim() || "Your name"} playing={false} />
-            </div>
-          </div>
-
-          <div className="lg:col-span-5">
-            <p className="longplay-narrow text-[4.5rem]">
-              £{tier.price} <span className="text-[2rem] tracking-normal">a month</span>
-            </p>
-            <ul className="mt-5 space-y-2 text-lg leading-snug">
-              {tier.gets.map((get) => (
-                <li key={get} className="max-w-[44ch] text-pretty">
-                  {get}
-                </li>
+        {/* the roles are for the phone, where the rows are laid out as grids and stop counting as a table */}
+        <table role="table" className="longplay-tiers mt-10 lg:mt-14">
+          <caption className="sr-only">What each membership includes</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <td role="cell" />
+              {TIERS.map((tier) => (
+                <th key={tier.name} role="columnheader" scope="col">
+                  <span className="longplay-h3 block">{tier.name}</span>
+                  <span className="longplay-h2 longplay-data mt-1 block">{tier.price}</span>
+                  <span className="longplay-small block text-(--longplay-quiet)">a month</span>
+                </th>
               ))}
-            </ul>
-            <p className="mt-4 text-(--longplay-quiet)">{tier.pays}</p>
-
-            <form
-              className="mt-8 max-w-md"
-              onSubmit={(event) => {
-                event.preventDefault();
-                setJoined(true);
-              }}
-            >
-              <label htmlFor="longplay-holder" className="font-bold">
-                Name on the card
-              </label>
-              <input
-                id="longplay-holder"
-                name="name"
-                autoComplete="name"
-                required
-                maxLength={22}
-                placeholder="Alex Morgan"
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  setJoined(false);
-                }}
-                className="longplay-field mt-2"
-              />
-              <button type="submit" className="longplay-button mt-4 w-full">
-                Join on {tier.name}, £{tier.price} a month
-              </button>
-              <p role="status" className="mt-3 min-h-[1.5em] text-pretty">
-                {joined ? `That is your card, ${name.trim()}. Payment is the next page.` : ""}
-              </p>
-            </form>
-          </div>
-        </div>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {ROWS.map((row) => (
+              <tr role="row" key={row.what}>
+                <th role="rowheader" scope="row">{row.what}</th>
+                {row.gets.map((gets, i) => (
+                  <td role="cell" key={TIERS[i].name}>
+                    <Gets value={gets} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot role="rowgroup">
+            <tr role="row">
+              <td role="cell" />
+              {TIERS.map((tier) => (
+                <td role="cell" key={tier.name}>
+                  {/* send people to your checkout from here */}
+                  <button
+                    type="button"
+                    aria-pressed={tier === chosen}
+                    data-kind={tier.name === "Album" ? "primary" : undefined}
+                    className="longplay-button max-md:w-full"
+                    onClick={() => setChosen(tier)}
+                  >
+                    <span>
+                      <span className="max-md:sr-only">Join on</span> {tier.name}
+                    </span>
+                  </button>
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+        <p role="status" className="longplay-grid min-h-[1.55em]">
+          <span className="lg:col-span-9 lg:col-start-4">
+            {chosen ? `${chosen.name}, ${chosen.price} a month. Payment is on the next page.` : ""}
+          </span>
+        </p>
       </div>
     </section>
+  );
+}
+
+function Gets({ value }: { value: string | boolean }) {
+  if (typeof value === "string") return value;
+  return (
+    <>
+      <span className="sr-only">{value ? "Yes" : "No"}</span>
+      {value ? <HugeiconsIcon icon={Tick02Icon} size={20} strokeWidth={2} aria-hidden="true" /> : null}
+    </>
   );
 }

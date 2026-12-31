@@ -13,8 +13,9 @@ const SAID = {
 };
 
 /** Copies the podcast's address, and says so underneath. */
-export function FeedButton() {
+export function FeedButton({ kind }: { kind?: "primary" }) {
   const [state, setState] = React.useState<keyof typeof SAID>("waiting");
+  const copied = state === "copied";
 
   const copy = () =>
     navigator.clipboard.writeText(FEED).then(
@@ -24,11 +25,14 @@ export function FeedButton() {
 
   return (
     <div>
-      <button type="button" className="longplay-button" onClick={copy}>
-        <HugeiconsIcon icon={state === "copied" ? Tick02Icon : Copy01Icon} size={20} strokeWidth={2.25} aria-hidden="true" />
+      <button type="button" data-kind={kind} className="longplay-button" onClick={copy}>
+        <span className="longplay-swap">
+          <HugeiconsIcon icon={Copy01Icon} size={18} strokeWidth={2} aria-hidden="true" data-off={copied} />
+          <HugeiconsIcon icon={Tick02Icon} size={18} strokeWidth={2} aria-hidden="true" data-off={!copied} />
+        </span>
         Copy the feed address
       </button>
-      <p role="status" className="mt-3 max-w-[46ch] text-[0.9375rem] text-(--longplay-quiet) [overflow-wrap:anywhere]">
+      <p role="status" className="longplay-small mt-3 min-h-[3em] max-w-[44ch] text-(--longplay-quiet) [overflow-wrap:anywhere] sm:min-h-[1.5em]">
         {SAID[state]}
       </p>
     </div>

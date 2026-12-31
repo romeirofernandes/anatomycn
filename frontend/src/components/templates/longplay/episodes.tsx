@@ -2,11 +2,15 @@
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
-import { CRAFTS, RECORDS, type Craft, type Record } from "@/components/templates/longplay/records";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { closeNotes, filterBy, readNotes, useDeck, type Filter } from "@/components/templates/longplay/deck";
+import { Marker } from "@/components/templates/longplay/marker";
+import { CRAFTS, labelOf, RECORDS, type Record } from "@/components/templates/longplay/records";
 import "@/components/templates/longplay/longplay.css";
 
-const FILTERS: { craft: Craft | "all"; name: string }[] = [{ craft: "all", name: "Everyone" }, ...CRAFTS];
+const FILTERS: { craft: Filter; name: string }[] = [{ craft: "all", name: "Everyone" }, ...CRAFTS];
+
+const within = (filter: Filter) => RECORDS.filter((one) => filter === "all" || one.craft === filter);
 
 const secondsOf = (length: string) => length.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
 
@@ -16,106 +20,129 @@ function totalOf(records: Record[]) {
 }
 
 export function Episodes() {
-  const [craft, setCraft] = React.useState<Craft | "all">("all");
-  const [linked, setLinked] = React.useState<{ id: string } | null>(null);
-  const shown = RECORDS.filter((one) => craft === "all" || one.craft === craft);
+  const filter = useDeck((deck) => deck.filter);
+  const shown = within(filter);
 
-  // a link to an episode has to find it, whatever the list is filtered to
+  // an address ending in #episode-59 opens that one, on arrival and on the back button
   React.useEffect(() => {
     const follow = () => {
-      if (!window.location.hash.startsWith("#episode-")) return;
-      setCraft("all");
-      setLinked({ id: window.location.hash.slice(1) });
+      const { hash } = window.location;
+      if (!hash.startsWith("#episode-")) return;
+      readNotes(Number(hash.slice("#episode-".length)));
+      requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
     };
-    window.addEventListener("hashchange", follow);
-    return () => window.removeEventListener("hashchange", follow);
+    follow();
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
   }, []);
-  React.useEffect(() => {
-    if (!linked) return;
-    const notes = document.getElementById(linked.id);
-    notes?.closest("details")?.setAttribute("open", "");
-    notes?.scrollIntoView();
-  }, [linked]);
 
   return (
-    <section id="episodes" aria-labelledby="longplay-episodes" className="longplay">
-      <div className="mx-auto grid max-w-[1680px] gap-x-8 gap-y-10 px-5 py-20 md:px-8 lg:grid-cols-12 lg:py-28">
-        <div className="lg:col-span-3">
-          <div className="lg:sticky lg:top-8">
-            <h2 id="longplay-episodes" className="longplay-wide text-[2.5rem] lg:text-[clamp(2rem,3vw,3.25rem)]">
-              The last twelve
-            </h2>
-            <p className="mt-4 max-w-[44ch] text-pretty text-(--longplay-quiet)">
-              There are 61, going back to August 2024. The feed has them all. Open one for its notes.
-            </p>
-            <div role="group" aria-label="Show episodes with" className="mt-6 flex flex-wrap gap-x-5 lg:mt-8 lg:flex-col lg:items-start">
-              {FILTERS.map((one) => (
-                <button
-                  key={one.craft}
-                  type="button"
-                  aria-pressed={one.craft === craft}
-                  onClick={() => setCraft(one.craft)}
-                  className={`min-h-11 cursor-pointer text-start text-lg decoration-2 underline-offset-[0.3em] ${
-                    one.craft === craft ? "font-bold text-(--longplay-red) underline" : "hover:underline"
-                  }`}
-                >
-                  {one.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="lg:col-span-9">
-          <ol reversed>
-            {shown.map((one) => (
-              <li key={one.episode}>
-                <Track record={one} />
-              </li>
-            ))}
-          </ol>
-          <p role="status" className="mt-5 flex justify-between gap-4 text-(--longplay-quiet) md:ps-14">
-            <span>{shown.length} episodes</span>
-            <span className="tabular-nums">{totalOf(shown)}</span>
+    <section id="episodes" aria-labelledby="longplay-episodes" className="longplay isolate pt-20 lg:pt-32">
+      <div className="longplay-wrap">
+        <div className="longplay-grid items-baseline gap-y-4">
+          <h2 id="longplay-episodes" className="longplay-h2 lg:col-span-4">
+            The last twelve
+          </h2>
+          <p className="longplay-lead max-w-[56ch] text-(--longplay-quiet) lg:col-span-8">
+            There are 61, going back to August 2024, and the feed has them all. Open one for its notes and chapters.
           </p>
         </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 lg:mt-12">
+          <div role="group" aria-label="Show episodes with" className="relative flex flex-wrap gap-x-6 gap-y-1">
+            {FILTERS.map((one) => (
+              <button
+                key={one.craft}
+                type="button"
+                aria-pressed={one.craft === filter}
+                onClick={() => filterBy(one.craft)}
+                className="min-h-11 cursor-pointer text-(--longplay-quiet) transition-colors duration-150 hover:text-(--longplay-ink) aria-pressed:text-(--longplay-ink)"
+              >
+                {one.name} <span className="longplay-data">{within(one.craft).length}</span>
+              </button>
+            ))}
+            <Marker on={filter} />
+          </div>
+          <p role="status" className="longplay-small longplay-data text-(--longplay-quiet)">
+            {totalOf(shown)} of listening
+          </p>
+        </div>
+
+        <ol reversed className="mt-3 border-b border-(--longplay-rule) lg:mt-4">
+          {shown.map((one) => (
+            <Track key={one.episode} record={one} />
+          ))}
+        </ol>
       </div>
     </section>
   );
 }
 
 function Track({ record }: { record: Record }) {
+  const { episode } = record;
+  const open = useDeck((deck) => deck.open.includes(episode));
+  const playing = useDeck((deck) => deck.record === record);
+
   return (
-    <details className="group">
-      <summary className="grid min-h-14 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2.5 group-open:text-(--longplay-red) hover:text-(--longplay-red) md:grid-cols-[2.5rem_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
-        <span className="hidden tabular-nums md:block">{record.episode}</span>
-        <span className="flex min-w-0 flex-col xl:flex-row xl:items-baseline xl:gap-3">
-          <h3 className="longplay-wide text-xl md:text-2xl xl:text-[1.75rem]">{record.title}</h3>
-          <span className="mt-1 xl:mt-0">{record.artist}</span>
-          <span aria-hidden="true" className="longplay-leader hidden xl:block" />
-          <span className="text-(--longplay-quiet) xl:text-inherit">
-            {record.guest}, {record.job}
+    <li id={`episode-${episode}`} className="border-t border-(--longplay-rule)">
+      <div className="longplay-row">
+        <span className="longplay-swap longplay-data text-(--longplay-quiet) lg:col-span-1">
+          <span data-off={playing}>{episode}</span>
+          <span data-off={!playing} className="self-center">
+            <span className="longplay-disc" style={labelOf(record)} />
+            <span className="sr-only">Episode {episode}, on the deck</span>
           </span>
         </span>
-        <span className="flex items-center justify-end gap-3 md:min-w-24">
-          <span className="tabular-nums">{record.length}</span>
-          <HugeiconsIcon icon={PlusSignIcon} size={18} strokeWidth={2.25} aria-hidden="true" className="shrink-0 group-open:rotate-45" />
-        </span>
-      </summary>
-      {/* the id sits inside, so a link to it opens the episode as well */}
-      <div id={`episode-${record.episode}`} className="grid scroll-mt-24 gap-x-10 gap-y-5 pt-2 pb-10 md:ps-14 xl:grid-cols-2">
-        <p className="max-w-[58ch] text-pretty">
-          {record.notes} The record came out in {record.year}.
-        </p>
-        <ul>
-          {record.chapters.map((chapter) => (
-            <li key={chapter.at} className="grid grid-cols-[4.25rem_1fr] py-1">
-              <span className="text-(--longplay-quiet) tabular-nums">{chapter.at}</span>
-              {chapter.what}
-            </li>
-          ))}
-        </ul>
+        <div className="contents max-lg:block">
+          <h3 className="longplay-h3 lg:col-span-3">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={`longplay-notes-${episode}`}
+              onClick={() => (open ? closeNotes(episode) : readNotes(episode))}
+              className="cursor-pointer text-start"
+            >
+              {record.title}
+            </button>
+          </h3>
+          <p className="lg:col-span-4">{record.artist}</p>
+          <p className="longplay-small text-(--longplay-quiet) lg:col-span-3 lg:max-xl:pe-4">
+            {record.guest}, {record.job}
+          </p>
+        </div>
+        <p className="longplay-data lg:col-start-12 lg:justify-self-end lg:pe-7">{record.length}</p>
+        <HugeiconsIcon
+          icon={ArrowDown01Icon}
+          size={18}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          data-open={open}
+          className="longplay-chevron self-center justify-self-end text-(--longplay-quiet) max-lg:row-start-1 max-lg:col-start-4 max-lg:self-start max-lg:mt-1 lg:absolute lg:end-0 lg:top-1/2 lg:-mt-2.25"
+        />
       </div>
-    </details>
+
+      <div id={`longplay-notes-${episode}`} className="longplay-notes" data-open={open} inert={!open}>
+        <div>
+          <div className="longplay-grid gap-y-5 pt-1 pb-8 max-lg:ps-10 lg:pt-2 lg:pb-10">
+            <p className="longplay-small text-(--longplay-quiet) max-lg:order-last lg:col-span-3 lg:col-start-2">
+              Released in {record.year}
+              <br />
+              <a href={`https://longplay.example/${episode}.mp3`} download className="longplay-link inline-flex min-h-8 items-center">
+                Download the MP3
+              </a>
+            </p>
+            <p className="max-w-[60ch] lg:col-span-4">{record.notes}</p>
+            <ol className="lg:col-span-4" aria-label="Chapters">
+              {record.chapters.map((chapter) => (
+                <li key={chapter.at} className="grid grid-cols-[4.5rem_minmax(0,1fr)] pb-2">
+                  <span className="longplay-data text-(--longplay-quiet)">{chapter.at}</span>
+                  {chapter.what}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+    </li>
   );
 }

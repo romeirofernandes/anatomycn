@@ -4,30 +4,32 @@ const LINKS = [
   { label: "Episodes", href: "#episodes" },
   { label: "Hosts", href: "#hosts" },
   { label: "Tapings", href: "#tapings" },
-  { label: "Liner notes", href: "#liner-notes" },
 ];
 
+/** Scrolls away with the page. The dock takes over from it. */
 export function Header() {
   return (
-    <header className="longplay">
-      <div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-x-10 gap-y-1 px-5 pt-4 md:px-8 md:pt-5">
-        <a href="#top" className="longplay-wide flex min-h-11 items-center text-xl">
+    <header id="top" className="longplay">
+      <div className="longplay-wrap flex min-h-16 items-center gap-x-8 md:min-h-20">
+        <a href="#top" className="longplay-h3 flex min-h-11 items-center">
           Longplay
         </a>
-        <nav aria-label="Main" className="order-last -mx-2 w-[calc(100%+1rem)] md:order-none md:mx-0 md:w-auto">
-          <ul className="flex gap-x-2 md:gap-x-4">
+        <nav aria-label="Main" className="ms-auto">
+          <ul className="flex items-center gap-x-5 md:gap-x-8">
             {LINKS.map((link) => (
-              <li key={link.href}>
-                <a href={link.href} className="flex min-h-11 items-center px-2 decoration-2 underline-offset-[0.35em] hover:underline">
+              <li key={link.href} className={link.href === "#episodes" ? "max-[23rem]:hidden" : "hidden md:block"}>
+                <a href={link.href} className="longplay-small flex min-h-11 items-center text-(--longplay-quiet) transition-colors duration-150 hover:text-(--longplay-ink)">
                   {link.label}
                 </a>
               </li>
             ))}
+            <li>
+              <a href="#membership" className="longplay-small longplay-link flex min-h-11 items-center">
+                Become a member
+              </a>
+            </li>
           </ul>
         </nav>
-        <a href="#membership" className="longplay-link ms-auto flex min-h-11 items-center font-bold">
-          Become a member
-        </a>
       </div>
     </header>
   );

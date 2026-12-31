@@ -1,3 +1,5 @@
+import type * as React from "react";
+
 export type Craft = "players" | "singers" | "desk" | "sleeve";
 
 export type Record = {
@@ -24,6 +26,8 @@ export const CRAFTS: { craft: Craft; name: string }[] = [
   { craft: "sleeve", name: "Cut and sleeve" },
 ];
 
+export const labelOf = (record: Record) => ({ "--longplay-label": record.label }) as React.CSSProperties;
+
 /** newest first */
 export const RECORDS: Record[] = [
   {
@@ -35,7 +39,7 @@ export const RECORDS: Record[] = [
     job: "tape operator",
     craft: "desk",
     length: "1:14:20",
-    label: "#ff4320",
+    label: "#ee4c32",
     notes:
       "Marguerite was nineteen, on her second week, and the only person in the building who knew which reel was which. She explains how the last song came to have the wrong drum take on it, and why nobody has ever asked for it to be fixed.",
     chapters: [
@@ -53,7 +57,7 @@ export const RECORDS: Record[] = [
     job: "double bass",
     craft: "players",
     length: "58:41",
-    label: "#e3a32b",
+    label: "#d9a03c",
     notes:
       "Nine songs, two days, one microphone hung from a coat stand. Tobias brought the bass in through a window and says you can hear the draught on side two.",
     chapters: [
@@ -71,9 +75,9 @@ export const RECORDS: Record[] = [
     job: "engineer",
     craft: "desk",
     length: "1:22:05",
-    label: "#efe9dd",
+    label: "#ece5da",
     notes:
-      "A meat warehouse in January, a singer with a cold and a room that had to be handed back by six. Pauline brought the original track sheets, including the one where the vocal is marked “level check, wipe”.",
+      "A meat warehouse in January, a singer with a cold and a room that had to be handed back by six. Pauline brought the original track sheets, including the one where the vocal is marked “level check, wipe”.",
     chapters: [
       { at: "09:27", what: "Hiring a warehouse by the hour" },
       { at: "41:07", what: "The level check that became the record" },
@@ -89,7 +93,7 @@ export const RECORDS: Record[] = [
     job: "backing vocals",
     craft: "singers",
     length: "1:03:37",
-    label: "#5f8fd6",
+    label: "#d9a03c",
     notes:
       "Adaeze sang all eleven voices in the choir. There was a budget for a real one, and she tells us where it went. Includes the choir on its own, one voice at a time.",
     chapters: [
@@ -107,7 +111,7 @@ export const RECORDS: Record[] = [
     job: "producer",
     craft: "desk",
     length: "1:31:12",
-    label: "#ff4320",
+    label: "#ee4c32",
     notes:
       "Our longest one. Stellan kept a diary for all fourteen weeks and reads from it, including the page about the foghorn, which was not planned and is in the right key.",
     chapters: [
@@ -125,7 +129,7 @@ export const RECORDS: Record[] = [
     job: "drums",
     craft: "players",
     length: "49:58",
-    label: "#5f8fd6",
+    label: "#d9a03c",
     notes:
       "Ruta joined on the Thursday and recorded on the Friday. She plays the fill everybody gets wrong, slowly, four times.",
     chapters: [
@@ -143,7 +147,7 @@ export const RECORDS: Record[] = [
     job: "cutting engineer",
     craft: "sleeve",
     length: "1:08:16",
-    label: "#efe9dd",
+    label: "#ece5da",
     notes:
       "How twenty-six minutes were fitted on a side meant for twenty. Benedikt cut it three times, and brought the two that jumped.",
     chapters: [
@@ -161,7 +165,7 @@ export const RECORDS: Record[] = [
     job: "string arranger",
     craft: "players",
     length: "56:22",
-    label: "#e3a32b",
+    label: "#d9a03c",
     notes:
       "Four players made to sound like twenty, then made to sound like four again. Lupe reads the message from Dara that said “less film”.",
     chapters: [
@@ -179,7 +183,7 @@ export const RECORDS: Record[] = [
     job: "sleeve photographer",
     craft: "sleeve",
     length: "52:49",
-    label: "#ff4320",
+    label: "#ee4c32",
     notes:
       "The horse was not hired. Winifred had one frame left when it walked in, and the label paid for the whole day anyway.",
     chapters: [
@@ -197,7 +201,7 @@ export const RECORDS: Record[] = [
     job: "producer",
     craft: "desk",
     length: "1:11:33",
-    label: "#5f8fd6",
+    label: "#ece5da",
     notes:
       "Recorded in a lobby between midnight and five, with the lift switched off by arrangement. Kofi explains the arrangement.",
     chapters: [
@@ -215,7 +219,7 @@ export const RECORDS: Record[] = [
     job: "lead vocal",
     craft: "singers",
     length: "1:02:10",
-    label: "#efe9dd",
+    label: "#d9a03c",
     notes:
       "Ghislaine was asked for a guide vocal and sent home. The first time she heard it finished was in a shoe shop.",
     chapters: [
@@ -233,7 +237,7 @@ export const RECORDS: Record[] = [
     job: "guitar",
     craft: "players",
     length: "1:07:04",
-    label: "#e3a32b",
+    label: "#ee4c32",
     notes:
       "Everybody remembers the forty seconds of nothing in the middle. Aksel explains that the amplifier had caught fire.",
     chapters: [

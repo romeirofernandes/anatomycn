@@ -45,69 +45,68 @@ export function Tapings() {
   };
 
   return (
-    <section id="tapings" aria-labelledby="longplay-tapings" className="longplay overflow-hidden">
-      <div className="mx-auto grid max-w-[1680px] items-center gap-x-8 gap-y-8 px-5 pb-20 md:px-8 lg:grid-cols-12 lg:pb-28">
-        <div className="lg:order-last lg:col-span-5 lg:col-start-8">
-          <h2 id="longplay-tapings" className="longplay-wide text-[clamp(2.1rem,3.4vw,3.5rem)] text-balance">
-            Come and hear one being made
-          </h2>
-          <p className="mt-4 max-w-[46ch] text-lg text-pretty">
-            Four tapings this spring, with an audience and a proper record player. They are free, but you need a ticket.
-          </p>
+    <section id="tapings" aria-labelledby="longplay-tapings" className="longplay pt-20 lg:pt-36">
+      <div className="longplay-wrap">
+        <div className="longplay-panel longplay-grid items-center gap-y-6">
+          <div className="lg:col-span-7">
+            <h2 id="longplay-tapings" className="longplay-h2">
+              Come and hear one being made
+            </h2>
+            <p className="longplay-lead mt-4 max-w-[50ch] text-(--longplay-quiet)">
+              Four tapings this spring, with an audience and a proper record player. They are free, but you need a ticket.
+            </p>
 
-          <fieldset className="mt-8">
-            <legend className="sr-only">Pick a date</legend>
-            {TAPINGS.map((one) => (
-              <div key={one.city} className="relative">
-                <input
-                  type="radio"
-                  name="longplay-taping"
-                  id={`longplay-${one.city}`}
-                  checked={one === taping}
-                  disabled={one.full}
-                  onChange={() => choose(one)}
-                  className="peer sr-only"
-                />
+            <fieldset className="mt-8 border-b border-(--longplay-rule)">
+              <legend className="sr-only">Pick a date</legend>
+              {TAPINGS.map((one) => (
                 <label
-                  htmlFor={`longplay-${one.city}`}
-                  className="flex cursor-pointer items-center justify-between gap-6 py-2 peer-checked:text-(--longplay-red) peer-disabled:cursor-default peer-disabled:text-(--longplay-quiet) peer-enabled:hover:text-(--longplay-red)"
+                  key={one.city}
+                  className="longplay-date grid cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-(--longplay-rule) py-3 sm:grid-cols-[1.25rem_11rem_minmax(0,1fr)_auto]"
                 >
-                  <span className={`longplay-narrow text-[3.25rem] md:text-[4rem] ${one.full ? "line-through decoration-4" : ""}`}>{one.city}</span>
-                  <span className="text-end leading-snug">
-                    <span className="block font-bold">{one.full ? "Full" : `${one.day}, ${one.time}`}</span>
-                    <span className="block">{one.guest}</span>
+                  <input
+                    type="radio"
+                    name="longplay-taping"
+                    checked={one === taping}
+                    disabled={one.full}
+                    onChange={() => choose(one)}
+                    className="longplay-radio mt-1 self-start max-sm:row-span-2"
+                  />
+                  <span className="longplay-data max-sm:order-last max-sm:col-start-2">
+                    {one.day}, {one.time}
                   </span>
+                  <span>
+                    <span className="longplay-label">{one.city}</span>, {one.venue}
+                    <span className="longplay-small block text-(--longplay-quiet)">with {one.guest}</span>
+                  </span>
+                  <span className="longplay-small text-(--longplay-quiet)">{one.full ? "Full" : ""}</span>
                 </label>
-              </div>
-            ))}
-          </fieldset>
+              ))}
+            </fieldset>
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <button type="button" className="longplay-button" aria-disabled={printing} onClick={print}>
-              {printed ? "Print another" : "Print my ticket"}
-            </button>
-            <p role="status" className="min-h-[3em] max-w-[34ch] flex-1 basis-56 content-center text-balance">
-              {printing
-                ? "Printing."
-                : printed
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <button type="button" data-kind="primary" className="longplay-button min-w-40" aria-disabled={printing} onClick={print}>
+                {printing ? "Printing" : printed ? "Print another" : "Print my ticket"}
+              </button>
+              <p role="status" className="longplay-small min-h-[3em] flex-1 basis-60 content-center text-pretty text-(--longplay-quiet)">
+                {printed && !printing
                   ? `${number} is yours. Give the number at the door of ${taping.venue}.`
                   : `One seat at ${taping.venue}. Doors open half an hour before.`}
-            </p>
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div ref={machine} onClick={print} className="longplay-swap -mx-5 [--longplay-from:12px] lg:col-span-7 lg:-ml-24">
-          <TicketMachine
-            key={taping.city}
-            theme="dark"
-            accent="#ff4320"
-            brand="Longplay"
-            event={`Live in ${taping.city}`}
-            date={`${taping.day}, ${taping.time}`}
-            place={taping.venue}
-            number={number}
-            playing={printing}
-          />
+          <div ref={machine} onClick={print} className="longplay-machine lg:col-span-5">
+            <TicketMachine
+              theme="dark"
+              accent="#ee4c32"
+              brand="Longplay"
+              event={`Live in ${taping.city}`}
+              date={`${taping.day}, ${taping.time}`}
+              place={taping.venue}
+              number={number}
+              playing={printing}
+            />
+          </div>
         </div>
       </div>
     </section>

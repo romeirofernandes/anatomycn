@@ -5,14 +5,15 @@
   "tagline": "A podcast where one person who worked on a record explains it. Episodes, tapings, membership and a letter.",
   "uses": ["A podcast or radio show", "A record label or artist", "A video series with a back catalogue", "A magazine with members and events"],
   "sections": [
-    { "slug": "header", "name": "Header", "what": "The show's name, four links and the way to become a member." },
-    { "slug": "hero", "name": "Hero", "what": "Says what the show is, and puts whichever of the latest four episodes you pick on a turntable." },
+    { "slug": "header", "name": "Header", "what": "One line with the show's name and three links. It scrolls away and the dock takes over." },
+    { "slug": "hero", "name": "Hero", "what": "Says what the show is, with the chosen record on a turntable and its details in three ruled columns underneath." },
     { "slug": "episodes", "name": "Episodes", "what": "The back catalogue as a track listing: filter it by who is talking, open one for its notes and chapters." },
-    { "slug": "quote", "name": "Quote", "what": "One long quote from an episode, very large, with the minute it was said." },
-    { "slug": "hosts", "name": "Hosts", "what": "Who makes the show, in words, with the credits beside them." },
+    { "slug": "quote", "name": "Quote", "what": "A pull quote at reading size beside the minute it was said." },
+    { "slug": "hosts", "name": "Hosts", "what": "Who makes the show, in two short columns of text." },
     { "slug": "tapings", "name": "Tapings", "what": "A list of live dates; pick one and a machine prints the ticket for it." },
-    { "slug": "membership", "name": "Membership", "what": "Three paid tiers, with the chosen one at the front of a card stand and the member's name on it." },
-    { "slug": "liner-notes", "name": "Liner notes", "what": "A newsletter form where the reader's name goes on the mailbox as they type." },
-    { "slug": "footer", "name": "Footer", "what": "The feed address, links, three ways to write in and the name as wide as the page." }
+    { "slug": "membership", "name": "Membership", "what": "Three paid tiers compared in one plain table." },
+    { "slug": "letter", "name": "Letter", "what": "A newsletter sign-up on one line, which swaps to its answer in place." },
+    { "slug": "footer", "name": "Footer", "what": "Credits set like liner notes, links, ways to write in and the feed address." },
+    { "slug": "dock", "name": "Dock", "what": "Navigation at the bottom of the screen that also works the turntable: the record on it, stop, next and the section links." }
   ]
 }
