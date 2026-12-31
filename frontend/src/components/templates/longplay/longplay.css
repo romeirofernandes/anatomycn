@@ -24,6 +24,26 @@
   line-height: 1.55;
 }
 
+/* the other side: the same page on bone, for who makes it and how to pay for it */
+.longplay[data-side="b"] {
+  --longplay-surface: #ece5da;
+  --longplay-lifted: #e1d8ca;
+  --longplay-ink: #141110;
+  --longplay-quiet: #61574d;
+  --longplay-rule: #cbc0b0;
+  --longplay-edge: #857a6d;
+  color-scheme: light;
+}
+
+/* the paper label: the one place the orange is the ground */
+.longplay[data-side="label"] {
+  --longplay-surface: #ee4c32;
+  --longplay-ink: #141110;
+  --longplay-quiet: #3a120b;
+  --longplay-edge: #141110;
+  color-scheme: light;
+}
+
 @media (min-width: 48rem) {
   .longplay {
     --longplay-gutter: 2.5rem;
@@ -45,6 +65,11 @@ section.longplay {
   section.longplay {
     scroll-margin-top: -5rem;
   }
+}
+
+/* it comes up under the name of the side, so a link to it leaves some of that in view */
+.longplay-side-a + section.longplay {
+  scroll-margin-top: 1rem;
 }
 
 html:has(.longplay-menu[open]) {
@@ -80,18 +105,18 @@ html:has(.longplay-menu[open]) {
   line-height: 1.3;
 }
 
-/* the one thing allowed off the scale: when it was said is the point of the quote */
+/* printed on the record's label, so it's as big as the label lets it be */
 .longplay-minute {
-  font-size: 5.5rem;
+  font-size: calc(var(--longplay-r) * 0.138);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.045em;
   line-height: 0.8;
 }
 
 .longplay-quote {
-  font-size: 1.375rem;
-  letter-spacing: -0.008em;
-  line-height: 1.4;
+  font-size: 1.5rem;
+  letter-spacing: -0.012em;
+  line-height: 1.34;
   text-wrap: pretty;
 }
 
@@ -118,9 +143,11 @@ html:has(.longplay-menu[open]) {
 
 @media (min-width: 64rem) {
   .longplay-h1 {
-    font-size: clamp(3.25rem, 4.72vw, 4.25rem);
+    /* one line, edge to edge of the grid */
+    font-size: min(calc((100vw - 5rem) / 20.75), calc(80rem / 20.75));
     letter-spacing: -0.032em;
     line-height: 1.03;
+    white-space: nowrap;
   }
 
   .longplay-h2 {
@@ -128,13 +155,10 @@ html:has(.longplay-menu[open]) {
     letter-spacing: -0.022em;
   }
 
-  .longplay-minute {
-    font-size: min(8rem, 8.9vw);
-  }
-
   .longplay-quote {
-    font-size: 1.75rem;
-    letter-spacing: -0.012em;
+    font-size: clamp(1.75rem, min(2.9vw, 4.6svh), 3rem);
+    letter-spacing: -0.018em;
+    line-height: 1.24;
   }
 
   .longplay-lead {
@@ -146,7 +170,7 @@ html:has(.longplay-menu[open]) {
 
 .longplay-wrap {
   width: 100%;
-  max-width: calc(76rem + var(--longplay-gutter) * 2);
+  max-width: calc(80rem + var(--longplay-gutter) * 2);
   margin-inline: auto;
   padding-inline: var(--longplay-gutter);
 }
@@ -180,6 +204,11 @@ html:has(.longplay-menu[open]) {
 .longplay :focus-visible {
   outline: 2px solid var(--longplay-ink);
   outline-offset: 3px;
+}
+
+/* takes the focus when what it heads replaces the button that was pressed */
+.longplay h3[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 .longplay ::selection {
@@ -218,7 +247,13 @@ html:has(.longplay-menu[open]) {
 .longplay-button[data-kind="primary"] {
   border-color: transparent;
   background: var(--longplay-red);
-  color: var(--longplay-surface);
+  color: #141110;
+}
+
+.longplay-button[data-kind="ink"] {
+  border-color: transparent;
+  background: var(--longplay-ink);
+  color: #ece5da;
 }
 
 .longplay-button[aria-disabled="true"] {
@@ -312,82 +347,378 @@ html:has(.longplay-menu[open]) {
   pointer-events: none;
 }
 
-/* ————— the objects. Each figure has air drawn round it, so it is let out past its column ————— */
+/* ————— the crate: sleeves across the whole screen, and the deck ————— */
 
-.longplay-deck,
+.longplay-crate {
+  --longplay-sleeve: min(64vw, 17rem);
+  --longplay-front: 50%;
+  position: relative;
+  height: calc(var(--longplay-sleeve) + 17.5rem);
+  margin-top: 0.5rem;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.longplay-crate:active {
+  cursor: grabbing;
+}
+
+/* the counter everything stands on. The sleeves stand along its back edge */
+.longplay-crate::before {
+  position: absolute;
+  inset: calc(var(--longplay-sleeve) + 0.75rem) 0 0;
+  background: var(--longplay-lifted);
+  content: "";
+}
+
+.longplay-counter {
+  background: var(--longplay-lifted);
+}
+
+.longplay-run {
+  position: absolute;
+  inset: 0;
+  perspective: 1500px;
+  perspective-origin: 50% 30%;
+}
+
+.longplay-sleeve,
+.longplay-out {
+  position: absolute;
+  top: 1.5rem;
+  left: calc(var(--longplay-front) - var(--longplay-sleeve) / 2);
+  width: var(--longplay-sleeve);
+  aspect-ratio: 1;
+}
+
+.longplay-sleeve {
+  cursor: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.longplay-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1px;
+}
+
+/* the edge of the card, so a dark sleeve still has one on a dark page */
+.longplay-shade {
+  box-shadow: inset 0 0 0 1px rgb(236 229 218 / 0.16);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.longplay-shade > span {
+  position: absolute;
+  inset: 0;
+  background: var(--longplay-surface);
+}
+
+.longplay-out {
+  z-index: 3;
+  clip-path: inset(101% -60% -200%);
+  pointer-events: none;
+}
+
+.longplay-flying {
+  opacity: 0;
+}
+
+.longplay-flying svg {
+  display: block;
+  width: 100%;
+}
+
+.longplay-deck {
+  position: absolute;
+  z-index: 2;
+  bottom: -0.75rem;
+  left: 50%;
+  width: 28rem;
+  aspect-ratio: 4 / 3;
+  translate: -47.6% 0;
+  pointer-events: none;
+}
+
+/* the figure brings a sleeve of its own. Here the real one is in the crate */
+.longplay-deck g[data-hot="hover"]:nth-child(1 of [data-hot="hover"]) {
+  display: none;
+}
+
+.longplay-deck svg g,
+.longplay-machine svg g {
+  pointer-events: auto;
+}
+
+.longplay-deck svg g {
+  cursor: pointer;
+}
+
+@media (min-width: 64rem) {
+  .longplay-crate {
+    --longplay-sleeve: clamp(17rem, min(25vw, 43svh), 30rem);
+    --longplay-front: 34%;
+    height: calc(var(--longplay-sleeve) + 6.5rem);
+    margin-top: 0;
+  }
+
+  .longplay-out {
+    clip-path: inset(-60% -200% -60% 101%);
+  }
+
+  .longplay-deck {
+    bottom: calc(var(--longplay-sleeve) * -0.13);
+    left: 63.5%;
+    width: calc(var(--longplay-sleeve) * 2.25);
+  }
+}
+
 .longplay-machine {
   position: relative;
   aspect-ratio: 4 / 3;
   pointer-events: none;
 }
 
-.longplay-deck {
-  margin: -1rem -3rem;
+/* ————— the quote: pinned while a record turns behind it, then turned over ————— */
+
+.longplay-stage {
+  --longplay-r: min(60svh, 33rem);
+  --longplay-hub: 4rem;
+  position: relative;
+  height: 100svh;
+  min-height: 38rem;
+  overflow: hidden;
 }
 
-.longplay-machine {
-  margin: -2rem -2rem -3rem;
+@media (min-width: 64rem) {
+  .longplay-stage {
+    --longplay-r: min(88svh, 62vw);
+  }
 }
 
-:is(.longplay-deck, .longplay-machine) svg g {
-  pointer-events: auto;
+@media (prefers-reduced-motion: no-preference) {
+  /* a screen and a half of travel. The last third of it has the next section coming up over the new side */
+  .longplay-side-a {
+    height: 250svh;
+    margin-bottom: -55svh;
+  }
+
+  /* every section after it, since a short one is not tall enough to cover the overlap alone */
+  .longplay-side-a ~ * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .longplay-stage {
+    position: sticky;
+    top: 0;
+  }
 }
 
-/* circles on the table the deck stands on, seen from where the deck is seen */
-.longplay-grooves {
+.longplay-platter {
   position: absolute;
-  z-index: -1;
-  top: 57.1%;
-  left: 47.6%;
-  width: 118%;
-  overflow: visible;
-  fill: none;
-  stroke: color-mix(in oklab, var(--longplay-red) 62%, var(--longplay-surface));
-  stroke-width: 1px;
-  translate: -50% -50%;
-  transform: scaleY(0.577);
+  bottom: calc(var(--longplay-hub) - var(--longplay-r));
+  left: calc(50% - var(--longplay-r));
+  width: calc(var(--longplay-r) * 2);
+  aspect-ratio: 1;
+  border-radius: 50%;
 }
 
-.longplay-grooves circle {
+.longplay-platter svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: visible;
+}
+
+.longplay-vinyl {
+  fill: #1c1817;
+}
+
+.longplay-vinyl [data-groove] {
+  fill: none;
+  stroke: #2b2522;
+  stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
-@media (min-width: 40rem) and (max-width: 63.99rem) {
-  .longplay-deck,
-  .longplay-machine {
-    width: min(100%, 38rem);
-    margin-inline: auto;
+.longplay-groove path {
+  fill: none;
+  stroke: var(--longplay-red);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.longplay-platter .longplay-label-ring {
+  inset: 33.5%;
+  width: 33%;
+  fill: var(--longplay-ink);
+}
+
+.longplay-label-ring text {
+  fill: var(--longplay-surface);
+  font-size: 2.35px;
+  font-weight: 600;
+}
+
+.longplay-arm {
+  fill: var(--longplay-ink);
+  stroke: var(--longplay-ink);
+  stroke-linecap: round;
+}
+
+.longplay-arm circle {
+  stroke: none;
+}
+
+/* on a phone it would be off the edge of the screen */
+@media (max-width: 63.99rem) {
+  .longplay-platter :is(.longplay-arm, .longplay-groove) {
+    display: none;
   }
+}
+
+.longplay-said {
+  position: absolute;
+  inset: 0;
+  padding-top: clamp(4.5rem, 14svh, 9rem);
+  text-align: center;
+}
+
+.longplay-said .longplay-quote {
+  max-width: 23em;
+  margin-inline: auto;
+}
+
+.longplay-by {
+  margin-top: 1.5rem;
+}
+
+.longplay-minute {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--longplay-hub) + var(--longplay-r) * 0.05);
+  left: 0;
+  color: #141110;
+}
+
+/* its other side. Closed until it comes round, and big enough by then to be the whole screen */
+.longplay-over {
+  background: #ece5da;
+}
+
+.longplay-over circle {
+  fill: none;
+  stroke: #d9cfc0;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.longplay-over span {
+  position: absolute;
+  inset: 33.5%;
+  border-radius: 50%;
+  background: var(--longplay-red);
+}
+
+.longplay-side {
+  position: absolute;
+  inset: 5svh 0 auto;
+  color: #141110;
+  font-size: min(calc((100vw - 2.5rem) / 3.62), 46svh);
+  font-stretch: 114%;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+  text-indent: -0.05em;
+  white-space: nowrap;
+}
+
+/* one word above the other where the screen is taller than it is wide */
+@media (max-aspect-ratio: 1) {
+  .longplay-side {
+    font-size: min(calc((100vw - 2.5rem) / 2.15), 23svh);
+    line-height: 0.86;
+  }
+
+  .longplay-side > span {
+    display: block;
+  }
+}
+
+/* nothing pinned and nothing turned: the new side simply starts */
+@media (prefers-reduced-motion: reduce) {
+  .longplay-side {
+    position: static;
+    max-width: none;
+    padding-top: 3rem;
+    padding-inline: max(var(--longplay-gutter), (100% - 80rem) / 2);
+    background: #ece5da;
+  }
+}
+
+/* ————— the dates, and the machine between them ————— */
+
+.longplay-date {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  align-content: start;
+  column-gap: 0.75rem;
+  padding-block: 1rem 1.25rem;
+  border-top: 1px solid var(--longplay-rule);
+  cursor: pointer;
+}
+
+.longplay-date .longplay-radio {
+  margin-top: 0.25rem;
+}
+
+.longplay-press {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.longplay-machine {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.longplay-print .longplay-swap {
+  justify-items: center;
 }
 
 @media (min-width: 64rem) {
-  .longplay-deck {
-    margin: -2rem -5rem -1rem -4rem;
+  .longplay-dates {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    align-content: center;
+    align-items: start;
+    column-gap: var(--longplay-gap);
+  }
+
+  .longplay-date {
+    grid-column: span 3;
+    align-self: center;
+    padding-block: 1.25rem 1.5rem;
+  }
+
+  .longplay-date:nth-child(even) {
+    grid-column: 10 / -1;
+  }
+
+  .longplay-press {
+    grid-area: 1 / 4 / 3 / 10;
   }
 
   .longplay-machine {
-    margin: -3rem -4rem -3rem -3rem;
-  }
-}
-
-/* the one lifted surface. Edge to edge on a phone, a card on the grid above that */
-.longplay-panel {
-  margin-inline: calc(var(--longplay-gutter) * -1);
-  padding: 3.5rem var(--longplay-gutter);
-  overflow: hidden;
-  background: var(--longplay-lifted);
-}
-
-@media (min-width: 48rem) {
-  .longplay-panel {
-    margin-inline: 0;
-    border-radius: var(--longplay-radius);
-  }
-}
-
-@media (min-width: 64rem) {
-  .longplay-panel {
-    padding: 4rem 3rem;
+    margin-bottom: -0.25rem;
   }
 }
 
@@ -396,10 +727,53 @@ html:has(.longplay-menu[open]) {
 .longplay-row {
   position: relative;
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr) auto 1.25rem;
+  grid-template-columns: 1.75rem minmax(0, 1fr) 1.25rem;
   align-items: start;
   column-gap: 0.75rem;
-  padding-block: 0.875rem;
+  padding-block: 0.75rem;
+}
+
+/* cut at its own top and bottom while it opens and closes, but not at the sides, where the highlight sticks out */
+.longplay-track {
+  clip-path: inset(0 -1rem);
+}
+
+.longplay-named {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.longplay-thumb {
+  width: 3.5rem;
+  flex: none;
+  box-shadow: 0 0 0 1px rgb(236 229 218 / 0.12);
+}
+
+@media (max-width: 63.99rem) {
+  .longplay-named .longplay-thumb {
+    position: absolute;
+    top: 0.125rem;
+    left: 0;
+  }
+}
+
+/* sleeves in the list turn to face you as they come up the screen, as they do in the crate */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .longplay-thumb {
+      animation: longplay-face linear both;
+      animation-range: entry 0% cover 26%;
+      animation-timeline: view();
+      transform-origin: 0 50%;
+    }
+  }
+}
+
+@keyframes longplay-face {
+  from {
+    transform: perspective(260px) rotateY(78deg);
+  }
 }
 
 .longplay-row::before {
@@ -455,7 +829,7 @@ html:has(.longplay-menu[open]) {
 @media (min-width: 64rem) {
   .longplay-row {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    align-items: baseline;
+    align-items: center;
     column-gap: var(--longplay-gap);
   }
 }
@@ -502,8 +876,57 @@ html:has(.longplay-menu[open]) {
   padding-block: 0 1.5rem;
 }
 
-.longplay-tiers tfoot :is(th, td) {
-  padding-block: 1.5rem 1rem;
+/* once one is chosen the other two step back */
+.longplay-tiers :is(td, thead th):not(:first-child) {
+  transition: opacity 200ms ease;
+}
+
+.longplay-tiers[data-chosen="1"] tr > :is(:nth-child(3), :nth-child(4)),
+.longplay-tiers[data-chosen="2"] tr > :is(:nth-child(2), :nth-child(4)),
+.longplay-tiers[data-chosen="3"] tr > :is(:nth-child(2), :nth-child(3)) {
+  opacity: 0.4;
+}
+
+/* a tier's records, standing on one line whatever their size */
+.longplay-stack {
+  display: flex;
+  height: clamp(4rem, 9vw, 7rem);
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.longplay-stack > * {
+  height: calc(100% * var(--longplay-inches) / 12);
+  flex: none;
+  aspect-ratio: 1;
+}
+
+.longplay-stack > * + * {
+  margin-inline-start: calc(clamp(4rem, 9vw, 7rem) * -0.78);
+}
+
+.longplay-tiers .longplay-stack svg {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+.longplay-joins {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .longplay-joins {
+    grid-template-columns: repeat(3, 25.66%) 1fr;
+    gap: 0;
+    justify-items: start;
+  }
+
+  .longplay-joins > :first-child {
+    grid-column-start: 2;
+  }
 }
 
 /* a tick sits on the line of the words beside it, its short stroke on the column's edge */
@@ -530,7 +953,7 @@ html:has(.longplay-menu[open]) {
     padding-inline: 0;
   }
 
-  .longplay-tiers :is(thead, tfoot) td:empty {
+  .longplay-tiers thead td:empty {
     display: none;
   }
 
@@ -548,7 +971,49 @@ html:has(.longplay-menu[open]) {
   }
 }
 
+/* ————— the run-out ————— */
+
+.longplay-runout {
+  position: relative;
+  height: clamp(9rem, 22vw, 20rem);
+  margin-top: 3rem;
+  overflow: hidden;
+}
+
+.longplay-runout svg {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(125vw, 62rem);
+  translate: -50% 0;
+  fill: none;
+  stroke: var(--longplay-rule);
+  stroke-width: 0.12;
+}
+
+.longplay-runout .longplay-runout-disc {
+  fill: #1b1716;
+}
+
+.longplay-runout text {
+  fill: var(--longplay-edge);
+  stroke: none;
+  font-size: 5.6px;
+  font-stretch: 114%;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
 /* ————— the dock ————— */
+
+.longplay-played {
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--longplay-red);
+  transform-origin: 0 0;
+}
+
 
 .longplay-dock {
   position: fixed;
@@ -628,9 +1093,10 @@ html:has(.longplay-menu[open]) {
     border-color: var(--longplay-ink);
   }
 
-  .longplay-button[data-kind="primary"]:not([aria-disabled="true"]):hover {
+  .longplay-button:is([data-kind="primary"], [data-kind="ink"]):not([aria-disabled="true"]):hover {
     border-color: transparent;
     background: var(--longplay-ink);
+    color: var(--longplay-surface);
   }
 
   .longplay-icon-button:hover {

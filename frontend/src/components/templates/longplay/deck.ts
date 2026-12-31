@@ -37,6 +37,10 @@ export function useDeck<T>(read: (deck: Deck) => T) {
 }
 
 export const toggleDeck = () => set({ spinning: !deck.spinning });
+
+/** Puts a record on. The crate brings it to the front and the deck takes it from there. */
+export const play = (record: Record) => set({ record, spinning: true });
+
 export const filterBy = (filter: Filter) => set({ filter });
 
 /** 1 is the record below in the list, -1 the one above. It goes round. */
