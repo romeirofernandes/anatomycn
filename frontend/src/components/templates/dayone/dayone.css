@@ -1,0 +1,150 @@
+@import "@fontsource-variable/big-shoulders";
+
+@layer components {
+  .dayone-button {
+    display: inline-flex;
+    min-height: 3.5rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1.5rem;
+    font-family: "Big Shoulders Variable", "Arial Narrow", Impact, sans-serif;
+    font-size: 1.625rem;
+    font-weight: 800;
+    line-height: 1;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      transform 150ms var(--dayone-ease),
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+}
+
+.dayone {
+  --dayone-yellow: #ffd400;
+  --dayone-black: #0b0b0b;
+  --dayone-panel: #202020;
+  --dayone-white: #ffffff;
+  --dayone-blue: #0b3fc4;
+  --dayone-ash: #c9c9c9;
+  --dayone-hint: #666666;
+  --dayone-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  container-type: inline-size;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.dayone-display {
+  font-family: "Big Shoulders Variable", "Arial Narrow", Impact, sans-serif;
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-wrap-style: balance;
+}
+
+/* Sized so the seven characters run from margin to margin at any width. */
+.dayone-name {
+  font-size: calc((100cqi - 2rem) / 3.07);
+  line-height: 0.8;
+  letter-spacing: -0.015em;
+  margin-inline-start: -0.045em;
+  white-space: nowrap;
+}
+
+@container (min-width: 48rem) {
+  .dayone-name {
+    font-size: calc((100cqi - 4rem) / 3.07);
+  }
+}
+
+/* Black and white together, so the ring shows on every colour the page uses. */
+.dayone :is(a, button, input):focus-visible,
+.dayone label:has(input[type="radio"]:focus-visible) {
+  outline: 3px solid var(--dayone-black);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--dayone-white);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dayone-button:active {
+    transform: scale(0.96);
+  }
+}
+
+.dayone-enter {
+  animation: dayone-rise 420ms var(--dayone-ease) both;
+  animation-delay: var(--dayone-delay, 0ms);
+}
+
+@keyframes dayone-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dayone-enter {
+    animation-name: dayone-fade;
+  }
+}
+
+@keyframes dayone-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The timetable: solid cells with the board showing between them. */
+.dayone-table {
+  width: calc(100% + 8px);
+  margin-inline: -4px;
+  border-collapse: separate;
+  border-spacing: 4px;
+}
+
+.dayone-table :is(td, th) {
+  padding: 1rem 1.25rem 1.125rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+@container (max-width: 860px) {
+  .dayone-table,
+  .dayone-table tbody {
+    display: block;
+    width: auto;
+    margin-inline: 0;
+  }
+
+  .dayone-table tbody {
+    padding-top: 4px;
+  }
+
+  .dayone-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .dayone-table tr {
+    display: grid;
+    grid-template-columns: 5.75rem minmax(0, 1fr);
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .dayone-table tbody th {
+    padding-inline: 0;
+  }
+
+  .dayone-table td {
+    grid-column: 2;
+    padding-inline: 1rem;
+  }
+}
