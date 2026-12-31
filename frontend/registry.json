@@ -97,6 +97,28 @@
       ]
     },
     {
+      "name": "texture-gradient",
+      "type": "registry:block",
+      "title": "Texture Gradient",
+      "description": "A moving gradient with a texture. Four shapes and ten surfaces, from grain and dither to ribbed glass, liquid metal and silk, in any colours you give it.",
+      "categories": [
+        "background",
+        "webgl"
+      ],
+      "files": [
+        {
+          "path": "src/components/anatomy/texture-gradient/texture-gradient.tsx",
+          "type": "registry:component",
+          "target": "@components/anatomy/texture-gradient/texture-gradient.tsx"
+        },
+        {
+          "path": "src/components/anatomy/texture-gradient/shader.ts",
+          "type": "registry:lib",
+          "target": "@components/anatomy/texture-gradient/shader.ts"
+        }
+      ]
+    },
+    {
       "name": "the-zip",
       "type": "registry:block",
       "title": "The Zip",

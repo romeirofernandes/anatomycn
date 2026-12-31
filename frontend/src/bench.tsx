@@ -3,9 +3,12 @@
   draws one figure alone at 640 by 480. It loads just that folder, so a figure
   somebody else has broken never takes this one down. `long` fills every
   control to its limit, which is the text somebody will eventually paste in.
+  /bench.html?gradient draws every surface, on ?shape=ribbon or another.
 */
 import * as React from "react";
 import { createRoot } from "react-dom/client";
+import { SURFACES, type Shape } from "@/components/anatomy/texture-gradient/shader";
+import { TextureGradient } from "@/components/anatomy/texture-gradient/texture-gradient";
 import { defaultsOf, longestOf, type FigureEntry } from "@/lib/catalog";
 
 const query = new URLSearchParams(window.location.search);
@@ -14,7 +17,17 @@ const slug = query.get("figure") ?? "";
 const load = entries[`./catalog/${slug}.tsx`];
 const root = createRoot(document.getElementById("root")!);
 
-if (load) {
+if (query.has("gradient")) {
+  root.render(
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      {SURFACES.map((surface) => (
+        <TextureGradient key={surface} surface={surface} shape={(query.get("shape") ?? "ribbon") as Shape} colors={query.get("colors")?.split(",")} style={{ height: 440, color: "#fff", font: "16px sans-serif" }}>
+          <p style={{ margin: 16 }}>{surface}</p>
+        </TextureGradient>
+      ))}
+    </div>,
+  );
+} else if (load) {
   const { default: entry } = await load();
   const theme = query.get("theme") === "dark" ? "dark" : "light";
   const props = query.has("long") ? longestOf(entry) : defaultsOf(entry);
