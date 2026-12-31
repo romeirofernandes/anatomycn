@@ -1,0 +1,28 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "corner-questions",
+  "title": "Corner Questions",
+  "description": "Six delivery questions with the answers in plain sight.",
+  "dependencies": [
+    "@fontsource-variable/gabarito"
+  ],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "src/components/templates/corner/questions.tsx",
+      "content": "import \"@/components/templates/corner/corner.css\";\n\nconst TITLE = \"Asked at the till\";\nconst QUESTIONS = [\n  {\n    ask: \"Can I skip a week?\",\n    answer: \"Yes. Every coffee box email has a skip link and a stop link. Use either before 5pm on Monday and you won’t be charged for that week.\",\n  },\n  {\n    ask: \"What does postage cost?\",\n    answer: \"Nothing on a coffee box or a pantry box, and loose bags travel free if they’re going in with one. On their own they’re £3.50, or free from £30.\",\n  },\n  {\n    ask: \"Will it fit through the door?\",\n    answer: \"Up to two bags of coffee will, in a flat box. A pantry box won’t, so reply to your receipt and tell us about a porch or a neighbour.\",\n  },\n  {\n    ask: \"A jar turned up broken. Now what?\",\n    answer: \"Send us a photo within a week and another goes out the next Tuesday. You don’t need to post anything back.\",\n  },\n  {\n    ask: \"Can I collect instead?\",\n    answer: \"Yes. Ring us before 5pm on Monday and it’ll be behind the counter from Tuesday at 4pm, with any postage taken off.\",\n  },\n  {\n    ask: \"Do you send abroad?\",\n    answer: \"Not at the moment. We post to any address in the UK, including the islands, for the same price.\",\n  },\n];\n\nexport function CornerQuestions() {\n  return (\n    <section id=\"questions\" aria-labelledby=\"corner-questions-title\" className=\"corner bg-(--corner-sky-pale) py-20 md:py-28\">\n      <div className=\"corner-wrap\">\n        <h2 id=\"corner-questions-title\" className=\"corner-sign\" data-size=\"mid\">\n          {TITLE}\n        </h2>\n        <dl className=\"mt-12 gap-x-16 md:mt-16 md:columns-2\">\n          {QUESTIONS.map(({ ask, answer }) => (\n            <div key={ask} className=\"mb-11 max-w-[36rem] break-inside-avoid\">\n              <dt className=\"text-[1.75rem] font-extrabold leading-tight tracking-[-0.015em]\">{ask}</dt>\n              <dd className=\"mt-2.5 text-xl\">{answer}</dd>\n            </div>\n          ))}\n        </dl>\n      </div>\n    </section>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/templates/corner/questions.tsx"
+    },
+    {
+      "path": "src/components/templates/corner/corner.css",
+      "content": "@import \"@fontsource-variable/gabarito\";\n\n.corner {\n  --corner-green: #0b6b3a;\n  --corner-tomato: #d42f1c;\n  --corner-tomato-deep: #ad2212;\n  --corner-sky: #bfe4f5;\n  --corner-sky-pale: #e4f4fb;\n  --corner-white: #ffffff;\n  --corner-ink: #0b2c1c;\n  --corner-ink-soft: #3a5648;\n  --corner-ring: var(--corner-ink);\n  --corner-out: cubic-bezier(0.23, 1, 0.32, 1);\n\n  font-family: \"Gabarito Variable\", ui-rounded, \"Arial Rounded MT Bold\", system-ui, sans-serif;\n  font-size: 1.125rem;\n  line-height: 1.5;\n  color: var(--corner-ink);\n  -webkit-font-smoothing: antialiased;\n  -moz-osx-font-smoothing: grayscale;\n}\n\n.corner p,\n.corner dd {\n  text-wrap: pretty;\n}\n\n/* sections in full colour take a white ring, the only one that shows on them */\n.corner[data-on=\"colour\"] {\n  --corner-ring: var(--corner-white);\n  color: var(--corner-white);\n}\n\n.corner :focus-visible,\n.corner label:has(:focus-visible) {\n  outline: 3px solid var(--corner-ring);\n  outline-offset: 3px;\n}\n\n.corner label :focus-visible {\n  outline: none;\n}\n\n.corner-wrap {\n  width: 100%;\n  max-width: 88rem;\n  margin-inline: auto;\n  padding-inline: clamp(1.25rem, 4vw, 4rem);\n}\n\n/* sign writing: as big as the board allows */\n.corner-sign {\n  font-weight: 850;\n  line-height: 0.92;\n  letter-spacing: -0.035em;\n  text-wrap: balance;\n}\n\n.corner-sign[data-size=\"huge\"] {\n  font-size: clamp(3.9rem, 12.5vw, 12.5rem);\n}\n\n.corner-sign[data-size=\"big\"] {\n  font-size: clamp(3.1rem, 7.6vw, 7.75rem);\n}\n\n.corner-sign[data-size=\"mid\"] {\n  font-size: clamp(2.6rem, 5.4vw, 5.25rem);\n}\n\n.corner-press {\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n  transition:\n    transform 150ms var(--corner-out),\n    background-color 150ms ease,\n    color 150ms ease;\n}\n\n.corner-link {\n  text-decoration-line: underline;\n  text-decoration-thickness: 2px;\n  text-underline-offset: 0.2em;\n}\n\n@media (hover: hover) {\n  .corner-link:hover {\n    text-decoration-thickness: 4px;\n  }\n}\n\n@media (prefers-reduced-motion: no-preference) {\n  .corner-press:active {\n    transform: scale(0.96);\n  }\n\n  .corner-arrive {\n    animation: corner-arrive 480ms var(--corner-out) both;\n    animation-delay: calc(var(--corner-step, 0) * 80ms);\n  }\n}\n\n@keyframes corner-arrive {\n  from {\n    opacity: 0;\n    transform: translateY(18px);\n  }\n}\n",
+      "type": "registry:file",
+      "target": "@components/templates/corner/corner.css"
+    }
+  ],
+  "categories": [
+    "landing-page"
+  ],
+  "type": "registry:block"
+}

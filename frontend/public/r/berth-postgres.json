@@ -1,0 +1,30 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "berth-postgres",
+  "title": "Berth Postgres",
+  "description": "The facts about the managed database, set around a stack of drums.",
+  "dependencies": [
+    "@fontsource-variable/schibsted-grotesk"
+  ],
+  "registryDependencies": [
+    "https://anatomycn.vercel.app/r/database-drums.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/templates/berth/postgres.tsx",
+      "content": "import { DatabaseDrums } from \"@/components/anatomy/database-drums/database-drums\";\nimport \"@/components/templates/berth/berth.css\";\n\nconst BEFORE = [\n  { title: \"Restore to any second\", text: \"We keep seven days of changes. A restore opens as a new database, so you can look before you switch.\" },\n  { title: \"A replica in another region\", text: \"One flag adds it. It costs the same as the primary and takes over if the primary's region goes down.\" },\n];\nconst AFTER = [\n  { title: \"Connections are pooled\", text: \"500 clients on the smallest size. Your app can open as many as it likes and Postgres never notices.\" },\n  { title: \"It is ordinary Postgres\", text: \"Versions 16 and 17, with psql access and pg_dump whenever you want to leave. No superuser role, though.\" },\n];\n\nexport function Postgres() {\n  return (\n    <section id=\"postgres\" aria-labelledby=\"berth-postgres-title\" className=\"berth overflow-hidden\">\n      <div className=\"berth-wrap pt-20 pb-20 lg:pt-28 lg:pb-28\">\n        <h2 id=\"berth-postgres-title\" className=\"berth-title\">\n          Postgres on the same dock\n        </h2>\n        <div className=\"mt-6 grid grid-cols-1 items-center gap-x-6 gap-y-8 md:grid-cols-2 lg:mt-0 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)_minmax(0,3fr)]\">\n          <Facts items={BEFORE} />\n          <div className=\"-mx-[14%] row-start-1 sm:mx-0 md:col-span-2 lg:col-span-1 lg:col-start-2 lg:-mx-[15%]\">\n            <DatabaseDrums drums={[\"Primary\", \"Replica\", \"Backups\"]} count=\"7 days kept\" status=\"Backed up\" brand=\"Berth\" accent=\"#f4692a\" />\n          </div>\n          <Facts items={AFTER} />\n        </div>\n      </div>\n    </section>\n  );\n}\n\nfunction Facts({ items }: { items: { title: string; text: string }[] }) {\n  return (\n    <div className=\"grid gap-8 lg:gap-12\">\n      {items.map(({ title, text }) => (\n        <div key={title}>\n          <h3 className=\"text-2xl leading-tight font-extrabold tracking-[-0.025em] text-balance\">{title}</h3>\n          <p className=\"mt-2 text-pretty text-(--berth-muted)\">{text}</p>\n        </div>\n      ))}\n    </div>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/templates/berth/postgres.tsx"
+    },
+    {
+      "path": "src/components/templates/berth/berth.css",
+      "content": "@import \"@fontsource-variable/schibsted-grotesk\";\n\n.berth {\n  --berth-orange: #f4692a;\n  --berth-blue: #17489c;\n  --berth-blue-deep: #0f3577;\n  --berth-pale: #e3e9ee;\n  --berth-white: #f8fafb;\n  --berth-ink: #14171c;\n  --berth-ink-raised: #262b33;\n  --berth-muted: #4b5561;\n  --berth-rule: #b9c4ce;\n  --berth-on-ink: #b4bec9;\n  --berth-focus: var(--berth-ink);\n  --berth-ease: cubic-bezier(0.23, 1, 0.32, 1);\n\n  background: var(--berth-white);\n  color: var(--berth-ink);\n  font-family: \"Schibsted Grotesk Variable\", ui-sans-serif, system-ui, sans-serif;\n  font-size: 1.0625rem;\n  line-height: 1.5;\n}\n\n.berth :focus-visible,\n.berth label:has(> input:focus-visible) {\n  outline: 3px solid var(--berth-focus);\n  outline-offset: 3px;\n}\n\n.berth-wrap {\n  width: 100%;\n  max-width: 100rem;\n  margin-inline: auto;\n  padding-inline: clamp(1.25rem, 3.4vw, 3.5rem);\n}\n\n.berth-title {\n  font-size: clamp(2.75rem, 6.6vw, 6.75rem);\n  font-weight: 800;\n  letter-spacing: -0.045em;\n  line-height: 0.92;\n  text-wrap: balance;\n}\n\n.berth-title-huge {\n  font-size: clamp(3rem, 9.6vw, 10rem);\n  letter-spacing: -0.055em;\n  line-height: 0.86;\n}\n\n.berth-title-small {\n  font-size: clamp(2.25rem, 4.4vw, 4.5rem);\n  letter-spacing: -0.04em;\n}\n\n.berth-mono {\n  font-family: ui-monospace, \"SF Mono\", Menlo, Consolas, monospace;\n  font-size: 0.875rem;\n  line-height: 1.65;\n}\n\n.berth-terminal {\n  font-size: clamp(0.78rem, 1.15vw, 1.125rem);\n}\n\n.berth-press {\n  transition:\n    transform 150ms var(--berth-ease),\n    background-color 150ms ease;\n}\n\n@media (prefers-reduced-motion: no-preference) {\n  .berth-press:not(:disabled):active {\n    transform: scale(0.96);\n  }\n\n  .berth-enter {\n    animation: berth-enter 500ms var(--berth-ease) both;\n    animation-delay: var(--berth-delay, 0ms);\n  }\n}\n\n@keyframes berth-enter {\n  from {\n    opacity: 0;\n    transform: translateY(16px);\n  }\n}\n\n.berth-range {\n  appearance: none;\n  width: 100%;\n  height: 2rem;\n  background: transparent;\n  cursor: pointer;\n}\n\n.berth-range::-webkit-slider-runnable-track {\n  height: 0.375rem;\n  background: var(--berth-ink);\n}\n\n.berth-range::-moz-range-track {\n  height: 0.375rem;\n  background: var(--berth-ink);\n}\n\n.berth-range::-webkit-slider-thumb {\n  appearance: none;\n  width: 1.125rem;\n  height: 1.75rem;\n  margin-top: -0.6875rem;\n  background: var(--berth-blue);\n}\n\n.berth-range::-moz-range-thumb {\n  width: 1.125rem;\n  height: 1.75rem;\n  border: 0;\n  border-radius: 0;\n  background: var(--berth-blue);\n}\n\n.berth-question > summary {\n  list-style: none;\n  cursor: pointer;\n}\n\n.berth-question > summary::-webkit-details-marker {\n  display: none;\n}\n\n.berth-question > summary > svg {\n  transition: transform 200ms var(--berth-ease);\n}\n\n.berth-question[open] > summary > svg {\n  transform: rotate(45deg);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .berth-question > summary > svg {\n    transition: none;\n  }\n}\n",
+      "type": "registry:file",
+      "target": "@components/templates/berth/berth.css"
+    }
+  ],
+  "categories": [
+    "landing-page"
+  ],
+  "type": "registry:block"
+}

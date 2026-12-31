@@ -1,0 +1,28 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "frontdesk-limits",
+  "title": "Frontdesk Limits",
+  "description": "An honest list of what the product won't do, finishing one very large sentence.",
+  "dependencies": [
+    "@fontsource-variable/hanken-grotesk"
+  ],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "src/components/templates/frontdesk/limits.tsx",
+      "content": "import \"@/components/templates/frontdesk/frontdesk.css\";\n\nconst TITLE = \"It won’t\";\n\nconst LIMITS = [\n  { what: \"pretend to be a person.\", why: \"It says it’s automated before it asks how it can help. People mind less than you’d think.\" },\n  { what: \"guess.\", why: \"If your docs don’t say, it doesn’t either. It fetches someone.\" },\n  { what: \"touch an account.\", why: \"It can’t refund, cancel or look up an order. It reads your docs, and that is all it can open.\" },\n  { what: \"ring customers first.\", why: \"It answers. If your phone never rings, neither does it.\" },\n  { what: \"sell them a helmet.\", why: \"They asked about a puncture. They’ll hear about a puncture.\" },\n  { what: \"manage a fifth language.\", why: \"English, Spanish, French and German. Anything else goes to a person.\" },\n];\n\nexport function Limits() {\n  return (\n    <section id=\"limits\" aria-labelledby=\"frontdesk-limits\" className=\"frontdesk bg-(--frontdesk-oxblood) text-white\">\n      <div className=\"frontdesk-wrap grid gap-x-10 gap-y-8 py-20 lg:grid-cols-[auto_minmax(0,1fr)] lg:py-32\">\n        <h2\n          id=\"frontdesk-limits\"\n          className=\"text-[clamp(3rem,6.6vw,6.5rem)] leading-[1] font-extrabold tracking-[-0.05em] text-(--frontdesk-pink) lg:sticky lg:top-16 lg:self-start\"\n        >\n          {TITLE}\n        </h2>\n        <ul className=\"grid gap-y-9 lg:gap-y-12\">\n          {LIMITS.map((limit) => (\n            <li key={limit.what}>\n              <p className=\"text-[clamp(2.25rem,6.6vw,6.5rem)] leading-[1] font-extrabold tracking-[-0.05em] text-balance\">{limit.what}</p>\n              <p className=\"mt-3 max-w-[34rem] text-lg leading-[1.5] text-(--frontdesk-pink) text-pretty lg:mt-4\">{limit.why}</p>\n            </li>\n          ))}\n        </ul>\n      </div>\n    </section>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/templates/frontdesk/limits.tsx"
+    },
+    {
+      "path": "src/components/templates/frontdesk/frontdesk.css",
+      "content": "@import \"@fontsource-variable/hanken-grotesk\";\n\n.frontdesk {\n  --frontdesk-ink: #1c0b0f;\n  --frontdesk-oxblood: #74101f;\n  --frontdesk-oxblood-deep: #570a16;\n  --frontdesk-pink: #ffc4cf;\n  --frontdesk-blush: #ffe9ed;\n  --frontdesk-paper: #ffffff;\n  --frontdesk-brass: #f0b93a;\n  /* quiet text, one for each kind of surface */\n  --frontdesk-ink-soft: #6b4d54;\n  --frontdesk-pink-soft: #e0a3af;\n\n  --frontdesk-ease: cubic-bezier(0.23, 1, 0.32, 1);\n\n  font-family: \"Hanken Grotesk Variable\", ui-sans-serif, system-ui, sans-serif;\n  -webkit-font-smoothing: antialiased;\n  -moz-osx-font-smoothing: grayscale;\n}\n\n/* in a layer, so a Tailwind class on the element still wins */\n@layer base {\n  .frontdesk {\n    color: var(--frontdesk-ink);\n  }\n\n  .frontdesk :focus-visible {\n    outline: 3px solid currentColor;\n    outline-offset: 3px;\n  }\n}\n\n.frontdesk-wrap {\n  width: 100%;\n  max-width: 90rem;\n  margin-inline: auto;\n  padding-inline: clamp(1.25rem, 4.5vw, 4rem);\n}\n\n.frontdesk-title {\n  font-size: clamp(2.75rem, 6vw, 5.5rem);\n  font-weight: 760;\n  line-height: 0.98;\n  letter-spacing: -0.04em;\n  text-wrap: balance;\n}\n\n/* ——— anything that can be pressed ——— */\n.frontdesk-press {\n  -webkit-tap-highlight-color: transparent;\n  cursor: pointer;\n  transition:\n    transform 150ms var(--frontdesk-ease),\n    background-color 150ms ease,\n    color 150ms ease;\n}\n\n.frontdesk-link {\n  text-decoration-line: underline;\n  text-decoration-thickness: 2px;\n  text-underline-offset: 0.3em;\n}\n\n@media (hover: hover) {\n  .frontdesk-link:hover {\n    text-decoration-thickness: 4px;\n  }\n}\n\n/* ——— the hero's one entrance ——— */\n@media (prefers-reduced-motion: no-preference) {\n  .frontdesk-press:active {\n    transform: scale(0.96);\n  }\n\n  .frontdesk-enter {\n    animation: frontdesk-enter 600ms var(--frontdesk-ease) both;\n    animation-delay: calc(var(--frontdesk-step, 0) * 80ms);\n  }\n}\n\n@keyframes frontdesk-enter {\n  from {\n    opacity: 0;\n    transform: translateY(24px);\n  }\n}\n\n/* ——— questions that open ——— */\n.frontdesk-question > summary {\n  list-style: none;\n}\n\n.frontdesk-question > summary::-webkit-details-marker {\n  display: none;\n}\n\n.frontdesk-question-icon {\n  transition: transform 200ms var(--frontdesk-ease);\n}\n\n.frontdesk-question[open] .frontdesk-question-icon {\n  transform: rotate(45deg);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .frontdesk-question-icon {\n    transition: none;\n  }\n}\n",
+      "type": "registry:file",
+      "target": "@components/templates/frontdesk/frontdesk.css"
+    }
+  ],
+  "categories": [
+    "landing-page"
+  ],
+  "type": "registry:block"
+}
