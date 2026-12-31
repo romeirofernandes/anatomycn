@@ -20,7 +20,7 @@ const DIRECTIONS = [
 
 export function GettingThere() {
   return (
-    <section id="getting-there" aria-labelledby="dayone-getting-there" className="dayone bg-(--dayone-light-6)">
+    <section id="getting-there" aria-labelledby="dayone-getting-there" className="dayone dayone-ground">
       <div className="dayone-wrap dayone-section">
         <h2 id="dayone-getting-there" className="dayone-h2 max-w-[13em]">
           {HEADING}

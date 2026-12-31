@@ -28,41 +28,43 @@ const QUESTIONS = [
 
 export function Questions() {
   return (
-    <section id="questions" aria-labelledby="dayone-questions" className="dayone bg-(--dayone-light-7)">
-      <div className="dayone-wrap dayone-section grid gap-x-8 gap-y-10 @4xl:grid-cols-12">
-        <div className="@4xl:col-span-4">
+    <section id="questions" aria-labelledby="dayone-questions" className="dayone dayone-ground">
+      <div className="dayone-wrap dayone-section">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <h2 id="dayone-questions" className="dayone-h2">
             {HEADING}
           </h2>
-          <p className="dayone-body mt-4 text-(--dayone-muted)">
-            {TEXT}
-            <br />
+          <p className="dayone-body text-(--dayone-muted)">
+            {TEXT}{" "}
             <a href={`mailto:${MAIL}`} className="dayone-link text-(--dayone-ink)">
               {MAIL}
             </a>
           </p>
         </div>
 
-        <div className="@4xl:col-span-8">
-          <h3 className="dayone-h3">If you can’t come, you get back</h3>
-          <dl className="mt-4 grid @2xl:grid-cols-3">
-            {REFUNDS.map(({ until, back, note }) => (
-              <div key={until} className="border-t border-(--dayone-line) pt-3 pb-5 @2xl:pr-6 @2xl:pb-0">
-                <dt className="dayone-small text-(--dayone-muted)">{until}</dt>
-                <dd>
-                  <span className="dayone-title block">{back}</span>
-                  <span className="dayone-small mt-1 block text-(--dayone-muted)">{note}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
+        <h3 className="dayone-title mt-10 @4xl:mt-12">If you can’t come, you get back</h3>
+        <dl className="mt-4 grid border-y border-(--dayone-line) @2xl:grid-cols-3 @2xl:gap-x-8">
+          {REFUNDS.map(({ until, back, note }) => (
+            <div key={until} className="py-4 not-first:border-t not-first:border-(--dayone-line) @2xl:py-6 @2xl:not-first:border-t-0">
+              <dt className="dayone-small text-(--dayone-muted)">{until}</dt>
+              <dd>
+                <span className="dayone-h3 mt-1 block">{back}</span>
+                <span className="dayone-small mt-1 block text-(--dayone-muted)">{note}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
 
-          <h3 className="dayone-h3 mt-14">Before you book</h3>
-          <ul className="mt-4 border-b border-(--dayone-line)">
-            {QUESTIONS.map((entry) => (
-              <Question key={entry.q} {...entry} />
-            ))}
-          </ul>
+        <h3 className="dayone-title mt-14">Before you book</h3>
+        {/* two lists, so an answer only moves the questions under it */}
+        <div className="mt-4 grid items-start gap-x-8 @4xl:grid-cols-2">
+          {[QUESTIONS.slice(0, 4), QUESTIONS.slice(4)].map((half, i) => (
+            <ul key={i} className="border-(--dayone-line) last:border-b @4xl:border-b">
+              {half.map((entry) => (
+                <Question key={entry.q} {...entry} />
+              ))}
+            </ul>
+          ))}
         </div>
       </div>
     </section>

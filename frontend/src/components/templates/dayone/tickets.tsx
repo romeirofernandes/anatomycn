@@ -1,5 +1,7 @@
 "use client";
 
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { TICKETS, useTicket } from "@/components/templates/dayone/ticket";
 import "@/components/templates/dayone/dayone.css";
 
@@ -10,22 +12,22 @@ export function Tickets() {
   const [ticket, pick] = useTicket();
 
   return (
-    <section id="tickets" aria-labelledby="dayone-tickets" className="dayone bg-(--dayone-light-4)">
+    <section id="tickets" aria-labelledby="dayone-tickets" className="dayone dayone-ground">
       <div className="dayone-wrap dayone-section">
         <h2 id="dayone-tickets" className="dayone-h2">
           {HEADING}
         </h2>
         <p className="dayone-body mt-4 max-w-[36em] text-(--dayone-muted)">{TEXT}</p>
 
-        <fieldset className="mt-10 border-b border-(--dayone-line) @4xl:mt-12">
+        <fieldset className="dayone-tickets mt-10 @4xl:mt-12">
           <legend className="sr-only">Ticket</legend>
+          {/* the plate under the chosen one slides across to the next */}
+          <span className="dayone-plate dayone-slide" style={{ transform: `translateX(${TICKETS.indexOf(ticket) * 100}%)` }} aria-hidden />
           {TICKETS.map((entry) => (
-            <label
-              key={entry.id}
-              className="group grid cursor-pointer grid-cols-[1.375rem_minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-(--dayone-line) py-6 @4xl:grid-cols-12 @4xl:items-center @4xl:gap-x-8 @4xl:py-7"
-            >
-              <span className="contents @4xl:col-span-4 @4xl:flex @4xl:items-center @4xl:gap-4">
-                <span className="relative mt-[3px] size-[1.375rem] shrink-0 rounded-full bg-(--dayone-field) shadow-[inset_0_0_0_1px_var(--dayone-edge)] group-has-checked:shadow-[inset_0_0_0_2px_var(--dayone-ink)] @4xl:mt-0">
+            <label key={entry.id} className="dayone-ticket group">
+              <span className="flex items-start justify-between gap-4">
+                <span className="dayone-h3">{entry.name}</span>
+                <span className="relative mt-[3px] size-[1.375rem] shrink-0 rounded-full bg-(--dayone-field) shadow-[inset_0_0_0_1px_var(--dayone-edge)] group-has-checked:shadow-[inset_0_0_0_2px_var(--dayone-ink)]">
                   <input
                     type="radio"
                     name="dayone-ticket"
@@ -35,22 +37,25 @@ export function Tickets() {
                   />
                   <span className="dayone-slide pointer-events-none absolute inset-[5px] scale-0 rounded-full bg-(--dayone-sun) group-has-checked:scale-100" />
                 </span>
-                <span className="dayone-h3">{entry.name}</span>
               </span>
-              <span className="dayone-body col-start-2 row-start-2 text-(--dayone-muted) @4xl:col-span-5 @4xl:col-start-auto @4xl:row-start-auto">
-                {entry.includes}
+              <span className="mt-1 flex items-baseline gap-3 @4xl:mt-6">
+                <span className="dayone-h2 tabular-nums">{entry.price}</span>
+                <span className="dayone-small text-(--dayone-muted) tabular-nums">{entry.places} places</span>
               </span>
-              <span className="dayone-small col-start-2 row-start-3 text-(--dayone-muted) tabular-nums @4xl:col-span-1 @4xl:col-start-auto @4xl:row-start-auto @4xl:text-right @4xl:whitespace-nowrap">
-                {entry.places} places
-              </span>
-              <span className="dayone-h3 col-start-3 row-start-1 text-right tabular-nums @4xl:col-span-2 @4xl:col-start-auto @4xl:row-start-auto">
-                {entry.price}
+              <span className="mt-4 grid gap-2 @4xl:mt-8">
+                {entry.includes.map((line) => (
+                  <span key={line} className="dayone-small flex gap-2.5">
+                    <HugeiconsIcon icon={Tick02Icon} size={18} strokeWidth={2} className="mt-[2px] flex-none text-(--dayone-muted)" aria-hidden />
+                    {line}
+                  </span>
+                ))}
               </span>
             </label>
           ))}
         </fieldset>
 
-        <div className="mt-8 flex @4xl:justify-end">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <p className="dayone-small text-(--dayone-muted)">We hold your seat for 48 hours before you pay.</p>
           <a href="#register" className="dayone-button dayone-primary w-full @2xl:w-auto">
             Register for {ticket.price}
           </a>

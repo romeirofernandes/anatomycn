@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LanyardBadge } from "@/components/anatomy/lanyard-badge/lanyard-badge";
+import { useGlide } from "@/components/templates/dayone/glide";
 import { useTicket } from "@/components/templates/dayone/ticket";
 import "@/components/templates/dayone/dayone.css";
 
@@ -19,6 +20,7 @@ export function Register() {
   const [sent, setSent] = React.useState(false);
   const form = React.useRef<HTMLFormElement>(null);
   const done = React.useRef<HTMLHeadingElement>(null);
+  const panel = useGlide<HTMLDivElement>(sent);
 
   React.useEffect(() => {
     if (sent) done.current?.focus({ preventScroll: true });
@@ -39,16 +41,16 @@ export function Register() {
   };
 
   return (
-    <section id="register" aria-labelledby="dayone-register" className="dayone overflow-hidden bg-(--dayone-light-5)">
+    <section id="register" aria-labelledby="dayone-register" className="dayone dayone-ground overflow-clip">
       <div className="dayone-wrap dayone-section grid gap-x-8 @4xl:grid-cols-12 @4xl:grid-rows-[auto_1fr]">
-        <div className="@4xl:col-span-5">
+        <div className="@4xl:col-span-5 @4xl:col-start-8 @4xl:row-start-1">
           <h2 id="dayone-register" className="dayone-h2">
             {HEADING}
           </h2>
           <p className="dayone-body mt-4 max-w-[26em] text-(--dayone-muted)">{TEXT}</p>
         </div>
 
-        <div className="-mx-5 aspect-4/3 @4xl:col-span-7 @4xl:row-span-2 @4xl:-mr-[14%] @4xl:-ml-[8%] @4xl:self-center">
+        <div className="-mx-5 aspect-4/3 @4xl:col-span-7 @4xl:col-start-1 @4xl:row-span-2 @4xl:row-start-1 @4xl:-ml-[10%] @4xl:self-center">
           <LanyardBadge
             theme="light"
             accent="#ff8437"
@@ -61,10 +63,10 @@ export function Register() {
           />
         </div>
 
-        <div className="@4xl:col-span-5">
-          {/* The confirmation takes the form's place and its height, so nothing below moves. */}
-          <div className="grid *:col-start-1 *:row-start-1 @4xl:mt-8">
-            <form ref={form} noValidate onSubmit={submit} inert={sent} className={`grid content-start gap-5 ${sent ? "invisible" : ""}`}>
+        <div className="@4xl:col-span-5 @4xl:col-start-8">
+          {/* The confirmation takes the form's place, and the box eases to its height. */}
+          <div ref={panel} className="@4xl:mt-8">
+            <form ref={form} noValidate onSubmit={submit} className={`dayone-swap gap-5 ${sent ? "hidden" : "grid"}`}>
               <p className="dayone-small flex items-baseline justify-between gap-4 border-y border-(--dayone-line) py-3">
                 <span>
                   <span className="dayone-label">{ticket.name}</span>, {ticket.price}
@@ -146,6 +148,9 @@ type FieldProps = Omit<React.ComponentProps<"input">, "onChange"> & {
 
 function Field({ label, name, error, onChange, ...input }: FieldProps) {
   const id = `dayone-field-${name}`;
+  // keeps its words while it closes
+  const [said, setSaid] = React.useState(error);
+  if (error && error !== said) setSaid(error);
   return (
     <div>
       <label htmlFor={id} className="dayone-label mb-1.5 block">
@@ -160,11 +165,13 @@ function Field({ label, name, error, onChange, ...input }: FieldProps) {
         onChange={(event) => onChange(event.target.value)}
         className="dayone-field dayone-body"
       />
-      {error && (
-        <p id={`${id}-error`} className="dayone-small mt-1.5 text-(--dayone-error)">
-          {error}
-        </p>
-      )}
+      <div className="dayone-fold" data-open={error ? true : undefined}>
+        <div>
+          <p id={`${id}-error`} className="dayone-small pt-1.5 text-(--dayone-error)">
+            {said}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

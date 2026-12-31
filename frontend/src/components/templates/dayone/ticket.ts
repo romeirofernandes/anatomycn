@@ -5,7 +5,7 @@ export type Ticket = {
   name: string;
   price: string;
   places: number;
-  includes: string;
+  includes: string[];
   /** what the fob beside the badge says, up to 12 characters */
   fob: string;
 };
@@ -16,7 +16,7 @@ export const TICKETS: Ticket[] = [
     name: "Seat",
     price: "€290",
     places: 300,
-    includes: "Both days at the stage, the desks, lunch twice, and every talk as a recording.",
+    includes: ["Both days at the stage", "The desks: law, tax, notary and more", "Lunch twice", "Every talk as a recording"],
     fob: "Seat",
   },
   {
@@ -24,7 +24,7 @@ export const TICKETS: Ticket[] = [
     name: "Seat and workshops",
     price: "€420",
     places: 80,
-    includes: "Everything above, and one workshop a day in a room of 40.",
+    includes: ["Everything in a seat", "One workshop a day, in a room of 40"],
     fob: "Workshops",
   },
   {
@@ -32,7 +32,7 @@ export const TICKETS: Ticket[] = [
     name: "Seat, workshops, dinner",
     price: "€520",
     places: 40,
-    includes: "Everything above, and a place at the one long table on Thursday night.",
+    includes: ["Everything in a seat, and the workshops", "A place at the one long table on Thursday night"],
     fob: "Dinner",
   },
 ];
