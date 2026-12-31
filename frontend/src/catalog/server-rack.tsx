@@ -1,5 +1,4 @@
-import { ServerRack } from "@/components/anatomy/server-rack/server-rack";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 const serverRack = {
   slug: "server-rack",
@@ -23,7 +22,7 @@ const serverRack = {
     { kind: "text", prop: "fixing", label: "During a repair", value: "Fixing", max: 10 },
     { kind: "list", prop: "services", label: "Services", value: ["Website", "Payments", "Database", "Storage"], max: 12, items: 4 },
   ],
-  Figure: ServerRack,
+  Figure: drawing(async () => (await import("@/components/anatomy/server-rack/server-rack")).ServerRack),
 } satisfies FigureEntry as FigureEntry;
 
 export default serverRack;

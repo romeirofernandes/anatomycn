@@ -4,6 +4,7 @@ import { ArrowRight01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-fr
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { TextMorph } from "torph/react";
 import { Button } from "@/components/motion/button/base";
+import { Awaited } from "@/components/site/awaited";
 import { GradientBackdrop } from "@/components/anatomy/gradient-backdrop/gradient-backdrop";
 import { defaultsOf, FIGURES } from "@/figures";
 import { EASE_OUT } from "@/lib/ease";
@@ -112,7 +113,9 @@ export function Hero({
                 exit={{ opacity: 0, transition: { duration: 0.12 } }}
                 transition={{ duration: 0.35, ease: EASE_OUT }}
               >
-                <Figure {...defaultsOf(shown)} theme="light" accent={shown.accent} />
+                <Awaited>
+                  <Figure {...defaultsOf(shown)} theme="light" accent={shown.accent} />
+                </Awaited>
               </motion.div>
             </AnimatePresence>
           </div>

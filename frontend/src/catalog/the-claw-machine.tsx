@@ -1,5 +1,4 @@
-import { TheClawMachine } from "@/components/anatomy/the-claw-machine/the-claw-machine";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "the-claw-machine",
@@ -22,5 +21,5 @@ export default {
     { kind: "text", prop: "sign", label: "Sign", value: "Find your plan", max: 22 },
     { kind: "text", prop: "prize", label: "Winning box", value: "Pro", max: 9 },
   ],
-  Figure: TheClawMachine,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-claw-machine/the-claw-machine")).TheClawMachine),
 } satisfies FigureEntry as FigureEntry;

@@ -1,5 +1,4 @@
-import { LanyardBadge } from "@/components/anatomy/lanyard-badge/lanyard-badge";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "lanyard-badge",
@@ -26,5 +25,5 @@ export default {
     { kind: "text", prop: "code", label: "Badge number", value: "AC 4096 18", max: 14 },
     { kind: "text", prop: "tag", label: "Key tag", value: "API key", max: 12 },
   ],
-  Figure: LanyardBadge,
+  Figure: drawing(async () => (await import("@/components/anatomy/lanyard-badge/lanyard-badge")).LanyardBadge),
 } satisfies FigureEntry as FigureEntry;

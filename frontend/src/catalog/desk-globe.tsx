@@ -1,5 +1,4 @@
-import { DeskGlobe } from "@/components/anatomy/desk-globe/desk-globe";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "desk-globe",
@@ -23,5 +22,5 @@ export default {
     { kind: "text", prop: "title", label: "Plate", value: "Shipping worldwide", max: 26 },
     { kind: "text", prop: "line", label: "Small line", value: "64 countries, 3 day delivery", max: 34 },
   ],
-  Figure: DeskGlobe,
+  Figure: drawing(async () => (await import("@/components/anatomy/desk-globe/desk-globe")).DeskGlobe),
 } satisfies FigureEntry as FigureEntry;

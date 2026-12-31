@@ -1,5 +1,4 @@
-import { RobotArm } from "@/components/anatomy/robot-arm/robot-arm";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "robot-arm",
@@ -23,5 +22,5 @@ export default {
     { kind: "text", prop: "brand", label: "Name on the arm", value: "Acme", max: 12 },
     { kind: "text", prop: "task", label: "Label on the base", value: "Launch day", max: 26 },
   ],
-  Figure: RobotArm,
+  Figure: drawing(async () => (await import("@/components/anatomy/robot-arm/robot-arm")).RobotArm),
 } satisfies FigureEntry as FigureEntry;

@@ -1,5 +1,4 @@
-import { Passport } from "@/components/anatomy/passport/passport";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "passport",
@@ -27,5 +26,5 @@ export default {
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 18 },
     { kind: "list", prop: "fields", label: "Captions", value: ["Name", "Role", "Issued"], max: 18, items: 3 },
   ],
-  Figure: Passport,
+  Figure: drawing(async () => (await import("@/components/anatomy/passport/passport")).Passport),
 } satisfies FigureEntry as FigureEntry;

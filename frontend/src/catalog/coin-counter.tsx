@@ -1,5 +1,4 @@
-import { CoinCounter } from "@/components/anatomy/coin-counter/coin-counter";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "coin-counter",
@@ -23,5 +22,5 @@ export default {
     { kind: "list", prop: "tubes", label: "Tubes", value: ["Home", "Travel", "Savings"], max: 10, items: 4 },
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 14 },
   ],
-  Figure: CoinCounter,
+  Figure: drawing(async () => (await import("@/components/anatomy/coin-counter/coin-counter")).CoinCounter),
 } satisfies FigureEntry as FigureEntry;

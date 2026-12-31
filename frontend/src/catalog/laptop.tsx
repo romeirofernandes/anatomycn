@@ -1,5 +1,4 @@
-import { Laptop } from "@/components/anatomy/laptop/laptop";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "laptop",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "line", label: "Line under it", value: "Plan, build and launch from one place.", max: 48 },
     { kind: "text", prop: "button", label: "Button", value: "Get started", max: 18 },
   ],
-  Figure: Laptop,
+  Figure: drawing(async () => (await import("@/components/anatomy/laptop/laptop")).Laptop),
 } satisfies FigureEntry as FigureEntry;

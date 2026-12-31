@@ -1,5 +1,4 @@
-import { CardTerminal } from "@/components/anatomy/card-terminal/card-terminal";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "card-terminal",
@@ -27,5 +26,5 @@ export default {
     { kind: "text", prop: "number", label: "Card number", value: "5412 7500 1234 5678", max: 19 },
     { kind: "text", prop: "holder", label: "Name on the card", value: "Alex Morgan", max: 22 },
   ],
-  Figure: CardTerminal,
+  Figure: drawing(async () => (await import("@/components/anatomy/card-terminal/card-terminal")).CardTerminal),
 } satisfies FigureEntry as FigureEntry;

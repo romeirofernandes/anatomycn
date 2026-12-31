@@ -1,5 +1,4 @@
-import { Turnstile } from "@/components/anatomy/turnstile/turnstile";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "turnstile",
@@ -26,5 +25,5 @@ export default {
     { kind: "text", prop: "otherCard", label: "Card that does not", value: "Guest", max: 12 },
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 14 },
   ],
-  Figure: Turnstile,
+  Figure: drawing(async () => (await import("@/components/anatomy/turnstile/turnstile")).Turnstile),
 } satisfies FigureEntry as FigureEntry;

@@ -1,5 +1,4 @@
-import { TheTurntable } from "@/components/anatomy/the-turntable/the-turntable";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "the-turntable",
@@ -23,5 +22,5 @@ export default {
     { kind: "text", prop: "artist", label: "Artist", value: "Juno Hale", max: 26 },
     { kind: "text", prop: "brand", label: "Name on the deck", value: "Alder Audio", max: 18 },
   ],
-  Figure: TheTurntable,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-turntable/the-turntable")).TheTurntable),
 } satisfies FigureEntry as FigureEntry;

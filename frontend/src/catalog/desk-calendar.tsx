@@ -1,5 +1,4 @@
-import { DeskCalendar } from "@/components/anatomy/desk-calendar/desk-calendar";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "desk-calendar",
@@ -25,5 +24,5 @@ export default {
     { kind: "text", prop: "weekday", label: "Weekday", value: "Thursday", max: 14 },
     { kind: "text", prop: "event", label: "Event", value: "Launch day", max: 22 },
   ],
-  Figure: DeskCalendar,
+  Figure: drawing(async () => (await import("@/components/anatomy/desk-calendar/desk-calendar")).DeskCalendar),
 } satisfies FigureEntry as FigureEntry;

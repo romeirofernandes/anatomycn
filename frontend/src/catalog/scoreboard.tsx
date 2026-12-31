@@ -1,5 +1,4 @@
-import { Scoreboard } from "@/components/anatomy/scoreboard/scoreboard";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "scoreboard",
@@ -24,5 +23,5 @@ export default {
     { kind: "pair", prop: "second", label: "Right side", value: { label: "Others", value: "86" }, max: 14, valueMax: 6 },
     { kind: "text", prop: "result", label: "Result", value: "Acme wins", max: 30 },
   ],
-  Figure: Scoreboard,
+  Figure: drawing(async () => (await import("@/components/anatomy/scoreboard/scoreboard")).Scoreboard),
 } satisfies FigureEntry as FigureEntry;

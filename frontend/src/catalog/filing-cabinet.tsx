@@ -1,5 +1,4 @@
-import { FilingCabinet } from "@/components/anatomy/filing-cabinet/filing-cabinet";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "filing-cabinet",
@@ -24,5 +23,5 @@ export default {
     { kind: "list", prop: "tabs", label: "Folder tabs, the last is found", value: ["Contracts", "Invoices", "Projects", "Reports"], max: 14, items: 4 },
     { kind: "list", prop: "drawers", label: "Drawers", value: ["Documents", "Archive"], max: 16, items: 3 },
   ],
-  Figure: FilingCabinet,
+  Figure: drawing(async () => (await import("@/components/anatomy/filing-cabinet/filing-cabinet")).FilingCabinet),
 } satisfies FigureEntry as FigureEntry;

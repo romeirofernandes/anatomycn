@@ -1,5 +1,4 @@
-import { Phone } from "@/components/anatomy/phone/phone";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "phone",
@@ -36,5 +35,5 @@ export default {
     { kind: "text", prop: "time", label: "Clock", value: "9:41", max: 5 },
     { kind: "text", prop: "date", label: "Date", value: "Tuesday, June 9", max: 22 },
   ],
-  Figure: Phone,
+  Figure: drawing(async () => (await import("@/components/anatomy/phone/phone")).Phone),
 } satisfies FigureEntry as FigureEntry;

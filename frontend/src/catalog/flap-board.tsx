@@ -1,5 +1,4 @@
-import { FlapBoard } from "@/components/anatomy/flap-board/flap-board";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "flap-board",
@@ -29,5 +28,5 @@ export default {
       items: 4,
     },
   ],
-  Figure: FlapBoard,
+  Figure: drawing(async () => (await import("@/components/anatomy/flap-board/flap-board")).FlapBoard),
 } satisfies FigureEntry as FigureEntry;

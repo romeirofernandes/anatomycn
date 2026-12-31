@@ -1,5 +1,4 @@
-import { BuildingBricks } from "@/components/anatomy/building-bricks/building-bricks";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "building-bricks",
@@ -22,5 +21,5 @@ export default {
     { kind: "list", prop: "bricks", label: "Bricks", value: ["Auth", "Payments", "Email", "Search"], max: 12, items: 6 },
     { kind: "text", prop: "base", label: "Line on the baseplate", value: "Build it your way", max: 32 },
   ],
-  Figure: BuildingBricks,
+  Figure: drawing(async () => (await import("@/components/anatomy/building-bricks/building-bricks")).BuildingBricks),
 } satisfies FigureEntry as FigureEntry;

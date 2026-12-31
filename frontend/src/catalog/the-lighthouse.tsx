@@ -1,5 +1,4 @@
-import { TheLighthouse } from "@/components/anatomy/the-lighthouse/the-lighthouse";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "the-lighthouse",
@@ -22,5 +21,5 @@ export default {
     { kind: "text", prop: "title", label: "Front plate", value: "Always on", max: 18 },
     { kind: "text", prop: "note", label: "Side plate", value: "99.99% uptime", max: 18 },
   ],
-  Figure: TheLighthouse,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-lighthouse/the-lighthouse")).TheLighthouse),
 } satisfies FigureEntry as FigureEntry;

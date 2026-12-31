@@ -1,5 +1,4 @@
-import { Bookshelf } from "@/components/anatomy/bookshelf/bookshelf";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "bookshelf",
@@ -32,5 +31,5 @@ export default {
       items: 6,
     },
   ],
-  Figure: Bookshelf,
+  Figure: drawing(async () => (await import("@/components/anatomy/bookshelf/bookshelf")).Bookshelf),
 } satisfies FigureEntry as FigureEntry;

@@ -1,5 +1,4 @@
-import { ContainerCrane } from "@/components/anatomy/container-crane/container-crane";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "container-crane",
@@ -25,5 +24,5 @@ export default {
     { kind: "text", prop: "brand", label: "Name on the beam", value: "Acme", max: 14 },
     { kind: "text", prop: "dock", label: "Name on the quay", value: "Production", max: 26 },
   ],
-  Figure: ContainerCrane,
+  Figure: drawing(async () => (await import("@/components/anatomy/container-crane/container-crane")).ContainerCrane),
 } satisfies FigureEntry as FigureEntry;

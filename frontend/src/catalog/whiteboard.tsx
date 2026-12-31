@@ -1,5 +1,4 @@
-import { Whiteboard } from "@/components/anatomy/whiteboard/whiteboard";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "whiteboard",
@@ -23,5 +22,5 @@ export default {
     { kind: "list", prop: "columns", label: "Columns", value: ["To do", "Doing", "Done"], max: 12, items: 3 },
     { kind: "list", prop: "notes", label: "Notes, furthest along first", value: ["Plan", "Design", "Build", "Launch"], max: 16, items: 5 },
   ],
-  Figure: Whiteboard,
+  Figure: drawing(async () => (await import("@/components/anatomy/whiteboard/whiteboard")).Whiteboard),
 } satisfies FigureEntry as FigureEntry;

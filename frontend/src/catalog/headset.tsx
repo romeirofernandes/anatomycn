@@ -1,5 +1,4 @@
-import { Headset } from "@/components/anatomy/headset/headset";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "headset",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "status", label: "Result", value: "Solved", max: 18 },
     { kind: "text", prop: "brand", label: "Name on the ear cup", value: "Acme", max: 10 },
   ],
-  Figure: Headset,
+  Figure: drawing(async () => (await import("@/components/anatomy/headset/headset")).Headset),
 } satisfies FigureEntry as FigureEntry;

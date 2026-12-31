@@ -1,5 +1,4 @@
-import { TheSafe } from "@/components/anatomy/the-safe/the-safe";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "the-safe",
@@ -22,5 +21,5 @@ export default {
     { kind: "text", prop: "brand", label: "Maker's plate", value: "Acme", max: 14 },
     { kind: "list", prop: "contents", label: "Boxes", value: ["Customer data", "Signing keys", "Backups"], max: 16, items: 4 },
   ],
-  Figure: TheSafe,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-safe/the-safe")).TheSafe),
 } satisfies FigureEntry as FigureEntry;

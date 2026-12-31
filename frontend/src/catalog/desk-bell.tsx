@@ -1,5 +1,4 @@
-import { DeskBell } from "@/components/anatomy/desk-bell/desk-bell";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "desk-bell",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "note", label: "Small line", value: "Front desk", max: 26 },
     { kind: "text", prop: "brand", label: "Name on the plate", value: "Acme", max: 16 },
   ],
-  Figure: DeskBell,
+  Figure: drawing(async () => (await import("@/components/anatomy/desk-bell/desk-bell")).DeskBell),
 } satisfies FigureEntry as FigureEntry;

@@ -1,5 +1,4 @@
-import { Conveyor } from "@/components/anatomy/conveyor/conveyor";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 const conveyor = {
   slug: "conveyor",
@@ -22,7 +21,7 @@ const conveyor = {
     { kind: "list", prop: "steps", label: "Steps", value: ["Connect", "Build", "Ship"], max: 10, items: 4 },
     { kind: "text", prop: "startLabel", label: "Start button", value: "Start", max: 7 },
   ],
-  Figure: Conveyor,
+  Figure: drawing(async () => (await import("@/components/anatomy/conveyor/conveyor")).Conveyor),
 } satisfies FigureEntry as FigureEntry;
 
 export default conveyor;

@@ -1,5 +1,4 @@
-import { TheZip } from "@/components/anatomy/the-zip/the-zip";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "the-zip",
@@ -23,5 +22,5 @@ export default {
     { kind: "text", prop: "note", label: "Card note", value: "Early access opens today", max: 32 },
     { kind: "text", prop: "brand", label: "Label", value: "Fieldwork", max: 14 },
   ],
-  Figure: TheZip,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-zip/the-zip")).TheZip),
 } satisfies FigureEntry as FigureEntry;

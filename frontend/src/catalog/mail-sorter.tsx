@@ -1,5 +1,4 @@
-import { MailSorter } from "@/components/anatomy/mail-sorter/mail-sorter";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "mail-sorter",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "line", label: "Small line", value: "Straight to the right place", max: 32 },
     { kind: "text", prop: "name", label: "Name on the side", value: "Acme", max: 14 },
   ],
-  Figure: MailSorter,
+  Figure: drawing(async () => (await import("@/components/anatomy/mail-sorter/mail-sorter")).MailSorter),
 } satisfies FigureEntry as FigureEntry;

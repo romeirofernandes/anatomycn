@@ -1,5 +1,4 @@
-import { ChatMachine } from "@/components/anatomy/chat-machine/chat-machine";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "chat-machine",
@@ -23,5 +22,5 @@ export default {
     { kind: "text", prop: "answer", label: "Answer", value: "Done. Five posts, two emails and one demo, ready by Monday.", max: 64 },
     { kind: "text", prop: "brand", label: "Name on the case", value: "Acme", max: 14 },
   ],
-  Figure: ChatMachine,
+  Figure: drawing(async () => (await import("@/components/anatomy/chat-machine/chat-machine")).ChatMachine),
 } satisfies FigureEntry as FigureEntry;

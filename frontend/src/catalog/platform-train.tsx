@@ -1,5 +1,4 @@
-import { PlatformTrain } from "@/components/anatomy/platform-train/platform-train";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "platform-train",
@@ -26,5 +25,5 @@ export default {
     { kind: "text", prop: "station", label: "Station name", value: "Launch day", max: 28 },
     { kind: "text", prop: "brand", label: "On the train", value: "Acme", max: 14 },
   ],
-  Figure: PlatformTrain,
+  Figure: drawing(async () => (await import("@/components/anatomy/platform-train/platform-train")).PlatformTrain),
 } satisfies FigureEntry as FigureEntry;

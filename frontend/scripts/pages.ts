@@ -234,11 +234,22 @@ ${usage(entry)}
 
 export function pages(): Plugin {
   let out = "";
+  const code = new Map<string, string>();
   return {
     name: "pages",
     apply: "build",
     configResolved: (config) => {
       out = resolve(config.root, config.build.outDir);
+    },
+    // where each figure's code went, so its page can ask for it before the site has started
+    generateBundle: (_, bundle) => {
+      for (const file of Object.values(bundle)) {
+        if (file.type !== "chunk") continue;
+        for (const id of file.moduleIds) {
+          const slug = id.match(/components\/anatomy\/([^/]+)\/\1\.tsx$/)?.[1];
+          if (slug) code.set(slug, file.fileName);
+        }
+      }
     },
     closeBundle: async () => {
       const server = await createServer({
@@ -273,11 +284,17 @@ export function pages(): Plugin {
           .replace("<!--head-->", () => page.head)
           .replace("<!--page-->", () => page.body);
 
+      const early = (slug: string) => (code.has(slug) ? `\n    <link rel="modulepreload" crossorigin href="/${code.get(slug)}" />` : "");
       const home = homePage(figures);
+      // the figure the hero opens on
+      home.head += early("flap-board");
       write("index.html", fill(home));
       // an address that isn't a component still opens the library, but as a 404
       write("404.html", fill({ head: `<meta name="robots" content="noindex" />`, body: home.body }));
-      for (const entry of figures) write(`${entry.slug}/index.html`, fill(figurePage(entry), `${entry.name} · anatomycn`));
+      for (const entry of figures) {
+        const page = figurePage(entry);
+        write(`${entry.slug}/index.html`, fill({ ...page, head: page.head + early(entry.slug) }, `${entry.name} · anatomycn`));
+      }
 
       write("pages/index.html", fill(galleryPage(templates), "Landing pages · anatomycn"));
       for (const entry of templates) {

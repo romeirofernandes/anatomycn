@@ -1,5 +1,4 @@
-import { ReceiptPrinter } from "@/components/anatomy/receipt-printer/receipt-printer";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "receipt-printer",
@@ -34,5 +33,5 @@ export default {
     },
     { kind: "pair", prop: "total", label: "Total", value: { label: "Total", value: "$31" }, max: 12, valueMax: 9 },
   ],
-  Figure: ReceiptPrinter,
+  Figure: drawing(async () => (await import("@/components/anatomy/receipt-printer/receipt-printer")).ReceiptPrinter),
 } satisfies FigureEntry as FigureEntry;

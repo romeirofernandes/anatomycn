@@ -1,5 +1,4 @@
-import { TheScanner } from "@/components/anatomy/the-scanner/the-scanner";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "the-scanner",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "verdict", label: "Verdict", value: "All clear", max: 14 },
     { kind: "text", prop: "brand", label: "Maker", value: "Acme", max: 12 },
   ],
-  Figure: TheScanner,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-scanner/the-scanner")).TheScanner),
 } satisfies FigureEntry as FigureEntry;

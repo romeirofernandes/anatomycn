@@ -1,5 +1,4 @@
-import { Microphone } from "@/components/anatomy/microphone/microphone";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "microphone",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "sign", label: "Words on the light", value: "On air", max: 12 },
     { kind: "text", prop: "brand", label: "Name on the microphone", value: "Acme", max: 12 },
   ],
-  Figure: Microphone,
+  Figure: drawing(async () => (await import("@/components/anatomy/microphone/microphone")).Microphone),
 } satisfies FigureEntry as FigureEntry;

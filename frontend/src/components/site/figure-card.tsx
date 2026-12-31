@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Resting } from "@/components/anatomy/figure-kit/figure-kit";
+import { Awaited } from "@/components/site/awaited";
 import { Frame } from "@/components/site/frame";
 import { Link } from "@/lib/link";
 import type { Theme } from "@/lib/theme";
@@ -10,6 +11,9 @@ import { defaultsOf, type FigureEntry } from "@/figures";
  * so the rows in the middle of the screen play, and the rest finish what they
  * were doing and hold. The pointer wakes any of them. The link is the title's
  * stretched hit area rather than an anchor around the figure's own buttons.
+ *
+ * A drawing is around two thousand elements, so a card waits until it is a
+ * screen or so away before it draws, and keeps the drawing from then on.
  *
  * Memoed, and hidden rather than unmounted, so a filter never redraws a figure.
  */
@@ -30,13 +34,27 @@ export const FigureCard = React.memo(function FigureCard({
   const card = React.useRef<HTMLLIElement>(null);
   const [central, setCentral] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
+  const [near, setNear] = React.useState(false);
 
   React.useEffect(() => {
     const band = new IntersectionObserver((seen) => setCentral(Boolean(seen.at(-1)?.isIntersecting)), {
       rootMargin: "-42% 0px -34% 0px",
     });
+    const ahead = new IntersectionObserver(
+      (seen) => {
+        if (!seen.at(-1)?.isIntersecting) return;
+        ahead.disconnect();
+        // a transition, so drawing a row never holds up the scroll that asked for it
+        React.startTransition(() => setNear(true));
+      },
+      { rootMargin: "1800px 0px" },
+    );
     band.observe(card.current!);
-    return () => band.disconnect();
+    ahead.observe(card.current!);
+    return () => {
+      band.disconnect();
+      ahead.disconnect();
+    };
   }, []);
 
   return (
@@ -68,7 +86,7 @@ export const FigureCard = React.memo(function FigureCard({
       >
         <div className="figure-bare pointer-events-none relative z-1 [&_[data-interactive]]:pointer-events-auto [&_button]:pointer-events-auto">
           <Resting value={!central && !hovered}>
-            <Drawing entry={entry} theme={theme} outline={outline} />
+            <Awaited>{near ? <Drawing entry={entry} theme={theme} outline={outline} /> : null}</Awaited>
           </Resting>
         </div>
       </Frame>

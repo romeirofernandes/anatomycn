@@ -55,6 +55,10 @@ the first thing in the tab order.
 category, keywords, tagline, what it is for, its accent, and the `controls` that
 become fields on its page. `src/figures.ts` gathers them and sets the order.
 
+A figure's code is its own file in the build. `drawing()` in the catalog entry
+fetches it the first time it is drawn, and the home page draws a card once it is
+near the screen, so opening the site costs one figure instead of all of them.
+
 ## The figures
 
 Everything lives under `src/components/anatomy`.

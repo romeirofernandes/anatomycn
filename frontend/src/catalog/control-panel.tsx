@@ -1,5 +1,4 @@
-import { ControlPanel } from "@/components/anatomy/control-panel/control-panel";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "control-panel",
@@ -26,5 +25,5 @@ export default {
     { kind: "text", prop: "master", label: "Big button", value: "Reset", max: 7 },
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 14 },
   ],
-  Figure: ControlPanel,
+  Figure: drawing(async () => (await import("@/components/anatomy/control-panel/control-panel")).ControlPanel),
 } satisfies FigureEntry as FigureEntry;

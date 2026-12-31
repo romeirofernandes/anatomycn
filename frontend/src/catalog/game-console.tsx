@@ -1,5 +1,4 @@
-import { GameConsole } from "@/components/anatomy/game-console/game-console";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "game-console",
@@ -23,5 +22,5 @@ export default {
     { kind: "text", prop: "line", label: "Display, after the name", value: "ready", max: 12 },
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 14 },
   ],
-  Figure: GameConsole,
+  Figure: drawing(async () => (await import("@/components/anatomy/game-console/game-console")).GameConsole),
 } satisfies FigureEntry as FigureEntry;

@@ -1,5 +1,4 @@
-import { Thermostat } from "@/components/anatomy/thermostat/thermostat";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "thermostat",
@@ -26,5 +25,5 @@ export default {
     { kind: "text", prop: "status", label: "Status line", value: "Running smoothly", max: 24 },
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 18 },
   ],
-  Figure: Thermostat,
+  Figure: drawing(async () => (await import("@/components/anatomy/thermostat/thermostat")).Thermostat),
 } satisfies FigureEntry as FigureEntry;

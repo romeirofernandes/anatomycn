@@ -1,5 +1,4 @@
-import { Odometer } from "@/components/anatomy/odometer/odometer";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "odometer",
@@ -22,5 +21,5 @@ export default {
     { kind: "text", prop: "from", label: "Starting count", value: "11,962", max: 9 },
     { kind: "text", prop: "label", label: "Label", value: "Teams on board", max: 22 },
   ],
-  Figure: Odometer,
+  Figure: drawing(async () => (await import("@/components/anatomy/odometer/odometer")).Odometer),
 } satisfies FigureEntry as FigureEntry;

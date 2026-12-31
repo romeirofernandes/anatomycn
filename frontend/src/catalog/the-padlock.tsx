@@ -1,5 +1,4 @@
-import { ThePadlock } from "@/components/anatomy/the-padlock/the-padlock";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "the-padlock",
@@ -22,5 +21,5 @@ export default {
     { kind: "text", prop: "brand", label: "Name", value: "Acme", max: 14 },
     { kind: "text", prop: "grade", label: "Small line", value: "Solid brass 50", max: 24 },
   ],
-  Figure: ThePadlock,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-padlock/the-padlock")).ThePadlock),
 } satisfies FigureEntry as FigureEntry;

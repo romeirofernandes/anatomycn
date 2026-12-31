@@ -1,5 +1,4 @@
-import { Switchboard } from "@/components/anatomy/switchboard/switchboard";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "switchboard",
@@ -22,5 +21,5 @@ export default {
     { kind: "text", prop: "hub", label: "Your product", value: "Acme", max: 9 },
     { kind: "list", prop: "apps", label: "Apps", value: ["Slack", "Notion", "Stripe", "GitHub", "Linear", "Figma"], max: 10, items: 6 },
   ],
-  Figure: Switchboard,
+  Figure: drawing(async () => (await import("@/components/anatomy/switchboard/switchboard")).Switchboard),
 } satisfies FigureEntry as FigureEntry;

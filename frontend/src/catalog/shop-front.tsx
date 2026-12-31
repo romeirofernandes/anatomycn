@@ -1,5 +1,4 @@
-import { ShopFront } from "@/components/anatomy/shop-front/shop-front";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "shop-front",
@@ -25,5 +24,5 @@ export default {
     { kind: "text", prop: "closed", label: "Closed sign", value: "Closed", max: 9 },
     { kind: "text", prop: "board", label: "Pavement board", value: "New in this week", max: 28 },
   ],
-  Figure: ShopFront,
+  Figure: drawing(async () => (await import("@/components/anatomy/shop-front/shop-front")).ShopFront),
 } satisfies FigureEntry as FigureEntry;

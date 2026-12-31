@@ -1,5 +1,4 @@
-import { TicketMachine } from "@/components/anatomy/ticket-machine/ticket-machine";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "ticket-machine",
@@ -25,5 +24,5 @@ export default {
     { kind: "text", prop: "number", label: "Number", value: "A042", max: 7 },
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 14 },
   ],
-  Figure: TicketMachine,
+  Figure: drawing(async () => (await import("@/components/anatomy/ticket-machine/ticket-machine")).TicketMachine),
 } satisfies FigureEntry as FigureEntry;

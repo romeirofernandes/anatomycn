@@ -1,5 +1,4 @@
-import { DeskPhone } from "@/components/anatomy/desk-phone/desk-phone";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "desk-phone",
@@ -26,5 +25,5 @@ export default {
     { kind: "text", prop: "label", label: "Paper label", value: "Front desk", max: 18 },
     { kind: "text", prop: "note", label: "Under the label", value: "Extension 204", max: 24 },
   ],
-  Figure: DeskPhone,
+  Figure: drawing(async () => (await import("@/components/anatomy/desk-phone/desk-phone")).DeskPhone),
 } satisfies FigureEntry as FigureEntry;

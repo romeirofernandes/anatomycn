@@ -1,5 +1,4 @@
-import { InstantCamera } from "@/components/anatomy/instant-camera/instant-camera";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "instant-camera",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "role", label: "Role", value: "Studio owner", max: 32 },
     { kind: "text", prop: "brand", label: "Camera brand", value: "Acme", max: 14 },
   ],
-  Figure: InstantCamera,
+  Figure: drawing(async () => (await import("@/components/anatomy/instant-camera/instant-camera")).InstantCamera),
 } satisfies FigureEntry as FigureEntry;

@@ -1,5 +1,4 @@
-import { DatabaseDrums } from "@/components/anatomy/database-drums/database-drums";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "database-drums",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "status", label: "Status", value: "Backed up", max: 16 },
     { kind: "text", prop: "brand", label: "Lid", value: "Acme", max: 14 },
   ],
-  Figure: DatabaseDrums,
+  Figure: drawing(async () => (await import("@/components/anatomy/database-drums/database-drums")).DatabaseDrums),
 } satisfies FigureEntry as FigureEntry;

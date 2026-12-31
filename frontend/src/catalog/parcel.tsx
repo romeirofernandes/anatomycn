@@ -1,5 +1,4 @@
-import { Parcel } from "@/components/anatomy/parcel/parcel";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "parcel",
@@ -25,5 +24,5 @@ export default {
     { kind: "text", prop: "to", label: "To", value: "Robin Hale", max: 16 },
     { kind: "text", prop: "tracking", label: "Tracking number", value: "AC 4096 1822 07", max: 20 },
   ],
-  Figure: Parcel,
+  Figure: drawing(async () => (await import("@/components/anatomy/parcel/parcel")).Parcel),
 } satisfies FigureEntry as FigureEntry;

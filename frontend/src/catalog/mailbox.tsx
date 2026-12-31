@@ -1,5 +1,4 @@
-import { Mailbox } from "@/components/anatomy/mailbox/mailbox";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "mailbox",
@@ -23,5 +22,5 @@ export default {
     { kind: "text", prop: "message", label: "Envelope", value: "You have mail", max: 28 },
     { kind: "text", prop: "note", label: "Small line", value: "Open when ready", max: 22 },
   ],
-  Figure: Mailbox,
+  Figure: drawing(async () => (await import("@/components/anatomy/mailbox/mailbox")).Mailbox),
 } satisfies FigureEntry as FigureEntry;

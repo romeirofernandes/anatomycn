@@ -1,5 +1,4 @@
-import { Keypad } from "@/components/anatomy/keypad/keypad";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "keypad",
@@ -23,5 +22,5 @@ export default {
     { kind: "text", prop: "resting", label: "Display at rest", value: "What's next?", max: 18 },
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 18 },
   ],
-  Figure: Keypad,
+  Figure: drawing(async () => (await import("@/components/anatomy/keypad/keypad")).Keypad),
 } satisfies FigureEntry as FigureEntry;

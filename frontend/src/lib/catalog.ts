@@ -1,4 +1,4 @@
-import type * as React from "react";
+import * as React from "react";
 
 export const CATEGORIES = ["Launch", "Pricing", "Product", "Proof", "Process"] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -49,8 +49,20 @@ export type FigureEntry = {
   accent?: string;
   controls?: Control[];
   // each figure's own words are typed where it is written; here they come from `controls`
-  Figure: React.ComponentType<FigureProps & Record<string, unknown>>;
+  Figure: Drawing;
 };
+
+type Drawing = React.ComponentType<FigureProps & Record<string, unknown>> & {
+  /** fetches the code ahead of the first draw */
+  warm: () => void;
+};
+
+/** A figure's code comes when it is first drawn, so no page pays for the other fifty-odd. */
+export function drawing(code: () => Promise<React.ComponentType<FigureProps & Record<string, unknown>>>): Drawing {
+  const load = async () => ({ default: await code() });
+  // a failed warm-up is not an error: drawing it asks again
+  return Object.assign(React.lazy(load), { warm: () => void code().catch(() => {}) });
+}
 
 /** What every figure drawn with figure-kit installs beside its own file. */
 export const KIT_FILES = [

@@ -1,5 +1,4 @@
-import { TheSafeDial } from "@/components/anatomy/the-safe-dial/the-safe-dial";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "the-safe-dial",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "locked", label: "While locked", value: "Locked", max: 12 },
     { kind: "text", prop: "unlocked", label: "Once open", value: "Unlocked", max: 12 },
   ],
-  Figure: TheSafeDial,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-safe-dial/the-safe-dial")).TheSafeDial),
 } satisfies FigureEntry as FigureEntry;

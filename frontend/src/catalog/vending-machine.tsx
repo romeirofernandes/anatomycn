@@ -1,5 +1,4 @@
-import { VendingMachine } from "@/components/anatomy/vending-machine/vending-machine";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "vending-machine",
@@ -38,5 +37,5 @@ export default {
     },
     { kind: "text", prop: "chosen", label: "Bought product", value: "Pro", max: 10 },
   ],
-  Figure: VendingMachine,
+  Figure: drawing(async () => (await import("@/components/anatomy/vending-machine/vending-machine")).VendingMachine),
 } satisfies FigureEntry as FigureEntry;

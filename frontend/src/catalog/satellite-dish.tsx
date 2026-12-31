@@ -1,5 +1,4 @@
-import { SatelliteDish } from "@/components/anatomy/satellite-dish/satellite-dish";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "satellite-dish",
@@ -23,5 +22,5 @@ export default {
     { kind: "text", prop: "status", label: "When they are in", value: "All delivered", max: 20 },
     { kind: "text", prop: "name", label: "Name on the cabin", value: "Acme", max: 18 },
   ],
-  Figure: SatelliteDish,
+  Figure: drawing(async () => (await import("@/components/anatomy/satellite-dish/satellite-dish")).SatelliteDish),
 } satisfies FigureEntry as FigureEntry;

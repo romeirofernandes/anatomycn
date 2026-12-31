@@ -1,5 +1,4 @@
-import { TheEscalator } from "@/components/anatomy/the-escalator/the-escalator";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 const escalator = {
   slug: "the-escalator",
@@ -22,7 +21,7 @@ const escalator = {
     { kind: "list", prop: "steps", label: "Cartons, lowest first", value: ["Idea", "Beta", "Launch"], max: 10, items: 3 },
     { kind: "text", prop: "sign", label: "Sign", value: "Level 2", max: 14 },
   ],
-  Figure: TheEscalator,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-escalator/the-escalator")).TheEscalator),
 } satisfies FigureEntry as FigureEntry;
 
 export default escalator;

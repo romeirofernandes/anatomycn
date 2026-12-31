@@ -4,6 +4,7 @@ import { GradientBackdrop } from "@/components/anatomy/gradient-backdrop/gradien
 import { Switch } from "@/components/motion/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { AccentPicker } from "@/components/site/accent-picker";
+import { Awaited } from "@/components/site/awaited";
 import { Frame } from "@/components/site/frame";
 import { WordControls } from "@/components/site/word-controls";
 import { defaultsOf, type ControlValue, type FigureEntry } from "@/figures";
@@ -90,7 +91,11 @@ export function Playground({ entry, theme: siteTheme }: { entry: FigureEntry; th
   const { Figure } = entry;
   // follows the site until the reader says otherwise
   const theme = picked ?? siteTheme;
-  const figure = <Figure {...words} theme={theme} accent={accent} outline={look === "outline"} playing={playing} onPlayingChange={setPlaying} />;
+  const figure = (
+    <Awaited>
+      <Figure {...words} theme={theme} accent={accent} outline={look === "outline"} playing={playing} onPlayingChange={setPlaying} />
+    </Awaited>
+  );
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">

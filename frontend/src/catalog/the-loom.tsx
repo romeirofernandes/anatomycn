@@ -1,5 +1,4 @@
-import { TheLoom } from "@/components/anatomy/the-loom/the-loom";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "the-loom",
@@ -22,5 +21,5 @@ export default {
     { kind: "list", prop: "words", label: "Words, one after another", value: ["Together", "we ship", "faster"], max: 12, items: 6 },
     { kind: "text", prop: "maker", label: "Brass plate", value: "Acme", max: 14 },
   ],
-  Figure: TheLoom,
+  Figure: drawing(async () => (await import("@/components/anatomy/the-loom/the-loom")).TheLoom),
 } satisfies FigureEntry as FigureEntry;

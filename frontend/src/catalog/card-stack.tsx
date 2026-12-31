@@ -1,5 +1,4 @@
-import { CardStack } from "@/components/anatomy/card-stack/card-stack";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "card-stack",
@@ -35,5 +34,5 @@ export default {
     { kind: "text", prop: "holder", label: "Name on the cards", value: "Alex Morgan", max: 22 },
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 14 },
   ],
-  Figure: CardStack,
+  Figure: drawing(async () => (await import("@/components/anatomy/card-stack/card-stack")).CardStack),
 } satisfies FigureEntry as FigureEntry;

@@ -1,5 +1,4 @@
-import { Trophy } from "@/components/anatomy/trophy/trophy";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "trophy",
@@ -24,5 +23,5 @@ export default {
     { kind: "text", prop: "number", label: "On the cup", value: "1", max: 4 },
     { kind: "text", prop: "brand", label: "Brand", value: "Acme", max: 14 },
   ],
-  Figure: Trophy,
+  Figure: drawing(async () => (await import("@/components/anatomy/trophy/trophy")).Trophy),
 } satisfies FigureEntry as FigureEntry;

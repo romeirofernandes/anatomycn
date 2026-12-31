@@ -1,5 +1,4 @@
-import { Oscilloscope } from "@/components/anatomy/oscilloscope/oscilloscope";
-import { KIT_FILES, type FigureEntry } from "@/lib/catalog";
+import { drawing, KIT_FILES, type FigureEntry } from "@/lib/catalog";
 
 export default {
   slug: "oscilloscope",
@@ -24,5 +23,5 @@ export default {
     { kind: "list", prop: "channels", label: "Inputs", value: ["Web", "App"], max: 8, items: 2 },
     { kind: "text", prop: "brand", label: "Name on the case", value: "Acme", max: 12 },
   ],
-  Figure: Oscilloscope,
+  Figure: drawing(async () => (await import("@/components/anatomy/oscilloscope/oscilloscope")).Oscilloscope),
 } satisfies FigureEntry as FigureEntry;
