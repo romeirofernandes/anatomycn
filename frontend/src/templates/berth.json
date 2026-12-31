@@ -5,14 +5,13 @@
   "tagline": "Push an image and it runs in the regions you choose, with managed Postgres beside it.",
   "uses": ["Hosting and deploy platforms", "Developer tools with a CLI", "Managed databases", "Usage-priced infrastructure"],
   "sections": [
-    { "slug": "header", "name": "Header", "what": "Links to every section, an install button and a menu that opens on phones." },
-    { "slug": "hero", "name": "Hero", "what": "A headline and install command, with a crane that sets down a container named by the reader." },
-    { "slug": "deploy", "name": "Deploy walk through", "what": "A terminal session from install to rollback, with a plain note beside each command." },
-    { "slug": "releases", "name": "Releases", "what": "Pick a commit and the platform sign and the train show where it is going." },
-    { "slug": "regions", "name": "Regions", "what": "Tick up to four cities to pin them on the globe, and get the command and the cost." },
-    { "slug": "pricing", "name": "Pricing", "what": "A calculator with a running total, above a table of unit prices." },
-    { "slug": "postgres", "name": "Postgres", "what": "The facts about the managed database, set around a stack of drums." },
-    { "slug": "faq", "name": "Questions and limits", "what": "Answers that open in place, next to a list of hard limits." },
-    { "slug": "footer", "name": "Status and footer", "what": "Current status with recent incidents and a lighthouse, then links and contact." }
+    { "slug": "header", "name": "Header", "what": "A slim sticky bar that marks the current section, and a full sheet on phones." },
+    { "slug": "hero", "name": "Hero", "what": "A headline and install command, over a crane that sets down a container named by the reader." },
+    { "slug": "deploy", "name": "Deploy walkthrough", "what": "Four steps that stay in view while the terminal beside them changes, by scrolling or by choice." },
+    { "slug": "postgres", "name": "Postgres", "what": "Seven days on a line: slide to a minute and copy the command that restores it." },
+    { "slug": "regions", "name": "Regions", "what": "A latency table that recalculates as regions are ticked, with the same cities pinned on a globe." },
+    { "slug": "pricing", "name": "Pricing", "what": "A bill with its controls in the rows, next to the unit prices, and a total that rolls." },
+    { "slug": "questions", "name": "Limits and questions", "what": "Hard limits in a list, beside answers that open in place." },
+    { "slug": "footer", "name": "Status and footer", "what": "Region checks and 90 days of history, then links, contact and the install command." }
   ]
 }

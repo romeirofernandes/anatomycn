@@ -4,8 +4,8 @@ import * as React from "react";
 import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-/** a command on ink, with a button that copies it */
-export function CopyCommand({ command }: { command: string }) {
+/** the button alone, for a command that is shown somewhere else */
+export function CopyButton({ command, className = "" }: { command: string; className?: string }) {
   const [said, setSaid] = React.useState("");
 
   React.useEffect(() => {
@@ -17,21 +17,30 @@ export function CopyCommand({ command }: { command: string }) {
   const copy = () =>
     navigator.clipboard.writeText(command).then(
       () => setSaid("Copied"),
-      () => setSaid("Not copied"),
+      () => setSaid("Could not copy. Select the command instead."),
     );
 
   return (
-    <div className="flex flex-col items-stretch bg-(--berth-ink) text-(--berth-white) sm:flex-row">
-      <code className="berth-mono min-w-0 flex-1 px-4 py-3.5 [overflow-wrap:anywhere]">{command}</code>
-      <button
-        type="button"
-        onClick={copy}
-        aria-label={`Copy ${command}`}
-        className="berth-press flex min-h-12 shrink-0 items-center justify-center gap-2 bg-(--berth-white) font-bold text-(--berth-ink) ring-2 ring-(--berth-ink) ring-inset hover:bg-(--berth-pale) sm:w-32"
-      >
-        <HugeiconsIcon icon={said === "Copied" ? Tick02Icon : Copy01Icon} size={18} strokeWidth={2.25} aria-hidden="true" />
-        <span aria-live="polite">{said || "Copy"}</span>
+    <>
+      <button type="button" onClick={copy} aria-label={`Copy ${command}`} className={`berth-button berth-button-icon ${className}`}>
+        <span className="berth-swap" aria-hidden="true">
+          <HugeiconsIcon icon={Copy01Icon} size={18} strokeWidth={1.75} data-on={said !== "Copied"} />
+          <HugeiconsIcon icon={Tick02Icon} size={18} strokeWidth={2} data-on={said === "Copied"} />
+        </span>
       </button>
+      <span role="status" className="sr-only">
+        {said}
+      </span>
+    </>
+  );
+}
+
+/** a command on one line, and the button that copies it */
+export function CopyCommand({ command }: { command: string }) {
+  return (
+    <div className="relative flex items-center gap-2 rounded-xl border border-(--berth-line) bg-(--berth-white) p-1 ps-4 [#install:target_&]:border-(--berth-ink)">
+      <code className="berth-code min-w-0 flex-1 [overflow-wrap:anywhere]">{command}</code>
+      <CopyButton command={command} className="berth-button-quiet border-transparent" />
     </div>
   );
 }

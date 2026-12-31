@@ -3,10 +3,11 @@
 import * as React from "react";
 import { MinusSignIcon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Rolling } from "@/components/templates/berth/rolling";
 import "@/components/templates/berth/berth.css";
 
 /** a month is 730 hours */
-const RATES = { cpu: 0.028 * 730, memory: 0.007 * 730, disk: 0.25, traffic: 0.05, freeTraffic: 100 };
+const RATES = { cpu: 0.028 * 730, memory: 0.007 * 730, disk: 0.25, traffic: 0.05, freeTraffic: 100, build: 0.006, freeBuild: 500 };
 
 const SIZES = [
   { label: "Small", detail: "0.25 vCPU, 0.5 GB", cpu: 0.25, memory: 0.5 },
@@ -20,16 +21,17 @@ const DATABASES = [
   { label: "Bigger", detail: "2 vCPU, 4 GB, 50 GB disk", cpu: 2, memory: 4, disk: 50 },
 ];
 
-const PRICES = [
-  { what: "vCPU", price: "$0.028", unit: "an hour", month: "$20.44 for a whole month", note: "Billed by the second, for containers and Postgres alike" },
-  { what: "Memory", price: "$0.007", unit: "a GB, an hour", month: "$5.11 a GB for a whole month", note: "What you ask for, not what you peak at" },
-  { what: "Postgres disk", price: "$0.25", unit: "a GB, a month", month: "10 GB is $2.50 a month", note: "Seven days of backups included" },
-  { what: "Traffic out", price: "$0.05", unit: "a GB", month: "First 100 GB free", note: "Traffic in, and between your own services, is free" },
-  { what: "Build time", price: "$0.006", unit: "a minute", month: "First 500 minutes free", note: "Four cores, and the cache is kept for 14 days" },
-];
+const UNITS = {
+  containers: ["$0.028 a vCPU, an hour", "$0.007 a GB of memory, an hour"],
+  postgres: ["Same hourly rates as a container", "$0.25 a GB of disk, a month"],
+  traffic: ["First 100 GB free", "Then $0.05 a GB"],
+  builds: ["First 500 minutes free", "Then $0.006 a minute"],
+};
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const whole = new Intl.NumberFormat("en-US");
 const machine = ({ cpu, memory }: { cpu: number; memory: number }) => cpu * RATES.cpu + memory * RATES.memory;
+const over = (used: number, free: number, rate: number) => Math.max(0, used - free) * rate;
 
 export function Pricing() {
   const [size, setSize] = React.useState(0);
@@ -37,98 +39,79 @@ export function Pricing() {
   const [regions, setRegions] = React.useState(2);
   const [database, setDatabase] = React.useState(1);
   const [traffic, setTraffic] = React.useState(200);
+  const [minutes, setMinutes] = React.useState(400);
 
   const postgres = DATABASES[database]!;
-  const lines = [
-    { label: "Containers", cost: machine(SIZES[size]!) * containers * regions },
-    { label: "Postgres", cost: machine(postgres) + postgres.disk * RATES.disk },
-    { label: "Traffic", cost: Math.max(0, traffic - RATES.freeTraffic) * RATES.traffic },
-  ];
-  const total = dollars.format(lines.reduce((sum, { cost }) => sum + cost, 0));
+  const cost = {
+    containers: machine(SIZES[size]!) * containers * regions,
+    postgres: machine(postgres) + postgres.disk * RATES.disk,
+    traffic: over(traffic, RATES.freeTraffic, RATES.traffic),
+    builds: over(minutes, RATES.freeBuild, RATES.build),
+  };
+  const total = dollars.format(Object.values(cost).reduce((sum, each) => sum + each, 0));
 
   return (
-    <section id="pricing" aria-labelledby="berth-pricing-title" className="berth" style={{ background: "var(--berth-pale)" }}>
-      <div className="berth-wrap py-20 lg:py-28">
-        <h2 id="berth-pricing-title" className="berth-title max-w-[14ch]">
+    <section id="pricing" aria-labelledby="berth-pricing-title" className="berth berth-section">
+      <div className="berth-wrap py-16 lg:py-32">
+        <h2 id="berth-pricing-title" className="berth-h2">
           You pay for what is switched on
         </h2>
+        <p className="berth-lead mt-4 max-w-[58ch]">Billed by the second, with no seats and no plans. Set it to what you run and read the bill.</p>
 
-        <div className="mt-12 grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-2">
-          <form className="grid gap-8" onSubmit={(event) => event.preventDefault()}>
-            <Choice legend="Container size" name="berth-size" options={SIZES} value={size} onChange={setSize} />
-            <div className="flex flex-wrap gap-x-12 gap-y-6">
-              <Stepper label="Containers in each region" value={containers} most={20} onChange={setContainers} />
-              <Stepper label="Regions" value={regions} most={4} onChange={setRegions} />
-            </div>
-            <Choice legend="Postgres" name="berth-database" options={DATABASES} value={database} onChange={setDatabase} />
-            <div>
-              <div className="flex justify-between gap-4">
-                <label htmlFor="berth-traffic" className="font-bold">
-                  Traffic out
-                </label>
-                <span className="tabular-nums">{traffic} GB a month</span>
+        <form className="mt-12 border-t border-(--berth-ink)" onSubmit={(event) => event.preventDefault()}>
+          <Row title="Containers" units={UNITS.containers} cost={cost.containers}>
+            <div className="grid gap-5">
+              <Choice legend="Container size" name="berth-size" options={SIZES} value={size} onChange={setSize} />
+              <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                <Stepper label="In each region" value={containers} most={20} onChange={setContainers} />
+                <Stepper label="Regions" value={regions} most={4} onChange={setRegions} />
               </div>
-              <input
-                id="berth-traffic"
-                type="range"
-                min={0}
-                max={2000}
-                step={50}
-                value={traffic}
-                aria-valuetext={`${traffic} GB a month`}
-                onChange={(event) => setTraffic(Number(event.target.value))}
-                className="berth-range mt-1"
-              />
             </div>
-          </form>
+          </Row>
+          <Row title="Postgres" units={UNITS.postgres} cost={cost.postgres}>
+            <Choice legend="Postgres size" name="berth-database" options={DATABASES} value={database} onChange={setDatabase} />
+          </Row>
+          <Row title="Traffic out" units={UNITS.traffic} cost={cost.traffic}>
+            <Slider id="berth-traffic" label="Traffic out a month" unit="GB" most={2000} step={50} value={traffic} onChange={setTraffic} />
+          </Row>
+          <Row title="Builds" units={UNITS.builds} cost={cost.builds}>
+            <Slider id="berth-builds" label="Build time a month" unit="minutes" most={4000} step={100} value={minutes} onChange={setMinutes} />
+          </Row>
 
-          <div className="flex flex-col justify-end">
-            <output htmlFor="berth-traffic" className="block">
-              <span
-                className={`block leading-[0.85] font-extrabold tracking-[-0.06em] text-(--berth-blue) ${
-                  total.length > 7 ? "text-[clamp(3.5rem,8.2vw,8.75rem)]" : "text-[clamp(4.25rem,11vw,11.5rem)]"
-                }`}
-              >
-                {total}
-              </span>
-              <span className="mt-4 block text-xl font-bold">a month, before tax</span>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-(--berth-ink) pt-6">
+            <p>
+              <span className="berth-h3 block">A month, before tax</span>
+              <span className="text-(--berth-muted)">New accounts start with $20 of credit.</span>
+            </p>
+            <output htmlFor="berth-traffic berth-builds" className="berth-h1">
+              <Rolling value={total} />
             </output>
-            <dl className="mt-8 grid max-w-md gap-2">
-              {lines.map(({ label, cost }) => (
-                <div key={label} className="flex justify-between">
-                  <dt>{label}</dt>
-                  <dd className="font-semibold">{dollars.format(cost)}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
-        </div>
-
-        <table className="mt-16 w-full text-start lg:mt-24">
-          <caption className="mb-4 text-start text-2xl font-extrabold tracking-[-0.025em]">Unit prices, the same in every region</caption>
-          <thead className="hidden md:table-header-group">
-            <tr className="border-b-2 border-(--berth-ink) text-[0.9375rem]">
-              <th scope="col" className="py-3 text-start font-semibold">Item</th>
-              <th scope="col" className="py-3 text-start font-semibold">Price</th>
-              <th scope="col" className="py-3 text-start font-semibold">In practice</th>
-              <th scope="col" className="py-3 text-start font-semibold">Worth knowing</th>
-            </tr>
-          </thead>
-          <tbody>
-            {PRICES.map(({ what, price, unit, month, note }) => (
-              <tr key={what} className="grid grid-cols-2 gap-x-4 border-b border-(--berth-rule) py-4 md:table-row md:py-0">
-                <th scope="row" className="text-start text-xl font-bold tracking-[-0.015em] md:py-4 md:pe-6">{what}</th>
-                <td className="md:py-4 md:pe-6">
-                  <strong className="text-xl font-bold">{price}</strong> {unit}
-                </td>
-                <td className="col-span-2 mt-1 md:py-4 md:pe-6">{month}</td>
-                <td className="col-span-2 mt-1 text-pretty text-(--berth-muted) md:py-4">{note}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        </form>
       </div>
     </section>
+  );
+}
+
+type RowProps = { title: string; units: string[]; cost: number; children: React.ReactNode };
+
+/** one line of the bill: what it is and what a unit costs, how much of it, what that comes to */
+function Row({ title, units, cost, children }: RowProps) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-5 border-b border-(--berth-line) py-7 last-of-type:border-b-0 lg:grid-cols-12">
+      <div className="lg:col-span-4">
+        <h3 className="berth-h3">{title}</h3>
+        <ul className="berth-small mt-1.5 text-(--berth-muted)">
+          {units.map((unit) => (
+            <li key={unit}>{unit}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="max-lg:col-span-2 max-lg:row-start-2 lg:col-span-6">{children}</div>
+      <p className="berth-h3 text-end lg:col-span-2">
+        <Rolling value={dollars.format(cost)} />
+      </p>
+    </div>
   );
 }
 
@@ -143,19 +126,19 @@ type ChoiceProps = {
 function Choice({ legend, name, options, value, onChange }: ChoiceProps) {
   return (
     <fieldset>
-      <legend className="mb-2 font-bold">{legend}</legend>
-      <div className="grid grid-cols-3 border-2 border-(--berth-ink)">
+      <legend className="sr-only">{legend}</legend>
+      <div className="berth-segment">
         {options.map(({ label, detail }, i) => (
-          <label
-            key={label}
-            className="cursor-pointer border-(--berth-ink) px-3 not-first:border-s-2 py-3 hover:bg-(--berth-white) has-checked:bg-(--berth-ink) has-checked:text-(--berth-white) sm:px-4"
-          >
-            <input type="radio" name={name} className="sr-only" checked={i === value} onChange={() => onChange(i)} />
-            <span className="block font-bold">{label}</span>
-            <span className="mt-0.5 block text-sm leading-snug">{detail}</span>
+          <label key={label}>
+            <input type="radio" name={name} className="sr-only" checked={i === value} onChange={() => onChange(i)} aria-describedby={`${name}-detail`} />
+            {label}
+            <span className="sr-only">, {detail}</span>
           </label>
         ))}
       </div>
+      <p id={`${name}-detail`} className="berth-small mt-2 text-(--berth-muted)">
+        {options[value]!.detail}
+      </p>
     </fieldset>
   );
 }
@@ -163,21 +146,52 @@ function Choice({ legend, name, options, value, onChange }: ChoiceProps) {
 type StepperProps = { label: string; value: number; most: number; onChange: (value: number) => void };
 
 function Stepper({ label, value, most, onChange }: StepperProps) {
-  const button = "berth-press grid size-12 place-items-center bg-(--berth-ink) text-(--berth-white) hover:bg-(--berth-ink-raised) disabled:bg-(--berth-rule) disabled:text-(--berth-muted)";
+  const change = (by: number, icon: typeof PlusSignIcon, does: string) => (
+    <button
+      type="button"
+      className="berth-button berth-button-icon berth-button-quiet"
+      disabled={value + by < 1 || value + by > most}
+      onClick={() => onChange(value + by)}
+      aria-label={`${does}, ${label.toLowerCase()}`}
+    >
+      <HugeiconsIcon icon={icon} size={16} strokeWidth={2} aria-hidden="true" />
+    </button>
+  );
   return (
-    <div role="group" aria-label={label}>
-      <p className="mb-2 font-bold">{label}</p>
+    <div role="group" aria-label={label} className="flex items-center justify-between">
+      <p>{label}</p>
       <div className="flex items-center">
-        <button type="button" className={button} disabled={value === 1} onClick={() => onChange(value - 1)} aria-label={`Remove one, ${label.toLowerCase()}`}>
-          <HugeiconsIcon icon={MinusSignIcon} size={20} strokeWidth={2.5} aria-hidden="true" />
-        </button>
-        <span aria-live="polite" className="w-16 text-center text-3xl leading-none font-extrabold tabular-nums">
+        {change(-1, MinusSignIcon, "One fewer")}
+        <span aria-live="polite" className="w-11 text-center tabular-nums">
           {value}
         </span>
-        <button type="button" className={button} disabled={value === most} onClick={() => onChange(value + 1)} aria-label={`Add one, ${label.toLowerCase()}`}>
-          <HugeiconsIcon icon={PlusSignIcon} size={20} strokeWidth={2.5} aria-hidden="true" />
-        </button>
+        {change(1, PlusSignIcon, "One more")}
       </div>
+    </div>
+  );
+}
+
+type SliderProps = { id: string; label: string; unit: string; most: number; step: number; value: number; onChange: (value: number) => void };
+
+function Slider({ id, label, unit, most, step, value, onChange }: SliderProps) {
+  const said = `${whole.format(value)} ${unit}`;
+  return (
+    <div>
+      <div className="flex justify-between gap-4">
+        <label htmlFor={id}>{label}</label>
+        <span className="tabular-nums">{said}</span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={most}
+        step={step}
+        value={value}
+        aria-valuetext={said}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="berth-range"
+      />
     </div>
   );
 }
