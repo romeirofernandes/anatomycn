@@ -158,6 +158,9 @@ projects, so it only imports figures, its own folder and npm packages, and never
 site's tokens. Each section carries the page's class and stylesheet, so it also works
 alone.
 
+`src/components/templates/motion` is shared by the pages: `Resize` eases a box to its new
+height when its content changes, and `useProgress` is smoothed scroll progress.
+
 `scripts/templates.mjs` reads the imports and writes `page-<slug>` and
 `<slug>-<section>` into `registry.json`. It runs as part of `npm run registry:build`,
 so don't edit those items by hand. Figures are linked from an item by their live URL
