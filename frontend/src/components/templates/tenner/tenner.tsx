@@ -1,4 +1,4 @@
-import { Box } from "@/components/templates/tenner/box";
+import { Compare } from "@/components/templates/tenner/compare";
 import { Customer } from "@/components/templates/tenner/customer";
 import { Faq } from "@/components/templates/tenner/faq";
 import { Footer } from "@/components/templates/tenner/footer";
@@ -14,10 +14,10 @@ export function Tenner() {
       <Header />
       <main id="main">
         <Hero />
-        <Payouts />
         <Invoices />
+        <Payouts />
         <Pricing />
-        <Box />
+        <Compare />
         <Customer />
         <Faq />
       </main>

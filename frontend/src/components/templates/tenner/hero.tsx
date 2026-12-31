@@ -1,97 +1,88 @@
 "use client";
 
 import * as React from "react";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { CardTerminal } from "@/components/anatomy/card-terminal/card-terminal";
+import { TextureGradient } from "@/components/anatomy/texture-gradient/texture-gradient";
 import { feeOn, pounds } from "@/components/templates/tenner/money";
 import "@/components/templates/tenner/tenner.css";
 
-const TITLE = ["Take a card at the door.", "Have the money by 7am."];
-const LEDE = "Tenner is a card reader and an app for people who work for themselves. It takes the payment, does the invoice and charges one flat fee.";
-const FIRST = { amount: "85.00", business: "Marsh Plumbing" };
-const CARD = { brand: "Larch Bank", number: "5412 7500 1234 5678", holder: "Amara Lowe" };
+const TITLE = ["Take a card at\u00a0the\u00a0door.", "Have the money by\u00a07am."];
+const LEAD = "A card reader and an app for people who work for themselves. One flat fee of 1.5%, and nothing in the months you don’t work.";
+const READER = { shop: "Marsh Plumbing", before: "Tap to pay", after: "Paid", brand: "Larch Bank", number: "5412 7500 1234 5678", holder: "Amara Lowe" };
 
-/* up to £9,999.99, which is what the terminal's screen has room for */
+/* the ribbed glass in a front door, with the porch light on */
+const GLASS = ["#0b4533", "#0f523d", "#1d7453", "#63a86f", "#c3d27a", "#ffd966"];
+
+/* up to £9,999.99, which is what the reader's screen has room for */
 const AMOUNT = /^\d{0,4}(\.\d{0,2})?$/;
 
 export function Hero() {
-  const [amount, setAmount] = React.useState(FIRST.amount);
-  const [business, setBusiness] = React.useState(FIRST.business);
+  const [amount, setAmount] = React.useState("85.00");
   const id = React.useId();
 
   const pence = Math.round(Number(amount || 0) * 100) || 0;
   const fee = feeOn(pence);
 
   return (
-    <section id="top" aria-labelledby={`${id}title`} className="tenner overflow-x-clip bg-(--tenner-page)">
-      <div className="mx-auto w-full max-w-[84rem] px-5 pt-8 pb-14 md:px-10 md:pt-12 md:pb-20">
-        <h1 id={`${id}title`} className="tenner-enter text-[clamp(2.75rem,7.3vw,6.75rem)] leading-[1.02] font-[660] tracking-[-0.045em] text-(--tenner-green)">
-          {TITLE.map((line) => (
-            <span key={line} className="block text-balance">
-              {line}{" "}
+    <section id="top" aria-labelledby={`${id}title`} className="tenner bg-(--tenner-page) p-(--tenner-inset) pb-[calc(var(--tenner-r-sheet)+var(--tenner-inset))]">
+      <div className="tenner-panel text-white [--tenner-focus:var(--tenner-butter)]">
+        <div className="tenner-panel-words pt-28 pb-10 lg:self-center lg:pt-32 lg:pb-0">
+          <h1 id={`${id}title`} className="tenner-display">
+            {TITLE.map((line) => (
+              <span key={line} className="block">
+                {line}{" "}
+              </span>
+            ))}
+          </h1>
+          <p className="tenner-lead mt-6 max-w-[29rem] text-(--tenner-on-green)">{LEAD}</p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <a href="#order" className="tenner-button" data-tone="butter">
+              Order a reader, £29
+            </a>
+            <a href="#price" className="tenner-link">
+              Work out your fee
+              <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={2} />
+            </a>
+          </div>
+        </div>
+
+        <TextureGradient
+          colors={GLASS}
+          surface="ribbed"
+          shape="linear"
+          angle={50}
+          spread={1.15}
+          speed={0.6}
+          className="grid place-items-center px-4 py-6 lg:row-span-2 lg:px-8 lg:pt-20"
+        >
+          <div className="aspect-4/3 w-full max-w-[38rem]">
+            <CardTerminal theme="dark" accent="#ffd966" amount={pounds(pence)} {...READER} />
+          </div>
+        </TextureGradient>
+
+        <div className="tenner-panel-words flex flex-wrap items-center gap-x-4 gap-y-3 py-6 lg:pt-8 lg:pb-12">
+          <label htmlFor={`${id}amount`} className="tenner-small font-medium">
+            Try an amount
+          </label>
+          <span className="relative w-32">
+            <span aria-hidden="true" className="absolute inset-y-0 left-3.5 flex items-center text-(--tenner-quiet)">
+              £
             </span>
-          ))}
-        </h1>
-
-        <div className="grid items-start gap-x-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="tenner-enter pt-7 lg:pt-10" style={{ "--tenner-wait": "80ms" } as React.CSSProperties}>
-            <p className="max-w-[34rem] text-xl text-pretty">{LEDE}</p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
-              <a href="#order" className="tenner-button">
-                Order a reader, £29
-              </a>
-              <a href="#price" className="tenner-link font-semibold">
-                Work out your fee
-              </a>
-            </div>
-
-            <div className="mt-12 grid max-w-[34rem] gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <label className="block text-base font-semibold">
-                Charge a customer
-                <span className="relative mt-2 block">
-                  <span aria-hidden="true" className="absolute inset-y-0 left-4 flex items-center text-2xl font-semibold">
-                    £
-                  </span>
-                  <input
-                    className="tenner-field pl-9 text-2xl font-semibold tabular-nums"
-                    name="amount"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={amount}
-                    onChange={(event) => AMOUNT.test(event.target.value) && setAmount(event.target.value)}
-                  />
-                </span>
-              </label>
-              <label className="block text-base font-semibold">
-                Your business
-                <input
-                  className="tenner-field mt-2 text-lg font-medium"
-                  name="business"
-                  autoComplete="organization"
-                  maxLength={20}
-                  value={business}
-                  onChange={(event) => setBusiness(event.target.value)}
-                />
-              </label>
-            </div>
-            <p className="mt-4 max-w-[34rem] text-pretty text-(--tenner-quiet)">
-              <output className="font-semibold text-(--tenner-ink) tabular-nums">
-                You keep {pounds(pence - fee)} and we take {pounds(fee)}.
-              </output>{" "}
-              Press the green key on the reader to charge it again.
-            </p>
-          </div>
-
-          <div className="-mx-5 mt-4 md:mx-auto md:w-full md:max-w-[46rem] lg:-mt-10 lg:-mr-10 lg:max-w-none">
-            <CardTerminal
-              theme="light"
-              accent="#0b4a37"
-              amount={pounds(pence)}
-              shop={business || "Your business"}
-              before="Tap to pay"
-              after="Paid"
-              {...CARD}
+            <input
+              id={`${id}amount`}
+              className="tenner-field pl-7 font-medium tabular-nums"
+              name="amount"
+              inputMode="decimal"
+              autoComplete="off"
+              value={amount}
+              onChange={(event) => AMOUNT.test(event.target.value) && setAmount(event.target.value)}
             />
-          </div>
+          </span>
+          <output htmlFor={`${id}amount`} className="tenner-small tabular-nums">
+            You keep {pounds(pence - fee)}
+          </output>
         </div>
       </div>
     </section>

@@ -1,36 +1,72 @@
 @import "@fontsource-variable/onest";
 
+/* An anchor stops below the bar that follows you down the page. */
+html:has(.tenner) {
+  scroll-padding-top: 5.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.tenner) {
+    scroll-behavior: smooth;
+  }
+}
+
+html:has(.tenner dialog[open]) {
+  overflow: hidden;
+}
+
 /* In layers, so a Tailwind class on the same element still wins. */
 @layer base {
   .tenner {
     --tenner-page: #ffffff;
-    --tenner-soft: #e8f1ea;
-    --tenner-green: #0b4a37;
-    --tenner-green-deep: #08382a;
-    --tenner-green-line: #6ba08c;
-    --tenner-green-quiet: #c0d9cc;
-    --tenner-butter: #ffd966;
-    --tenner-ink: #14201b;
-    --tenner-quiet: #4d5c55;
-    --tenner-line: #d3dfd7;
-    --tenner-line-strong: #bfd2c5;
-    --tenner-error: #a32a1c;
+    --tenner-soft: #eff4f0;
+    --tenner-ink: #15211c;
+    --tenner-quiet: #53625a;
+    --tenner-line: #d9e2dc;
     --tenner-field: #7b8b83;
+    --tenner-green: #0b4533;
+    --tenner-green-deep: #083728;
+    --tenner-on-green: #cfe0d6;
+    --tenner-butter: #ffd966;
+    --tenner-butter-deep: #f7cb48;
+    --tenner-error: #a32a1c;
     --tenner-focus: var(--tenner-green);
+
+    /* a sheet, a panel on it, a block in that, a control */
+    --tenner-r-sheet: 1.75rem;
+    --tenner-r-panel: 1.75rem;
+    --tenner-r-block: 1.25rem;
+    --tenner-r-control: 0.75rem;
+
+    --tenner-inset: 0.5rem;
+    --tenner-gutter: 1.5rem;
+    --tenner-section: 4.5rem;
     --tenner-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
     color: var(--tenner-ink);
     color-scheme: light;
     font-family: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
-    font-size: 1.125rem;
-    line-height: 1.55;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  .tenner :focus-visible,
-  .tenner:focus-visible {
-    outline: 3px solid var(--tenner-focus);
+  @media (width >= 48rem) {
+    .tenner {
+      --tenner-r-sheet: 2.5rem;
+      --tenner-r-panel: 2rem;
+      --tenner-inset: 0.75rem;
+      --tenner-gutter: 2.5rem;
+      --tenner-section: 7rem;
+      font-size: 1.0625rem;
+    }
+  }
+
+  .tenner :focus-visible {
+    outline: 2px solid var(--tenner-focus);
     outline-offset: 3px;
   }
 
@@ -41,62 +77,196 @@
 }
 
 @layer components {
-  .tenner-title {
-    font-size: clamp(2.25rem, 4.6vw, 4rem);
-    font-weight: 640;
+  /* Type. Size, height, tracking and weight are one decision each. */
+  .tenner-display {
+    font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+    font-weight: 600;
     line-height: 1.06;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.025em;
+  }
+
+  .tenner-title {
+    font-size: clamp(1.875rem, 1.55rem + 1.4vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
-  .tenner-link {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.3em;
+  .tenner-heading {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
   }
 
+  .tenner-lead {
+    font-size: 1.125rem;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  .tenner-small {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  @media (width >= 48rem) {
+    .tenner-heading {
+      font-size: 1.375rem;
+    }
+
+    .tenner-lead {
+      font-size: 1.25rem;
+    }
+  }
+
+  /* Layout */
+  .tenner-wrap {
+    width: min(100% - 2 * var(--tenner-gutter), 75rem);
+    margin-inline: auto;
+  }
+
+  /* Each section is a sheet laid over the end of the one before it. */
+  .tenner-sheet {
+    position: relative;
+    margin-top: calc(-1 * var(--tenner-r-sheet));
+    padding-block: var(--tenner-section) calc(var(--tenner-section) + var(--tenner-r-sheet));
+    border-radius: var(--tenner-r-sheet) var(--tenner-r-sheet) 0 0;
+    background: var(--tenner-page);
+    scroll-margin-top: calc(1.5rem - var(--tenner-section));
+  }
+
+  .tenner-sheet[data-soft] {
+    background: var(--tenner-soft);
+  }
+
+  /* Controls */
   .tenner-button {
     display: inline-flex;
-    min-height: 3.5rem;
+    min-height: 2.75rem;
     align-items: center;
     justify-content: center;
-    padding: 0.5rem 1.625rem;
-    border-radius: 0.875rem;
+    gap: 0.5rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: var(--tenner-r-control);
     background: var(--tenner-green);
     color: #ffffff;
-    font-weight: 600;
-    text-align: center;
+    font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
     transition:
-      transform 160ms var(--tenner-ease),
-      background-color 160ms ease;
+      transform 150ms var(--tenner-ease),
+      background-color 150ms ease;
   }
 
-  .tenner-button[data-quiet] {
-    min-height: 2.75rem;
-    padding-inline: 1.125rem;
-    border-radius: 0.75rem;
+  .tenner-button[data-tone="butter"] {
+    background: var(--tenner-butter);
+    color: var(--tenner-ink);
+  }
+
+  .tenner-button[data-tone="glass"] {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  .tenner-button[data-tone="soft"] {
     background: var(--tenner-soft);
     color: var(--tenner-green);
-    font-size: 1rem;
   }
 
-  .tenner-button:active {
-    transform: scale(0.96);
+  .tenner-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .tenner-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: 500;
+  }
+
+  .tenner-link svg {
+    transition: transform 150ms var(--tenner-ease);
+  }
+
+  .tenner-textlink {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color 150ms ease;
   }
 
   .tenner-field {
     width: 100%;
-    min-height: 3.5rem;
-    padding: 0.5rem 1rem;
-    border: 1.5px solid var(--tenner-field);
-    border-radius: 0.875rem;
+    min-height: 3rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--tenner-field);
+    border-radius: var(--tenner-r-control);
     background: #ffffff;
     color: var(--tenner-ink);
   }
 
+  .tenner-field::placeholder {
+    color: #6b7a72;
+  }
+
   .tenner-field[aria-invalid="true"] {
     border-color: var(--tenner-error);
+  }
+
+  .tenner-segments {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--tenner-count), minmax(0, 1fr));
+    padding: 0.25rem;
+    border-radius: 1rem;
+    background: #dfe9e2;
+  }
+
+  .tenner-segments-thumb {
+    position: absolute;
+    inset-block: 0.25rem;
+    left: 0.25rem;
+    width: calc((100% - 0.5rem) / var(--tenner-count));
+    border-radius: var(--tenner-r-control);
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgb(11 69 51 / 0.16);
+    transform: translateX(calc(var(--tenner-at) * 100%));
+    transition:
+      transform 220ms var(--tenner-ease),
+      opacity 150ms ease;
+  }
+
+  .tenner-segments-thumb[data-none] {
+    opacity: 0;
+  }
+
+  .tenner-segment {
+    position: relative;
+    display: flex;
+    min-height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--tenner-r-control);
+    color: var(--tenner-quiet);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+
+  .tenner-segment:has(:checked) {
+    color: var(--tenner-green);
+  }
+
+  .tenner-segment:has(:focus-visible) {
+    outline: 2px solid var(--tenner-focus);
+    outline-offset: 2px;
   }
 
   .tenner-range {
@@ -109,33 +279,232 @@
   }
 
   .tenner-range::-webkit-slider-runnable-track {
-    height: 0.5rem;
+    height: 0.375rem;
     border-radius: 1rem;
-    background: var(--tenner-green-line);
+    background: linear-gradient(to right, var(--tenner-green) var(--tenner-fill), var(--tenner-line) var(--tenner-fill));
   }
 
   .tenner-range::-moz-range-track {
-    height: 0.5rem;
+    height: 0.375rem;
     border-radius: 1rem;
-    background: var(--tenner-green-line);
+    background: linear-gradient(to right, var(--tenner-green) var(--tenner-fill), var(--tenner-line) var(--tenner-fill));
   }
 
   .tenner-range::-webkit-slider-thumb {
-    width: 2rem;
-    height: 2rem;
-    margin-top: -0.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-top: -0.6875rem;
     appearance: none;
-    border: 0;
+    border: 0.375rem solid var(--tenner-green);
     border-radius: 50%;
-    background: var(--tenner-butter);
+    background: #ffffff;
+    transition: transform 150ms var(--tenner-ease);
   }
 
   .tenner-range::-moz-range-thumb {
-    width: 2rem;
-    height: 2rem;
-    border: 0;
+    width: 1rem;
+    height: 1rem;
+    border: 0.375rem solid var(--tenner-green);
     border-radius: 50%;
-    background: var(--tenner-butter);
+    background: #ffffff;
+  }
+
+  .tenner-range:focus-visible {
+    outline: none;
+  }
+
+  .tenner-range:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--tenner-focus);
+    outline-offset: 3px;
+  }
+
+  .tenner-range:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--tenner-focus);
+    outline-offset: 3px;
+  }
+
+  /* Header. On its own it is a green bar; above the hero it lies on the panel. */
+  .tenner-top {
+    --tenner-focus: var(--tenner-butter);
+    margin: var(--tenner-inset);
+    border-radius: var(--tenner-r-panel);
+    background: var(--tenner-green);
+    color: #ffffff;
+  }
+
+  .tenner-top:has(+ main) {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    background: transparent;
+  }
+
+  /* lines up with the page's grid, although the panel starts at the inset */
+  .tenner-top .tenner-wrap {
+    width: min(100% - 2 * (var(--tenner-gutter) - var(--tenner-inset)), 75rem);
+  }
+
+  .tenner-panel {
+    display: grid;
+    overflow: hidden;
+    border-radius: var(--tenner-r-panel);
+    background: var(--tenner-green);
+  }
+
+  .tenner-panel-words {
+    padding-inline: calc(var(--tenner-gutter) - var(--tenner-inset));
+  }
+
+  @media (width >= 64rem) {
+    .tenner-panel {
+      min-height: min(50rem, 100svh - 2 * var(--tenner-inset));
+      grid-template-columns: minmax(0, 53fr) minmax(0, 47fr);
+      grid-template-rows: 1fr auto;
+    }
+
+    .tenner-panel-words {
+      padding-inline: max(var(--tenner-gutter) - var(--tenner-inset), (100vw - 75rem) / 2 - var(--tenner-inset)) 1.5rem;
+    }
+  }
+
+  .tenner-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    border-radius: 0 0 1.25rem 1.25rem;
+    background: var(--tenner-page);
+    box-shadow: 0 1px 0 var(--tenner-line), 0 8px 24px -12px rgb(11 69 51 / 0.18);
+    transition:
+      transform 240ms var(--tenner-ease),
+      visibility 240ms;
+  }
+
+  .tenner-bar[inert] {
+    transform: translateY(calc(-100% - 1.5rem));
+    visibility: hidden;
+  }
+
+  /* the narrowest phones keep the mark and drop the name */
+  @media (width < 22.5rem) {
+    .tenner-bar .tenner-word {
+      display: none;
+    }
+  }
+
+  .tenner-marker {
+    position: absolute;
+    bottom: 0.25rem;
+    left: 0;
+    width: 1rem;
+    height: 0.1875rem;
+    margin-left: -0.5rem;
+    border-radius: 1rem;
+    background: var(--tenner-green);
+    transition:
+      transform 240ms var(--tenner-ease),
+      opacity 150ms ease;
+  }
+
+  .tenner-menu {
+    inset: auto var(--tenner-inset) var(--tenner-inset);
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 2 * var(--tenner-inset));
+    margin: 0;
+    padding: 0.75rem 1rem 1rem;
+    border: 0;
+    border-radius: var(--tenner-r-panel);
+    background: var(--tenner-page);
+    color: var(--tenner-ink);
+    transform: translateY(calc(100% + 1rem));
+    transition:
+      transform 220ms var(--tenner-ease),
+      display 220ms allow-discrete,
+      overlay 220ms allow-discrete;
+  }
+
+  .tenner-menu::backdrop {
+    background: rgb(8 40 29 / 0.5);
+    opacity: 0;
+    transition:
+      opacity 220ms ease,
+      display 220ms allow-discrete,
+      overlay 220ms allow-discrete;
+  }
+
+  .tenner-menu[open] {
+    transform: none;
+  }
+
+  .tenner-menu[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .tenner-menu[open] {
+      transform: translateY(calc(100% + 1rem));
+    }
+
+    .tenner-menu[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Invoice */
+  .tenner-paper {
+    aspect-ratio: 210 / 297;
+    border-radius: var(--tenner-r-control);
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgb(11 69 51 / 0.1), 0 24px 48px -24px rgb(11 69 51 / 0.22);
+  }
+
+  .tenner-swap {
+    display: grid;
+  }
+
+  .tenner-swap > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity 200ms ease,
+      transform 200ms var(--tenner-ease);
+  }
+
+  .tenner-swap > [inert] {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  .tenner-step-rail {
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 240ms var(--tenner-ease);
+  }
+
+  [data-done] > .tenner-step-rail {
+    transform: none;
+  }
+
+  .tenner-fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 240ms var(--tenner-ease),
+      opacity 200ms ease;
+  }
+
+  .tenner-fold[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  /* Questions */
+  .tenner-faq {
+    interpolate-size: allow-keywords;
+  }
+
+  .tenner-faq summary {
+    list-style: none;
   }
 
   .tenner-faq summary::-webkit-details-marker {
@@ -143,16 +512,23 @@
   }
 
   .tenner-faq summary svg {
-    transition: transform 200ms var(--tenner-ease);
+    transition: transform 220ms var(--tenner-ease);
   }
 
   .tenner-faq details[open] summary svg {
     transform: rotate(45deg);
   }
 
-  .tenner-enter {
-    animation: tenner-enter 500ms var(--tenner-ease) both;
-    animation-delay: var(--tenner-wait, 0ms);
+  .tenner-faq details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 220ms var(--tenner-ease),
+      content-visibility 220ms allow-discrete;
+  }
+
+  .tenner-faq details[open]::details-content {
+    height: auto;
   }
 
   @media (hover: hover) {
@@ -160,35 +536,61 @@
       background: var(--tenner-green-deep);
     }
 
-    .tenner-button[data-quiet]:hover {
+    .tenner-button[data-tone="butter"]:hover {
+      background: var(--tenner-butter-deep);
+    }
+
+    .tenner-button[data-tone="glass"]:hover {
+      background: rgb(255 255 255 / 0.2);
+    }
+
+    .tenner-button[data-tone="soft"]:hover {
       background: var(--tenner-line);
+    }
+
+    .tenner-link:hover svg {
+      transform: translateX(2px);
+    }
+
+    .tenner-textlink:hover {
+      text-decoration-color: currentColor;
+    }
+
+    .tenner-segment:hover {
+      color: var(--tenner-green);
+    }
+
+    .tenner-range:hover::-webkit-slider-thumb {
+      transform: scale(1.08);
+    }
+
+    .tenner-faq summary:hover {
+      color: var(--tenner-green);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tenner-button:active {
+      transform: scale(0.97);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tenner-enter {
-      animation-name: tenner-appear;
+    .tenner-button,
+    .tenner-link svg,
+    .tenner-segments-thumb,
+    .tenner-bar,
+    .tenner-marker,
+    .tenner-menu,
+    .tenner-step-rail,
+    .tenner-fold,
+    .tenner-faq summary svg,
+    .tenner-faq details::details-content {
+      transition-duration: 0ms;
     }
 
-    .tenner-button:active {
+    .tenner-swap > [inert] {
       transform: none;
     }
-
-    .tenner-faq summary svg {
-      transition: none;
-    }
-  }
-}
-
-@keyframes tenner-enter {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
-@keyframes tenner-appear {
-  from {
-    opacity: 0;
   }
 }

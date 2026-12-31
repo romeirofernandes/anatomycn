@@ -10,14 +10,14 @@
     "A gadget that comes with an app"
   ],
   "sections": [
-    { "slug": "header", "name": "Header", "what": "The name, four links and an order button, with a menu on phones." },
-    { "slug": "hero", "name": "Hero", "what": "Type an amount and a business name, and the card terminal charges it." },
-    { "slug": "payouts", "name": "Payouts", "what": "Shows one day's takings being counted, with the sum behind the number." },
-    { "slug": "invoices", "name": "Invoices", "what": "A real invoice in HTML that switches between sent, seen and paid." },
-    { "slug": "pricing", "name": "Pricing", "what": "Two sliders set a month's work and the receipt prints what it costs." },
-    { "slug": "box", "name": "In the box", "what": "A table of what is included and what is free, beside a short order form." },
-    { "slug": "customer", "name": "Customer", "what": "One customer's words, printed by an instant camera, with their story." },
-    { "slug": "faq", "name": "Questions", "what": "Six questions that open in place and work without JavaScript." },
-    { "slug": "footer", "name": "Footer", "what": "A phone number set large, opening hours and the usual links." }
+    { "slug": "header", "name": "Header", "what": "Five links and an order button over the hero, a compact bar after it and a bottom sheet on phones." },
+    { "slug": "hero", "name": "Hero", "what": "A rounded glass panel where the amount you type is charged on the card reader." },
+    { "slug": "invoices", "name": "Invoices", "what": "A real invoice in HTML that can be paid, beside a timeline of sent, seen and paid." },
+    { "slug": "payouts", "name": "Payouts", "what": "One week as a bank statement, with the fee and the arrival time for each day." },
+    { "slug": "pricing", "name": "Pricing", "what": "Two sliders set a month's work, and a receipt and one sentence say what it costs." },
+    { "slug": "compare", "name": "Compare", "what": "A table of three ways to get paid that restacks for phones." },
+    { "slug": "customer", "name": "Customer", "what": "One customer's words and story, set as text with the figures beside it." },
+    { "slug": "faq", "name": "Questions", "what": "Six questions that open in place, beside an order form that stays in view." },
+    { "slug": "footer", "name": "Footer", "what": "The support number, whether it is open right now, and the links in groups." }
   ]
 }

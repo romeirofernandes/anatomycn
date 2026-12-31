@@ -7,69 +7,138 @@ import { Wordmark } from "@/components/templates/tenner/wordmark";
 import "@/components/templates/tenner/tenner.css";
 
 const LINKS = [
-  { label: "Payouts", href: "#payouts" },
-  { label: "Invoices", href: "#invoices" },
-  { label: "Price", href: "#price" },
-  { label: "Questions", href: "#questions" },
+  { label: "Invoices", id: "invoices" },
+  { label: "Payouts", id: "payouts" },
+  { label: "Price", id: "price" },
+  { label: "Compare", id: "compare" },
+  { label: "Questions", id: "questions" },
 ];
+const ORDER = { label: "Order a reader", href: "#order" };
+
+/** Whether the hero has gone, and which section is under the middle of the screen. */
+function useWhere(top: React.RefObject<HTMLElement | null>) {
+  const [past, setPast] = React.useState(false);
+  const [current, setCurrent] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const hero = document.getElementById("top") ?? top.current!;
+    const leaving = new IntersectionObserver(([entry]) => setPast(!entry.isIntersecting), { rootMargin: "-96px 0px 0px" });
+    leaving.observe(hero);
+
+    const middle = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const { id } = entry.target;
+          setCurrent((now) => (entry.isIntersecting ? id : now === id ? null : now));
+        }
+      },
+      { rootMargin: "-45% 0px -55%" },
+    );
+    for (const { id } of LINKS) {
+      const section = document.getElementById(id);
+      if (section) middle.observe(section);
+    }
+    return () => {
+      leaving.disconnect();
+      middle.disconnect();
+    };
+  }, [top]);
+
+  return { past, current };
+}
 
 export function Header() {
-  const [open, setOpen] = React.useState(false);
-  const menu = React.useId();
-  const toggle = React.useRef<HTMLButtonElement>(null);
+  const top = React.useRef<HTMLElement>(null);
+  const menu = React.useRef<HTMLDialogElement>(null);
+  const marker = React.useRef<HTMLSpanElement>(null);
+  const links = React.useRef<Record<string, HTMLAnchorElement | null>>({});
+  const { past, current } = useWhere(top);
+
+  React.useLayoutEffect(() => {
+    const link = current ? links.current[current] : null;
+    if (!marker.current) return;
+    marker.current.style.opacity = link ? "1" : "0";
+    if (link) marker.current.style.transform = `translateX(${link.offsetLeft + link.offsetWidth / 2}px)`;
+  }, [current]);
+
+  const close = () => menu.current?.close();
+  const menuButton = (tone: string) => (
+    <button type="button" aria-haspopup="dialog" aria-label="Menu" onClick={() => menu.current?.showModal()} className="tenner-button w-11 shrink-0 px-0! lg:hidden" data-tone={tone}>
+      <HugeiconsIcon icon={Menu01Icon} size={20} strokeWidth={2} />
+    </button>
+  );
 
   return (
-    <header
-      className="tenner relative z-20 bg-(--tenner-page)"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || !open) return;
-        setOpen(false);
-        toggle.current?.focus();
-      }}
-    >
-      <a
-        href="#main"
-        className="tenner-button absolute top-3 left-5 z-10 -translate-y-24 focus:translate-y-0"
-      >
+    <header ref={top} className="tenner tenner-top">
+      <a href="#main" className="tenner-button absolute top-3 left-4 z-30 -translate-y-24 focus:translate-y-0" data-tone="butter">
         Skip to content
       </a>
-      <div className="mx-auto flex h-20 w-full max-w-[84rem] items-center justify-between px-5 md:px-10">
-        <a href="#top" aria-label="Tenner, top of the page" className="py-2 text-(--tenner-green)">
+
+      <div className="tenner-wrap flex h-18 items-center gap-2 md:h-20">
+        <a href="#top" aria-label="Tenner, top of the page" className="mr-auto flex min-h-11 items-center lg:mr-2 xl:mr-4">
           <Wordmark />
         </a>
-
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="mr-auto hidden items-center lg:flex xl:gap-1">
           {LINKS.map((link) => (
-            <a key={link.href} href={link.href} className="rounded-lg px-3.5 py-2.5 text-base font-medium decoration-2 underline-offset-8 hover:underline">
+            <a key={link.id} href={`#${link.id}`} className="tenner-small rounded-xl px-2.5 py-2.5 xl:px-3.5 font-medium transition-colors duration-150 hover:bg-white/10">
               {link.label}
             </a>
           ))}
-          <a href="#order" className="tenner-button ml-3" data-quiet="">
-            Order a reader
-          </a>
         </nav>
-
-        <button
-          ref={toggle}
-          type="button"
-          aria-expanded={open}
-          aria-controls={menu}
-          onClick={() => setOpen(!open)}
-          className="tenner-button gap-2 md:hidden"
-          data-quiet=""
-        >
-          <HugeiconsIcon icon={open ? Cancel01Icon : Menu01Icon} size={20} strokeWidth={2} />
-          {open ? "Close" : "Menu"}
-        </button>
+        <a href={ORDER.href} className="tenner-button max-lg:hidden">
+          {ORDER.label}
+        </a>
+        {menuButton("glass")}
       </div>
 
-      <nav id={menu} hidden={!open} aria-label="Menu" className="absolute inset-x-0 top-full bg-(--tenner-page) min-h-[calc(100dvh-5rem)] px-5 pt-2 pb-8 md:hidden">
-        {[...LINKS, { label: "Order a reader", href: "#order" }].map((link) => (
-          <a key={link.href} href={link.href} onClick={() => setOpen(false)} className="block py-3 text-3xl font-semibold tracking-[-0.03em]">
-            {link.label}
+      <div className="tenner tenner-bar" inert={!past}>
+        <div className="mx-auto flex h-16 w-[min(100%-2*var(--tenner-gutter),75rem)] items-center gap-2">
+          <a href="#top" aria-label="Tenner, back to the top" className="mr-auto flex min-h-11 items-center text-(--tenner-green) lg:mr-2 xl:mr-4">
+            <Wordmark />
           </a>
-        ))}
-      </nav>
+          <nav aria-label="Sections" className="relative mr-auto hidden h-full items-center lg:flex xl:gap-1">
+            {LINKS.map((link) => (
+              <a
+                key={link.id}
+                ref={(el) => {
+                  links.current[link.id] = el;
+                }}
+                href={`#${link.id}`}
+                aria-current={current === link.id ? "location" : undefined}
+                className="tenner-small rounded-xl px-2.5 py-2.5 xl:px-3.5 font-medium text-(--tenner-quiet) transition-colors duration-150 hover:text-(--tenner-ink) aria-[current]:text-(--tenner-green)"
+              >
+                {link.label}
+              </a>
+            ))}
+            <span ref={marker} aria-hidden="true" className="tenner-marker" />
+          </nav>
+          <a href={ORDER.href} className="tenner-button">
+            {ORDER.label}
+          </a>
+          {menuButton("soft")}
+        </div>
+      </div>
+
+      <dialog ref={menu} aria-label="Menu" className="tenner tenner-menu" onClick={(event) => event.target === menu.current && close()}>
+        <div className="flex items-center justify-between pl-2">
+          <span className="text-(--tenner-green)">
+            <Wordmark />
+          </span>
+          <button type="button" aria-label="Close the menu" onClick={close} className="tenner-button w-11 shrink-0 px-0!" data-tone="soft">
+            <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={2} />
+          </button>
+        </div>
+        <nav aria-label="Menu" className="mt-3">
+          {LINKS.map((link) => (
+            <a key={link.id} href={`#${link.id}`} onClick={close} className="tenner-heading flex min-h-13 items-center rounded-xl px-2 active:bg-(--tenner-soft)">
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <a href={ORDER.href} onClick={close} className="tenner-button mt-4 w-full">
+          {ORDER.label}
+        </a>
+      </dialog>
     </header>
   );
 }

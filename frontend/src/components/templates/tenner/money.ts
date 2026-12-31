@@ -1,6 +1,5 @@
 /** Everything is counted in pence, so the sums on the page always add up. */
-export const FEE = 0.015;
-export const READER = 2900;
+const FEE = 0.015;
 
 export const feeOn = (pence: number) => Math.round(pence * FEE);
 
