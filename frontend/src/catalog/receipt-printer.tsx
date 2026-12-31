@@ -8,7 +8,7 @@ export default {
   keywords: "pricing price cost invoice billing payment bill order ecommerce shop store discount plan subscription refund expense accounting",
   tagline: "Prints your line items one at a time, then the total.",
   summary:
-    "The feed button goes down and the paper comes out a line at a time, the way a till does it: a short push, a pause, the next line. The total lands last and holds long enough to read. Lean on the paper and it bends toward you; press the button and it prints again.",
+    "A low, quiet counter printer and one well-set receipt. The paper comes out a line at a time and curls away a little as it grows. The total lands last and holds long enough to read, then the sheet is torn off. Point at the paper and it leans toward you; press the feed key and it prints again.",
   uses: [
     "A pricing section that shows exactly what the bill looks like",
     "A checkout or order confirmation page",
@@ -28,7 +28,7 @@ export default {
         { label: "Extra seat", value: "$12" },
         { label: "Launch offer", value: "-$10" },
       ],
-      max: 20,
+      max: 18,
       valueMax: 8,
       items: 4,
     },

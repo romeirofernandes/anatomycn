@@ -7,6 +7,7 @@ import {
   Cylinder,
   during,
   ease,
+  fade,
   FEEL,
   Figure,
   type FigureBaseProps,
@@ -15,16 +16,14 @@ import {
   OnFace,
   place,
   Recess,
-  Screw,
   Seam,
   Shadow,
   useParts,
   useTimeline,
   viewOf,
   Words,
-  fade,
 } from "@/components/anatomy/figure-kit/figure-kit";
-import { iso, pathOf, sideSeam } from "@/components/anatomy/iso-kit";
+import { iso, pathOf, sideSeam, type Flat, type Point3, type Projection } from "@/components/anatomy/iso-kit";
 
 export type ReceiptPrinterProps = FigureBaseProps & {
   title?: string;
@@ -40,62 +39,128 @@ const ITEMS = [
 ];
 const TOTAL = { label: "Total", value: "$31" };
 
-/* a counter printer: 145 mm wide, taking an 80 mm roll. One unit is about 14 mm */
-const W = 10;
-const D = 8.4;
-const H = 4.4;
-const LID = 2.6;
-const SLOT_Y = 5;
-const PAPER = { x: 1.7, w: 6.6 };
-const MARGIN = 0.55;
-const HEAD = 1.75;
-const ROW = 0.92;
-const FOOT = 3.1;
-const TALLEST = HEAD + ROW * 4 + FOOT;
+/* a low counter printer, 100 mm wide, on an 80 mm roll. One unit is about 10.5 mm */
+const BODY = { x: 0, y: 0, w: 9.6, d: 6, r: 1.3 };
+const LIFT = 0.16;
+const H = 2.35;
+const SEAM = 0.72;
+const SLOT_Y = 2.45;
+const PAPER = { x: 1, w: 7.6 };
+const KEY = { x: 8.2, y: 4.4, r: 0.4 };
+const PAINT = "charcoal";
 
-const VIEW = viewOf([...cornersOf(0, 0, -0.3, W, D, H + 0.3), ...cornersOf(PAPER.x, SLOT_Y, H, PAPER.w, 0, TALLEST + 0.5)], 24);
+/* the receipt, measured down from its torn edge */
+const MARGIN = 0.66;
+const INNER = PAPER.w - MARGIN * 2;
+const HEAD = 2.6;
+const ROW = 1.1;
+const FOOT = 2.8;
+const SIZES: Record<string, number> = { line: 0.74, total: 0.88 };
+const heightOf = (rows: number) => HEAD + rows * ROW + FOOT;
 
-/* the paper only exists above the slot */
-const [SLOT_FROM, SLOT_TO] = [iso([-20, SLOT_Y, H], VIEW), iso([40, SLOT_Y, H], VIEW)];
-const ABOVE = pathOf([SLOT_FROM, SLOT_TO, [SLOT_TO[0], -900], [SLOT_FROM[0], -900]], true);
+/** how much a sheet off a roll turns away, in radians to the unit */
+const CURL = 0.05;
 
-/* small even teeth: the edge the steel leaves on the paper, and the steel itself */
-const TEETH = 26;
-const teeth = (width: number, depth: number) => {
-  const step = width / TEETH;
-  return Array.from({ length: TEETH }, (_, i) => `L${(i + 0.5) * step} 0L${(i + 1) * step} ${depth}`).join("");
-};
-const sheet = (height: number) => `M0 0.16${teeth(PAPER.w, 0.16)}V${height}H0Z`;
-
-/* a code nobody will scan, but with the rhythm of one that works */
-const BARS = [3, 1, 1, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2, 1, 1, 3, 2, 1, 1, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 1, 1, 3, 1, 2, 3];
-const code = (width: number, height: number) => {
-  const unit = width / BARS.reduce((sum, bar) => sum + bar, 0);
-  let x = 0;
-  return BARS.map((bar, i) => {
-    const from = x;
-    x += bar * unit;
-    return i % 2 ? "" : `M${from} 0h${bar * unit}v${height}h${-bar * unit}Z`;
-  }).join("");
+/** a point on the sheet, `s` along it from the slot */
+const along = (s: number, curl: number): Point3 => {
+  const turn = s * curl;
+  if (s <= 0 || Math.abs(turn) < 1e-4) return [0, 0, s];
+  return [0, -(1 - Math.cos(turn)) / curl, Math.sin(turn) / curl];
 };
 
-/** the same code in lines: one to a bar, a heavier one where the bar is wide */
-const codeLines = (width: number, height: number, wide: boolean) => {
-  const unit = width / BARS.reduce((sum, bar) => sum + bar, 0);
-  let x = 0;
-  return BARS.map((bar, i) => {
-    const from = x;
-    x += bar * unit;
-    return i % 2 || bar > 1 !== wide ? "" : `M${from + (bar * unit) / 2} 0v${height}`;
-  }).join("");
+const onSheet = (x: number, s: number, curl: number, view: Projection) => {
+  const [, y, z] = along(s, curl);
+  return iso([PAPER.x + x, SLOT_Y + y, H + z], view);
 };
 
-/* the way a sheet leaves the reader's side of its slot: top forward, foot held */
-const lean = (by: number, foot: number) => `matrix(1 0 ${by} ${1 - 0.8165 * by} ${-by * foot} ${0.8165 * by * foot})`;
+/** The plane of the sheet at one height, for the line of type that sits there. */
+const planeAt = (s: number, curl: number, view: Projection) => {
+  const turn = Math.max(0, s) * curl;
+  const [ox, oy] = iso([0, 0, 0], view);
+  const [ax, ay] = iso([1, 0, 0], view);
+  const [bx, by] = iso([0, Math.sin(turn), -Math.cos(turn)], view);
+  const [x, y] = onSheet(0, s, curl, view);
+  return `matrix(${[ax - ox, ay - oy, bx - ox, by - oy, x, y].map((v) => v.toFixed(3)).join(" ")})`;
+};
 
-const FEED = 0.3;
-const BEAT = 0.5;
-const START = 0.55;
+/* fine even teeth: what the cutter leaves, top and bottom */
+const TEETH = 42;
+const BITE = 0.075;
+const STEPS = 14;
+const sheetOf = (out: number, height: number, curl: number, view: Projection, tail = 0.3) => {
+  const edge = (s: number) =>
+    Array.from({ length: TEETH * 2 + 1 }, (_, i): Flat => onSheet((i * PAPER.w) / (TEETH * 2), s - (i % 2 ? 0 : BITE), curl, view));
+  const side = (x: number) => Array.from({ length: STEPS - 1 }, (_, i): Flat => onSheet(x, out - ((i + 1) / STEPS) * height, curl, view));
+  return pathOf([...edge(out), ...side(PAPER.w), ...edge(out - height - tail).reverse(), ...side(0).reverse()], true);
+};
+
+/* the camera is set to the length of the receipt, so a short one is not lost in the frame */
+const VIEWS = [0, 1, 2, 3, 4].map((rows) =>
+  viewOf(
+    [...cornersOf(0, 0, 0, BODY.w, BODY.d, H), ...[0, PAPER.w].map((x): Point3 => {
+      const [, y, z] = along(heightOf(rows), CURL);
+      return [PAPER.x + x, SLOT_Y + y, H + z];
+    })],
+    22,
+  ),
+);
+
+/**
+ * Sets the lines of the bill. They share one size: when a long one has to give
+ * way they all do, a little smaller first, then narrower, then smaller again. A label may use
+ * whatever room its price leaves. The total is a set of its own.
+ */
+function useSetting(words: string) {
+  const group = React.useRef<SVGGElement>(null);
+  React.useLayoutEffect(() => {
+    const fit = () => {
+      for (const [name, most] of Object.entries(SIZES)) {
+        const lines = [...(group.current?.querySelectorAll(`[data-set="${name}"]`) ?? [])].map((line) => [...line.querySelectorAll("text")]);
+        const all = lines.flat();
+        const sizeAt = (stretch: number) => {
+          for (const el of all) {
+            el.style.fontSize = "100px";
+            el.style.fontStretch = `${stretch}%`;
+          }
+          const longest = Math.max(0, ...lines.map((line) => line.reduce((sum, el) => sum + el.getComputedTextLength() / 100, 0)));
+          return longest ? Math.min(most, (INNER - 0.8) / longest) : most;
+        };
+        let size = 0;
+        for (const stretch of [100, 90, 80]) {
+          size = sizeAt(stretch);
+          if (size > most * 0.86) break;
+        }
+        for (const el of all) el.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    let live = true;
+    document.fonts?.ready.then(() => live && fit());
+    return () => {
+      live = false;
+    };
+  }, [words]);
+  return group;
+}
+
+/** One line of the bill: what it is on the left, what it costs on the right. */
+function Line({ set, label, value, weight }: { set: string; label: string; value: string; weight: number }) {
+  const type = { dy: "0.35em", style: { fontSize: SIZES[set], fontWeight: weight } };
+  return (
+    <g data-set={set}>
+      <text x={MARGIN} {...type}>
+        {label}
+      </text>
+      <text x={PAPER.w - MARGIN} textAnchor="end" {...type}>
+        {value}
+      </text>
+    </g>
+  );
+}
+
+const FEED = 0.44;
+const BEAT = 0.62;
+const START = 0.5;
 
 export function ReceiptPrinter({
   title = "Acme",
@@ -108,176 +173,140 @@ export function ReceiptPrinter({
 }: ReceiptPrinterProps) {
   const frame = React.useRef<HTMLDivElement>(null);
   const paper = React.useRef<SVGGElement>(null);
-  const bend = React.useRef<SVGGElement>(null);
+  const sheet = React.useRef<SVGPathElement>(null);
   const shade = React.useRef<SVGPathElement>(null);
+  const hit = React.useRef<SVGPathElement>(null);
+  const cast = React.useRef<SVGGElement>(null);
   const lamp = React.useRef<SVGGElement>(null);
   const button = React.useRef<SVGGElement>(null);
-  const clip = React.useId();
-  const curl = React.useId();
+  const id = React.useId();
   const parts = useParts();
 
   const rows = items.slice(0, 4);
-  const height = HEAD + rows.length * ROW + FOOT;
-  // it prints the way a till does: the head, a line at a time, then the total
+  const type = useSetting(JSON.stringify([rows, total]));
+  const view = VIEWS[rows.length]!;
+  const height = heightOf(rows.length);
+  // the name, a line at a time, then the total
   const feeds = [HEAD, ...rows.map(() => ROW), FOOT];
-  const printed = START + feeds.length * BEAT;
-  const torn = printed + 3.4;
-  const duration = torn + 0.8;
+  const printed = START + (feeds.length - 1) * BEAT + FEED;
+  const torn = printed + 3.9;
+  const duration = torn + 0.75;
 
   const jump = useTimeline({
     frame,
     duration,
-    still: printed + 0.6,
+    still: printed + 0.7,
     playing,
     parts,
     draw: (now) => {
-      const out = feeds.reduce((sum, feed, i) => sum + feed * during(now, START + i * BEAT, FEED, ease.out), 0);
-      const tear = during(now, torn, 0.4, ease.in);
-      place(paper.current, VIEW, [0, tear * 0.6, out - height + tear * 1.2]);
-      fade(paper.current, 1 - tear, outline);
-      // a long sheet can lean further than one that has only just started
-      const by = 0.02 + parts.at("paper") * 0.1 * Math.min(1, out / 5) + tear * 0.08;
-      bend.current?.setAttribute("transform", lean(by, out));
-      if (shade.current) shade.current.style.opacity = String(0.55 + parts.at("paper") * 0.45);
+      let out = 0;
+      let sway = 0;
+      feeds.forEach((feed, i) => {
+        const at = START + i * BEAT;
+        out += feed * during(now, at, FEED, ease.inOut);
+        // the push stops and the sheet carries on a hair
+        const after = now - at - FEED * 0.6;
+        if (after > 0) sway += Math.exp(-5.5 * after) * Math.sin(11 * after);
+      });
+      const pull = during(now, torn, 0.26, ease.inOut);
+      const lift = during(now, torn + 0.12, 0.5, ease.in);
+      const curl = CURL + sway * 0.005 - parts.at("paper") * 0.04 - pull * 0.022;
+      // until it is cut, the paper runs on down into the printer
+      const d = sheetOf(out, height, curl, view, lift > 0 ? 0 : 0.3);
+      sheet.current?.setAttribute("d", d);
+      shade.current?.setAttribute("d", d);
+      hit.current?.setAttribute("d", sheetOf(out, height, CURL, view));
+      type.current?.querySelectorAll<SVGGElement>("[data-at]").forEach((line) => {
+        line.setAttribute("transform", planeAt(out - Number(line.dataset.at), curl, view));
+      });
+      place(paper.current, view, [0, 0, lift * 3]);
+      fade(paper.current, 1 - during(now, torn + 0.54, 0.16, ease.linear), outline);
+      if (cast.current) cast.current.style.opacity = String(Math.min(1, out / 3) * (1 - lift));
       if (lamp.current) {
-        const busy = now > 0.25 && now < printed;
-        lamp.current.style.opacity = String(busy ? mix(0.35, 1, Math.abs(Math.cos((now - START) * (Math.PI / BEAT)))) : 1);
+        const busy = during(now, START - 0.2, 0.2) - during(now, printed, 0.3);
+        lamp.current.style.opacity = String(mix(1, 0.62 + 0.38 * Math.cos((now - START) * ((Math.PI * 2) / BEAT)), busy));
       }
-      const press = Math.max(parts.at("feed"), during(now, 0.12, 0.1, ease.out) - during(now, 0.32, 0.22, ease.out));
-      place(button.current, VIEW, [0, 0, -0.17 * press]);
+      const press = Math.max(parts.at("feed"), during(now, 0.14, 0.1, ease.out) - during(now, 0.34, 0.22, ease.out));
+      place(button.current, view, [0, 0, -0.08 * press]);
     },
   });
-  const again = () => jump(0.3);
+  const again = () => jump(0.32);
 
   const spoken = [title, ...rows.map((row) => `${row.label} ${row.value}`), `${total.label} ${total.value}`].join(", ");
-  const inner = PAPER.w - MARGIN * 2;
   const foot = height - FOOT;
 
+  // the paper only exists above the slot
+  const [from, to] = [iso([-20, SLOT_Y, H], view), iso([40, SLOT_Y, H], view)];
+  const above = pathOf([from, to, [to[0], -900], [from[0], -900]], true);
+  // light runs up the sheet, square to its lines of type
+  const [sx, sy] = onSheet(0, 0, CURL, view);
+  const [tx, ty] = onSheet(0, height, CURL, view);
+  const rise = (tx - sx) * 0.4472 - (ty - sy) * 0.8944;
+  const flat = sheetOf(height, height, CURL, view);
+  const onLid = (...points: [number, number][]) => pathOf(points.map(([x, y]) => iso([x, y, H], view)), true);
+  const line = (at: number) => ({ "data-at": at, transform: planeAt(height - at, CURL, view) });
+
   return (
-    <Figure {...rest} outline={outline} accent={accent} view={VIEW} frame={frame} label={`A receipt printing: ${spoken}`}>
+    <Figure {...rest} outline={outline} accent={accent} view={view} frame={frame} label={`A receipt printing: ${spoken}`}>
       <defs>
-        <clipPath id={clip}>
-          <path d={ABOVE} />
+        <clipPath id={`${id}c`}>
+          <path d={above} />
         </clipPath>
-        {/* roll memory: a sheet off a roll is never quite flat */}
-        <linearGradient id={curl} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4a463c" stopOpacity={0.13} />
-          <stop offset="0.16" stopColor="#4a463c" stopOpacity={0.02} />
-          <stop offset="0.72" stopColor="#4a463c" stopOpacity={0} />
-          <stop offset="1" stopColor="#4a463c" stopOpacity={0.24} />
+        <linearGradient id={`${id}s`} gradientUnits="userSpaceOnUse" x1={sx} y1={sy} x2={sx + rise * 0.4472} y2={sy - rise * 0.8944}>
+          <stop offset="0" stopColor="#3f3a30" stopOpacity={0.3} />
+          <stop offset="0.07" stopColor="#3f3a30" stopOpacity={0.15} />
+          <stop offset="0.3" stopColor="#3f3a30" stopOpacity={0.06} />
+          <stop offset="0.7" stopColor="#3f3a30" stopOpacity={0.01} />
+          <stop offset="1" stopColor="#3f3a30" stopOpacity={0} />
         </linearGradient>
       </defs>
 
-      <Shadow x={0} y={0} w={W} d={D} r={1.1} />
-      {/* four rubber feet; the two in front are the ones you see */}
-      <Cylinder x={0.95} y={D - 0.95} radius={0.6} z={-0.3} h={0.5} bevel={0.05} paint="rubber" />
-      <Cylinder x={W - 0.95} y={0.95} radius={0.6} z={-0.3} h={0.5} bevel={0.05} paint="rubber" />
-      <Cylinder x={W - 0.95} y={D - 0.95} radius={0.6} z={-0.3} h={0.5} bevel={0.05} paint="rubber" />
+      <Shadow {...BODY} />
+      {/* it stands on a base set in from the edge, so the body floats a little */}
+      <Block x={0.4} y={0.4} w={BODY.w - 0.8} d={BODY.d - 0.8} r={1} h={LIFT + 0.1} bevel={0} paint="rubber" />
+      <Block {...BODY} z={LIFT} h={H - LIFT} bevel={0.3} paint={PAINT} />
+      {outline ? <path d={sideSeam(BODY, SEAM, view)} fill="none" /> : <Seam {...BODY} z={SEAM} paint={PAINT} />}
 
-      <Block x={0} y={0} w={W} d={D} r={1.1} h={H} bevel={0.34} />
-      {outline ? <path d={sideSeam({ x: 0, y: 0, w: W, d: D, r: 1.1 }, LID, VIEW)} fill="none" /> : <Seam x={0} y={0} w={W} d={D} r={1.1} z={LID} />}
-
-      {/* the end: a grille over the power board, the switch, two screws */}
-      <OnFace face="right" at={[W, D, H]} data-paint="white">
-        {Array.from({ length: 7 }, (_, i) => (
-          <Recess key={i} face="right" x={1.5 + i * 0.42} y={2.36} w={0.22} h={1.2} r={0.11} depth={0.07} floor="black" />
-        ))}
-        <Recess face="right" x={5.5} y={2.42} w={1.36} h={0.86} r={0.12} depth={0.14} floor="black">
-          <rect x={0.06} y={0.06} width={0.62} height={0.74} rx={0.06} fill="var(--top)" data-shade="" />
-          <rect x={0.68} y={0.06} width={0.62} height={0.74} rx={0.06} fill="var(--right)" data-shade="" />
-          {outline ? <path d="M0.68 0V0.86" fill="none" /> : null}
-          <path d="M0.37 0.26V0.6" stroke="var(--print)" strokeWidth={0.07} strokeLinecap="round" />
-          <circle cx={0.99} cy={0.43} r={0.15} fill="none" stroke="var(--print)" strokeWidth={0.06} opacity={outline ? 1 : 0.7} />
-        </Recess>
-        <Screw x={1.3} y={1.24} r={0.16} turn={24} />
-        <Screw x={D - 1.3} y={1.24} r={0.16} turn={63} />
+      <g ref={cast}>
+        <path className="figure-cast" d={onLid([PAPER.x + 0.3, SLOT_Y], [PAPER.x + PAPER.w, SLOT_Y], [PAPER.x + PAPER.w + 0.62, SLOT_Y - 1.7], [PAPER.x + 0.9, SLOT_Y - 1.7])} />
+      </g>
+      <OnFace face="top" at={[PAPER.x - 0.25, SLOT_Y - 0.2, H]}>
+        <Recess face="top" w={PAPER.w + 0.5} h={0.44} r={0.2} depth={outline ? 0 : 0.2} paint={PAINT} floor="black" />
       </OnFace>
 
-      {/* the front: a finger pull under the lid */}
-      <OnFace face="left" at={[0, D, H]} data-paint="white">
-        <Recess face="left" x={3.6} y={H - LID - 0.02} w={2.8} h={0.46} r={0.2} depth={0.3} floor="charcoal" />
-        <Words x={5} y={3.36} width={3.9} size={0.78} weight={760} stretch={112} align="end" finish={outline ? "print" : "emboss"}>
-          {title}
-        </Words>
-      </OnFace>
-
-      {/* the slot, then the paper that stands in it, then the steel that cuts it */}
-      <OnFace face="top" at={[PAPER.x - 0.45, SLOT_Y - 0.5, H]}>
-        <Recess face="top" w={PAPER.w + 0.9} h={0.86} r={0.14} depth={outline ? 0 : 0.3} floor="black" />
-      </OnFace>
-      <g clipPath={`url(#${clip})`}>
-        <g ref={paper} {...parts.hover("paper", FEEL.loose)} onClick={again} style={{ cursor: "pointer" }}>
-          <OnFace face="left" at={[PAPER.x, SLOT_Y, H + height]} data-paint="paper">
-            <g ref={bend}>
-              <path className="figure-edge" d={sheet(height)} fill="var(--left)" />
-              <Words x={MARGIN} y={1.02} width={inner} size={1.02} weight={720} stretch={110} align="middle">
+      <g clipPath={`url(#${id}c)`}>
+        <g ref={paper} data-paint="paper">
+          <path ref={sheet} className="figure-edge" d={flat} fill="var(--left)" />
+          <path ref={shade} data-shade="" d={flat} fill={`url(#${id}s)`} />
+          <g ref={type}>
+            <g {...line(1.45)}>
+              <Words x={MARGIN} width={INNER} size={1.02} weight={720} stretch={106} exact>
                 {title}
               </Words>
-              {rows.map((row, i) => (
-                <React.Fragment key={i}>
-                  <Words x={MARGIN} y={HEAD + ROW * (i + 0.5)} width={inner * 0.68} size={0.62} weight={500}>
-                    {row.label}
-                  </Words>
-                  <Words x={MARGIN + inner * 0.71} y={HEAD + ROW * (i + 0.5)} width={inner * 0.29} size={0.62} weight={560} align="end">
-                    {row.value}
-                  </Words>
-                  <path
-                    d={`M${MARGIN} ${HEAD + ROW * (i + 1)}h${inner}`}
-                    stroke="var(--print)"
-                    strokeWidth={0.025}
-                    opacity={i === rows.length - 1 ? 0 : 0.22}
-                    data-shade=""
-                  />
-                </React.Fragment>
-              ))}
-              <path
-                d={outline ? Array.from({ length: 16 }, (_, i) => `M${MARGIN + (i * inner) / 15.6} ${foot + 0.2}h${inner / 26}`).join("") : `M${MARGIN} ${foot + 0.2}H${PAPER.w - MARGIN}`}
-                stroke="var(--print)"
-                strokeWidth={0.05}
-                strokeDasharray={outline ? undefined : "0.16 0.11"}
-                opacity={outline ? 1 : 0.7}
-              />
-              <Words x={MARGIN} y={foot + 0.86} width={inner * 0.5} size={0.8} weight={740}>
-                {total.label}
-              </Words>
-              <Words x={MARGIN + inner * 0.52} y={foot + 0.86} width={inner * 0.48} size={0.8} weight={740} align="end">
-                {total.value}
-              </Words>
-              {outline
-                ? [false, true].map((wide) => (
-                    <path
-                      key={String(wide)}
-                      d={codeLines(inner, 0.86, wide)}
-                      transform={`translate(${MARGIN} ${foot + 1.52})`}
-                      fill="none"
-                      style={{ "--line-width": wide ? 2.4 : 1.1, strokeLinecap: "butt" } as React.CSSProperties}
-                    />
-                  ))
-                : null}
-              <path data-shade="" d={code(inner, 0.86)} transform={`translate(${MARGIN} ${foot + 1.52})`} fill="var(--print)" opacity={0.92} />
-              <path ref={shade} data-shade="" d={sheet(height)} fill={`url(#${curl})`} style={{ pointerEvents: "none" }} />
             </g>
-          </OnFace>
+            {rows.map((row, i) => (
+              <g key={i} {...line(HEAD + ROW * (i + 0.5))}>
+                <Line set="line" {...row} weight={500} />
+              </g>
+            ))}
+            <g {...line(foot + 0.35)}>
+              <path d={`M${MARGIN} 0h${INNER}`} fill="none" stroke="var(--print)" strokeWidth={0.04} opacity={outline ? 1 : 0.5} />
+            </g>
+            <g {...line(foot + 1.3)}>
+              <Line set="total" {...total} weight={700} />
+            </g>
+          </g>
         </g>
+        {/* the sheet moves under the pointer; this stays */}
+        <path ref={hit} d={flat} fill="transparent" {...parts.hover("paper", FEEL.loose)} />
       </g>
-      <OnFace face="top" at={[PAPER.x - 0.2, SLOT_Y + 0.02, H]} data-paint="steel">
-        <path d={outline ? `M0.2 0H${PAPER.w + 0.2}` : `M0 0.12${teeth(PAPER.w + 0.4, 0.12)}V0.36H0Z`} fill="var(--top)" />
-        <path data-shade="" d={`M0 0.36H${PAPER.w + 0.4}`} stroke="var(--seam)" strokeWidth={0.05} />
-      </OnFace>
 
-      {/* the front of the lid, clear of the paper */}
-      <OnFace face="top" at={[0, 0, H]} data-paint="white">
-        <Lamp x={1.5} y={6.75} r={0.13} ref={lamp} />
-        <Words x={1.85} y={6.75} width={2} size={0.48} weight={620} stretch={106} finish={outline ? "print" : "engrave"}>
-          Ready
-        </Words>
-        <circle cx={8.1} cy={6.75} r={0.84} fill="var(--seam)" opacity={0.75} data-shade="" />
-        <Words x={outline ? 4.72 : 4.9} y={6.75} width={2} size={0.48} weight={620} stretch={106} align="end" finish={outline ? "print" : "engrave"}>
-          Feed
-        </Words>
+      <OnFace face="top" at={[0, 0, H]} data-paint={PAINT}>
+        <Lamp x={KEY.x - 0.95} y={KEY.y} r={0.09} ref={lamp} />
+        <circle cx={KEY.x} cy={KEY.y} r={KEY.r + 0.07} fill="var(--seam)" data-shade="" />
       </OnFace>
       <g ref={button} {...parts.press("feed", again)}>
-        <Cylinder x={8.1} y={6.75} radius={0.72} z={H - 0.05} h={0.34} bevel={0.1} paint="accent" />
+        <Cylinder x={KEY.x} y={KEY.y} radius={KEY.r} z={H} h={0.06} bevel={0.04} paint="accent" />
       </g>
     </Figure>
   );
