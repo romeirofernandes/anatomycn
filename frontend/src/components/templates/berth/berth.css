@@ -56,7 +56,7 @@
   /* ——— type: nine styles, two weights ——— */
 
   .berth-h1 {
-    font-size: clamp(2.625rem, 0.69rem + 4.23vw, 4.5rem);
+    font-size: clamp(2.625rem, 5.28vw, 4.75rem);
     font-weight: 550;
     letter-spacing: -0.035em;
     line-height: 1.03;
@@ -373,135 +373,425 @@
 
   /* ——— hero ——— */
 
-  /* the water starts below the words */
+  /* the water starts below the words and has its full colour by the front of the quay */
   .berth-water {
     bottom: 0;
-    height: 17rem;
+    height: calc(var(--berth-crane) * 0.72);
   }
 
-  /* ——— the walkthrough. On a wide screen it is held in view for a while, and each
-         stretch of scrolling belongs to one step ——— */
+  .berth {
+    /* how wide the crane's drawing is; the harbour around it is drawn to the same scale */
+    --berth-crane: clamp(28rem, 126vw, 38rem);
+  }
 
-  .berth-walk {
-    --berth-hold: 40rem;
-    --berth-stretch: 19rem;
-    --berth-top: clamp(4rem, calc(50svh - 18rem), 9rem);
+  @media (min-width: 64rem) {
+    .berth {
+      --berth-crane: max(34rem, min(52.8vw, 56rem, (100svh - 17.5rem) * 1.25));
+    }
+  }
+
+  .berth-scene {
     position: relative;
+    left: 50%;
+    width: var(--berth-crane);
+    margin-left: calc(var(--berth-crane) * -0.52);
+    aspect-ratio: 4 / 3;
   }
 
-  .berth-zone {
+  /* the crane stands on the quay here, not on a table */
+  .berth-scene .figure-shadow {
     display: none;
   }
 
-  @media (min-width: 64rem) and (min-height: 44rem) {
-    .berth-walk {
-      height: calc(var(--berth-hold) + 3 * var(--berth-stretch));
+  .berth-rope {
+    fill: none;
+    stroke: #4a5560;
+    stroke-width: 1.1;
+  }
+
+  .berth-lap {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0.8;
+  }
+
+  .berth-lap[data-turn="1"] {
+    opacity: 0;
+  }
+
+  .berth-dockside {
+    position: relative;
+    margin-block: 1.25rem 2rem;
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+    background: var(--berth-white);
+    box-shadow: 0 0 0 1px var(--berth-line);
+  }
+
+  @media (min-width: 64rem) {
+    .berth-scene {
+      margin-left: calc(var(--berth-crane) * -0.278);
+      margin-bottom: 0;
     }
 
-    .berth-walk .berth-walk-body {
-      position: sticky;
-      top: var(--berth-top);
-      height: var(--berth-hold);
-    }
-
-    .berth-walk .berth-zone {
-      display: block;
+    .berth-dockside {
       position: absolute;
-      inset-inline: 0;
-      top: calc(50svh - var(--berth-top) + (var(--berth-step) - 0.5) * var(--berth-stretch));
-      height: var(--berth-stretch);
-      pointer-events: none;
-    }
-
-    /* the first and last also take in the page before and after the hold */
-    .berth-walk .berth-zone[data-zone="0"] {
-      top: 0;
-      height: calc(50svh - var(--berth-top) + 0.5 * var(--berth-stretch));
-    }
-
-    .berth-walk .berth-zone[data-zone="3"] {
-      bottom: 0;
-      height: auto;
+      bottom: 1.5rem;
+      inset-inline-start: var(--berth-gutter);
+      width: 27rem;
+      margin: 0;
     }
   }
 
-  .berth-fold {
+  @keyframes berth-lap {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  .berth-arrive {
+    transition: opacity 240ms var(--berth-ease) 80ms;
+  }
+
+  @starting-style {
+    .berth-arrive {
+      opacity: 0;
+    }
+  }
+
+  /* ——— the walkthrough: one session in one panel. Where there is room it is held in
+         view, and scrolling runs it ——— */
+
+  .berth-session[data-held="true"] {
+    height: calc(250svh - var(--berth-nav));
+  }
+
+  .berth-session[data-held="true"] > .berth-hold {
+    position: sticky;
+    top: var(--berth-nav);
+    height: calc(100svh - var(--berth-nav));
+  }
+
+  .berth-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin-top: 1.25rem;
+    border-radius: 0.75rem;
+    background: var(--berth-white);
+    box-shadow: 0 0 0 1px var(--berth-line);
+    overflow: hidden;
+  }
+
+  @media (min-width: 64rem) {
+    .berth-panel {
+      margin-top: 1.75rem;
+    }
+  }
+
+  .berth-diagram {
+    --berth-node: 22%;
+    --berth-gap: 4%;
+    position: relative;
+    flex: 0 1 16.5rem;
+    min-height: 8.5rem;
+    margin-inline: 0.75rem;
+  }
+
+  [data-held="false"] .berth-diagram {
+    flex-basis: auto;
+    height: 14rem;
+  }
+
+  .berth-bay,
+  .berth-link {
+    position: absolute;
+    inset-inline-start: calc(var(--berth-column) * (var(--berth-node) + var(--berth-gap)));
+  }
+
+  .berth-bay {
+    width: var(--berth-node);
+    translate: 0 -50%;
+  }
+
+  /* the corners of an empty bay, painted on the ground the way they are on the quay */
+  .berth-bay::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid var(--berth-edge);
+    opacity: 0.55;
+    mask:
+      linear-gradient(#000 0 0) 0 0 / 0.625rem 0.625rem no-repeat,
+      linear-gradient(#000 0 0) 100% 0 / 0.625rem 0.625rem no-repeat,
+      linear-gradient(#000 0 0) 0 100% / 0.625rem 0.625rem no-repeat,
+      linear-gradient(#000 0 0) 100% 100% / 0.625rem 0.625rem no-repeat;
+  }
+
+  .berth-node {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.25rem;
+    border-radius: 0.375rem;
+    background: var(--berth-surface);
+    box-shadow: 0 0 0 1px var(--berth-line);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .berth-link {
+    top: 0;
+    width: var(--berth-gap);
+    height: 100%;
+    margin-inline-start: var(--berth-node);
+    overflow: visible;
+    fill: none;
+    stroke: var(--berth-edge);
+    stroke-width: 1.5;
+  }
+
+  .berth-link[data-strong="true"] {
+    stroke: var(--berth-ink);
+    stroke-width: 2;
+  }
+
+  @media (min-width: 40rem) {
+    .berth-diagram {
+      --berth-node: 16%;
+      --berth-gap: 12%;
+      flex-basis: 14.5rem;
+      margin-inline: 1.5rem;
+    }
+
+    .berth-node {
+      padding: 0.5rem 0.875rem;
+      text-align: start;
+    }
+  }
+
+  .berth-steps {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    flex: none;
+    padding-bottom: 4.75rem;
+    border-top: 1px solid var(--berth-line);
+  }
+
+  .berth-steps button {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    color: var(--berth-muted);
+    font-weight: 550;
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+
+  .berth-steps button:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .berth-steps [aria-current] {
+    color: var(--berth-ink);
+  }
+
+  .berth-steps p {
+    position: absolute;
+    inset-inline: 0.75rem;
+    top: 3rem;
+    color: var(--berth-muted);
+    text-wrap: pretty;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+
+  .berth-steps [aria-current] + p {
+    opacity: 1;
+  }
+
+  .berth-bar {
+    position: absolute;
+    top: -1px;
+    inset-inline: 0;
+    height: 2px;
+    background: var(--berth-orange);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .berth-steps li:dir(rtl) .berth-bar {
+    transform-origin: right;
+  }
+
+  @media (hover: hover) {
+    .berth-steps button:hover {
+      color: var(--berth-ink);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .berth-steps {
+      padding-bottom: 0;
+    }
+
+    .berth-steps li {
+      padding-bottom: 1rem;
+      border-inline-start: 1px solid var(--berth-line);
+    }
+
+    .berth-steps li:first-child {
+      border-inline-start: 0;
+    }
+
+    .berth-steps button {
+      padding: 0.75rem 1.5rem 0.25rem;
+      text-align: start;
+    }
+
+    .berth-steps p {
+      position: static;
+      padding-inline: 1.5rem;
+      opacity: 1;
+    }
+  }
+
+  .berth-terminal {
+    --berth-focus: var(--berth-white);
+    position: relative;
+    flex: none;
+    background: var(--berth-ink);
+    color: var(--berth-on-ink);
+  }
+
+  .berth-terminal .berth-button {
+    min-height: 2.25rem;
+    background: transparent;
+  }
+
+  .berth-window {
+    padding: 1rem;
+    overflow-x: auto;
+  }
+
+  [data-held="true"] .berth-window {
+    overflow: clip;
+    overflow-clip-margin: content-box;
+  }
+
+  [data-held="true"] .berth-log {
+    height: 10lh;
+  }
+
+  @media (max-height: 53rem) {
+    [data-held="true"] .berth-log {
+      height: 7lh;
+    }
+  }
+
+  @media (max-height: 53rem) and (max-width: 63.99rem) {
+    .berth-steps {
+      padding-bottom: 4.25rem;
+    }
+  }
+
+  .berth-log {
+    position: relative;
+    font: inherit;
+    transition: transform 160ms var(--berth-ease);
+  }
+
+  .berth-log > code {
+    display: flex;
+    width: 100%;
+    height: 1lh;
+    font: inherit;
+  }
+
+  .berth-log > [data-step] {
+    width: max-content;
+  }
+
+  .berth-leader {
+    flex: 1;
+    margin-inline: 1ch;
+    background: radial-gradient(circle, currentColor 0.8px, transparent 1.2px) left bottom 0.35lh / 1ch 3px repeat-x;
+    opacity: 0.4;
+  }
+
+  .berth-caret {
+    position: absolute;
+    top: 0.2lh;
+    left: 0;
+    width: 1ch;
+    height: 0.65lh;
+    background: var(--berth-orange);
+  }
+
+  @media (min-width: 64rem) {
+    .berth-window {
+      padding: 1.125rem 1.5rem;
+    }
+  }
+
+  /* ——— how far a trip is ——— */
+
+  .berth-trip {
+    display: block;
+    height: 0.375rem;
+    border-radius: 1px;
+    transform: scaleX(var(--berth-far));
+    transform-origin: left;
+    transition:
+      transform 420ms var(--berth-ease),
+      background-color 200ms ease;
+  }
+
+  .berth-trip:dir(rtl) {
+    transform-origin: right;
+  }
+
+  [data-arrived="false"] .berth-trip {
+    transform: scaleX(0);
+  }
+
+  /* ——— questions ——— */
+
+  .berth-plus {
+    transition: transform 240ms var(--berth-ease);
+  }
+
+  [aria-expanded="true"] > .berth-plus {
+    transform: rotate(45deg);
+  }
+
+  .berth-answer {
     display: grid;
     grid-template-rows: 0fr;
     opacity: 0;
     visibility: hidden;
     transition:
-      grid-template-rows 220ms var(--berth-ease),
-      opacity 160ms ease,
-      visibility 220ms;
+      grid-template-rows 260ms var(--berth-ease),
+      opacity 180ms ease,
+      visibility 260ms;
   }
 
-  .berth-fold > * {
+  .berth-answer > * {
     min-height: 0;
     overflow: hidden;
   }
 
-  [aria-selected="true"] + .berth-fold {
+  .berth-answer[data-open="true"] {
     grid-template-rows: 1fr;
     opacity: 1;
     visibility: visible;
-  }
-
-  .berth-terminal {
-    --berth-focus: var(--berth-white);
-    border-radius: 0.75rem;
-    background: var(--berth-ink);
-    color: var(--berth-on-ink);
-    overflow: hidden;
-  }
-
-  .berth-terminal > [role="tabpanel"] {
-    grid-area: 1 / 1;
-    transition:
-      opacity 180ms var(--berth-ease),
-      transform 180ms var(--berth-ease),
-      visibility 180ms;
-  }
-
-  .berth-terminal > [data-on="false"] {
-    opacity: 0;
-    transform: translateY(6px);
-    visibility: hidden;
-  }
-
-  /* ——— questions ——— */
-
-  .berth-question {
-    interpolate-size: allow-keywords;
-  }
-
-  .berth-question > summary {
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .berth-question > summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .berth-question > summary > svg {
-    transition: transform 200ms var(--berth-ease);
-  }
-
-  .berth-question[open] > summary > svg {
-    transform: rotate(45deg);
-  }
-
-  .berth-question::details-content {
-    height: 0;
-    overflow: clip;
-    transition:
-      height 220ms var(--berth-ease),
-      content-visibility 220ms allow-discrete;
-  }
-
-  .berth-question[open]::details-content {
-    height: auto;
   }
 
   /* ——— numbers that roll to their new value ——— */
@@ -512,13 +802,22 @@
   }
 
   .berth-roll > [data-digit] {
+    max-width: 1ch;
     height: 1lh;
     overflow: clip;
+    transition: max-width 250ms var(--berth-ease);
+  }
+
+  /* a digit that is new to the figure opens up its own room */
+  @starting-style {
+    .berth-roll > [data-digit] {
+      max-width: 0;
+    }
   }
 
   .berth-reel {
     display: block;
-    transition: transform 250ms var(--berth-ease);
+    transition: transform 420ms var(--berth-ease);
   }
 
   .berth-reel > span {
@@ -527,6 +826,15 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .berth-lap {
+      animation: berth-lap 5s ease-in-out infinite;
+    }
+
+    .berth-lap[data-turn="1"] {
+      opacity: 0.8;
+      animation-delay: -2.5s;
+    }
+
     .berth-button:not(:disabled):active {
       transform: scale(0.97);
     }
@@ -558,13 +866,14 @@
 
   @media (prefers-reduced-motion: reduce) {
     .berth-reel,
-    .berth-fold,
-    .berth-question::details-content,
-    .berth-question > summary > svg {
+    .berth-roll > [data-digit],
+    .berth-log,
+    .berth-trip,
+    .berth-answer,
+    .berth-plus {
       transition: none;
     }
 
-    .berth-terminal > [data-on="false"],
     .berth-swap > [data-on="false"] {
       transform: none;
     }
