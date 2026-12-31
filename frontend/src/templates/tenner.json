@@ -1,0 +1,23 @@
+{
+  "slug": "tenner",
+  "name": "Tenner",
+  "kind": "Payments",
+  "tagline": "Card payments and invoices for people who work for themselves, at one flat fee.",
+  "uses": [
+    "A payments or invoicing app",
+    "A product with one simple price",
+    "Software for small trades and services",
+    "A gadget that comes with an app"
+  ],
+  "sections": [
+    { "slug": "header", "name": "Header", "what": "The name, four links and an order button, with a menu on phones." },
+    { "slug": "hero", "name": "Hero", "what": "Type an amount and a business name, and the card terminal charges it." },
+    { "slug": "payouts", "name": "Payouts", "what": "Shows one day's takings being counted, with the sum behind the number." },
+    { "slug": "invoices", "name": "Invoices", "what": "A real invoice in HTML that switches between sent, seen and paid." },
+    { "slug": "pricing", "name": "Pricing", "what": "Two sliders set a month's work and the receipt prints what it costs." },
+    { "slug": "box", "name": "In the box", "what": "A table of what is included and what is free, beside a short order form." },
+    { "slug": "customer", "name": "Customer", "what": "One customer's words, printed by an instant camera, with their story." },
+    { "slug": "faq", "name": "Questions", "what": "Six questions that open in place and work without JavaScript." },
+    { "slug": "footer", "name": "Footer", "what": "A phone number set large, opening hours and the usual links." }
+  ]
+}

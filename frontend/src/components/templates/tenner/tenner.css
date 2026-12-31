@@ -1,0 +1,194 @@
+@import "@fontsource-variable/onest";
+
+/* In layers, so a Tailwind class on the same element still wins. */
+@layer base {
+  .tenner {
+    --tenner-page: #ffffff;
+    --tenner-soft: #e8f1ea;
+    --tenner-green: #0b4a37;
+    --tenner-green-deep: #08382a;
+    --tenner-green-line: #6ba08c;
+    --tenner-green-quiet: #c0d9cc;
+    --tenner-butter: #ffd966;
+    --tenner-ink: #14201b;
+    --tenner-quiet: #4d5c55;
+    --tenner-line: #d3dfd7;
+    --tenner-line-strong: #bfd2c5;
+    --tenner-error: #a32a1c;
+    --tenner-field: #7b8b83;
+    --tenner-focus: var(--tenner-green);
+    --tenner-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+    color: var(--tenner-ink);
+    color-scheme: light;
+    font-family: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .tenner :focus-visible,
+  .tenner:focus-visible {
+    outline: 3px solid var(--tenner-focus);
+    outline-offset: 3px;
+  }
+
+  .tenner ::selection {
+    background: var(--tenner-butter);
+    color: var(--tenner-ink);
+  }
+}
+
+@layer components {
+  .tenner-title {
+    font-size: clamp(2.25rem, 4.6vw, 4rem);
+    font-weight: 640;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .tenner-link {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+
+  .tenner-button {
+    display: inline-flex;
+    min-height: 3.5rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1.625rem;
+    border-radius: 0.875rem;
+    background: var(--tenner-green);
+    color: #ffffff;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--tenner-ease),
+      background-color 160ms ease;
+  }
+
+  .tenner-button[data-quiet] {
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+    border-radius: 0.75rem;
+    background: var(--tenner-soft);
+    color: var(--tenner-green);
+    font-size: 1rem;
+  }
+
+  .tenner-button:active {
+    transform: scale(0.96);
+  }
+
+  .tenner-field {
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.5rem 1rem;
+    border: 1.5px solid var(--tenner-field);
+    border-radius: 0.875rem;
+    background: #ffffff;
+    color: var(--tenner-ink);
+  }
+
+  .tenner-field[aria-invalid="true"] {
+    border-color: var(--tenner-error);
+  }
+
+  .tenner-range {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .tenner-range::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 1rem;
+    background: var(--tenner-green-line);
+  }
+
+  .tenner-range::-moz-range-track {
+    height: 0.5rem;
+    border-radius: 1rem;
+    background: var(--tenner-green-line);
+  }
+
+  .tenner-range::-webkit-slider-thumb {
+    width: 2rem;
+    height: 2rem;
+    margin-top: -0.75rem;
+    appearance: none;
+    border: 0;
+    border-radius: 50%;
+    background: var(--tenner-butter);
+  }
+
+  .tenner-range::-moz-range-thumb {
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--tenner-butter);
+  }
+
+  .tenner-faq summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .tenner-faq summary svg {
+    transition: transform 200ms var(--tenner-ease);
+  }
+
+  .tenner-faq details[open] summary svg {
+    transform: rotate(45deg);
+  }
+
+  .tenner-enter {
+    animation: tenner-enter 500ms var(--tenner-ease) both;
+    animation-delay: var(--tenner-wait, 0ms);
+  }
+
+  @media (hover: hover) {
+    .tenner-button:hover {
+      background: var(--tenner-green-deep);
+    }
+
+    .tenner-button[data-quiet]:hover {
+      background: var(--tenner-line);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tenner-enter {
+      animation-name: tenner-appear;
+    }
+
+    .tenner-button:active {
+      transform: none;
+    }
+
+    .tenner-faq summary svg {
+      transition: none;
+    }
+  }
+}
+
+@keyframes tenner-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes tenner-appear {
+  from {
+    opacity: 0;
+  }
+}
