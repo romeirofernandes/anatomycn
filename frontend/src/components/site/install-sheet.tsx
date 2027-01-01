@@ -118,15 +118,14 @@ export function InstallSheet({ entry }: { entry: Pick<FigureEntry, "slug" | "nam
   const [origin] = React.useState(() =>
     typeof window === "undefined" ? "" : window.location.origin,
   );
-  const [mode, setMode] = React.useState<Mode>(MANAGERS[0].id);
+  const [mode, setMode] = React.useState<Mode>("manual");
   const [item, setItem] = React.useState<RegistryItem | null>(null);
   const [stalled, setStalled] = React.useState(false);
 
   const tree = React.useMemo(() => plant(entry.files), [entry.files]);
   const target = React.useMemo(() => branchPaths(tree), [tree]);
   const files = React.useMemo(() => new Set(target.files), [target]);
-  // open on the figure itself, not on whatever sorts first in the kit; it is
-  // also the file the warm-up colours first
+  // open on the figure itself, not on whatever sorts first in the kit
   const initialFile = React.useMemo(
     () => (entry.files[0] ?? "").replace(/^@\/?/, ""),
     [entry.files],
@@ -137,66 +136,10 @@ export function InstallSheet({ entry }: { entry: Pick<FigureEntry, "slug" | "nam
   const manager = MANAGERS.find((row) => row.id === mode) ?? MANAGERS[0];
 
   /*
-    The manual tab is the only thing on this page that reads the item, and
-    reading it costs a fetch, one grammar chunk per language in the tree and a
-    tokenise of the file it opens on. None of that is needed until somebody
-    opens the tab, but all of it can be paid for while the page is idle, which
-    is the difference between the first click painting and the first click
-    stalling. Whatever this leaves undone, the effect below does on demand.
+    The sheet opens on the files, so the item is fetched straight away. The
+    other tabs only need the terminal grammar, which can wait for an idle moment.
   */
   React.useEffect(() => {
-    let live = true;
-
-    const warm = async () => {
-      try {
-        const response = await fetch(url);
-        if (!response.ok) return;
-        const data = (await response.json()) as RegistryItem;
-        if (!live) return;
-        setItem(data);
-
-        const rows = data.files ?? [];
-        await Promise.all(
-          rows.map((row) =>
-            warmAgentCodeGrammar(languageOf(row.target ?? row.path)),
-          ),
-        );
-        if (!live) return;
-
-        const opening = rows.find(
-          (row) =>
-            (row.target ?? row.path).replace(/^@\/?/, "") === initialFile,
-        );
-        if (opening?.content) {
-          await warmAgentCode(
-            opening.content,
-            languageOf(opening.target ?? opening.path),
-          );
-        }
-        if (live) await warmAgentCode(MANAGERS[0].run(url), "bash");
-      } catch {
-        // the panel reports its own trouble when it is opened
-      }
-    };
-
-    const idle =
-      typeof window.requestIdleCallback === "function"
-        ? window.requestIdleCallback(warm, { timeout: 2500 })
-        : window.setTimeout(warm, 500);
-
-    return () => {
-      live = false;
-      if (typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idle);
-      } else {
-        window.clearTimeout(idle);
-      }
-    };
-  }, [initialFile, url]);
-
-  // The item is still fetched on demand, in case the warm-up never landed.
-  React.useEffect(() => {
-    if (mode !== "manual" || item) return;
     let live = true;
     fetch(url)
       .then((response) => {
@@ -204,7 +147,12 @@ export function InstallSheet({ entry }: { entry: Pick<FigureEntry, "slug" | "nam
         return response.json() as Promise<RegistryItem>;
       })
       .then((data) => {
-        if (live) setItem(data);
+        if (!live) return;
+        setItem(data);
+        for (const row of data.files ?? []) {
+          void warmAgentCodeGrammar(languageOf(row.target ?? row.path)).catch(() => {});
+        }
+        void warmAgentCode(MANAGERS[0].run(url), "bash").catch(() => {});
       })
       .catch(() => {
         if (live) setStalled(true);
@@ -212,7 +160,7 @@ export function InstallSheet({ entry }: { entry: Pick<FigureEntry, "slug" | "nam
     return () => {
       live = false;
     };
-  }, [mode, item, url]);
+  }, [url]);
 
   const file = item?.files?.find(
     (row) => (row.target ?? row.path).replace(/^@\/?/, "") === picked,
@@ -229,7 +177,7 @@ export function InstallSheet({ entry }: { entry: Pick<FigureEntry, "slug" | "nam
         Install
       </h2>
 
-      <div className="install mt-4">
+      <div className="install @container mt-4">
         <Tabs value={mode} onValueChange={(next) => setMode(next as Mode)} variant="segment">
           <TabsList aria-label={`Install ${entry.name}`}>
             {MANAGERS.map((row) => (
@@ -256,12 +204,13 @@ export function InstallSheet({ entry }: { entry: Pick<FigureEntry, "slug" | "nam
             aria-labelledby={tabId("manual")}
           >
             <p className="mb-5 text-base leading-relaxed text-pretty text-body">
-              Or take the files. Each one below is exactly what the command writes,
-              at the same path under your <code>@/</code> root, so a copy and paste
-              lands where the imports expect it.
+              Each file below is exactly what the command writes, at the same path under
+              your <code>@/</code> root, so a copy and paste lands where the imports
+              expect it.
             </p>
 
-            <div className="grid gap-6 sm:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)]">
+            {/* the files are as wide as the tabs above them, and the code has the rest */}
+            <div className="grid gap-6 @3xl:grid-cols-[20rem_minmax(0,1fr)]">
               <div className="min-w-0">
                 <p className={LABEL}>Files</p>
                 <FileTree
@@ -294,7 +243,7 @@ export function InstallSheet({ entry }: { entry: Pick<FigureEntry, "slug" | "nam
                     />
                   </div>
                 ) : (
-                  <p className={`${LOG} pt-1`} role={stalled ? "alert" : "status"}>
+                  <p className={`${LOG} min-h-[32rem] pt-1`} role={stalled ? "alert" : "status"}>
                     {stalled
                       ? "Unable to load the files. Check your connection and try again."
                       : "Loading the files\u2026"}

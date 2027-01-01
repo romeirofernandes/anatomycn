@@ -323,11 +323,16 @@ export function FileTree({
           const isFolder = row.item.type === "folder";
           const isOpen = isFolder && expanded.has(row.item.value);
           const isSelected = selectedId === row.item.value;
+          // local: a row is as wide as its icon and name, so the pill and the
+          // selected tint sit on the file and not across the whole column
+          const start = row.depth * indent + (isFolder ? 0 : 24);
 
           return (
             <motion.div
               layout={reduce ? false : "position"}
               key={row.item.value}
+              className="w-fit"
+              style={{ marginLeft: start, maxWidth: `calc(100% - ${start}px)` }}
               initial={reduce ? false : { opacity: 0, y: -6 }}
               animate={{
                 opacity: row.item.disabled ? 0.42 : 1,
@@ -341,6 +346,17 @@ export function FileTree({
               }}
               transition={reduce ? { duration: 0 } : SPRING_LAYOUT}
             >
+              {row.depth > 0 ? (
+                <motion.span
+                  aria-hidden="true"
+                  initial={reduce ? false : { opacity: 0, scaleY: 0 }}
+                  animate={{ opacity: 1, scaleY: 1 }}
+                  exit={{ opacity: 0, scaleY: 0 }}
+                  transition={reduce ? { duration: 0 } : BRANCH_DRAW}
+                  className="pointer-events-none absolute top-0 bottom-0 w-px origin-top bg-border/70"
+                  style={{ left: 16 + (row.depth - 1) * indent - start }}
+                />
+              ) : null}
               <button
                 ref={(node) => {
                   if (node) rowRefs.current.set(row.item.value, node);
@@ -363,38 +379,24 @@ export function FileTree({
                   if (isFolder) toggleFolder(row.item.value);
                 }}
                 className={cn(
-                  "group/file-tree relative flex h-9 w-full items-center gap-2 overflow-hidden rounded-lg pr-2 text-left text-sm text-muted-foreground outline-none",
+                  "group/file-tree relative flex h-9 max-w-full items-center gap-2 overflow-hidden rounded-xl pr-3 pl-2 text-left text-sm text-muted-foreground outline-none",
                   "transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                   "aria-disabled:cursor-not-allowed",
                   isSelected && "bg-muted font-medium text-foreground",
                   classNames?.item,
                   row.item.className,
                 )}
-                style={{ paddingLeft: 8 + row.depth * indent }}
               >
-                {row.depth > 0 ? (
+                {isFolder ? (
                   <motion.span
                     aria-hidden="true"
-                    initial={reduce ? false : { opacity: 0, scaleY: 0 }}
-                    animate={{ opacity: 1, scaleY: 1 }}
-                    exit={{ opacity: 0, scaleY: 0 }}
-                    transition={reduce ? { duration: 0 } : BRANCH_DRAW}
-                    className="absolute top-0 bottom-0 w-px origin-top bg-border/70"
-                    style={{ left: 16 + (row.depth - 1) * indent }}
-                  />
+                    animate={{ rotate: isOpen ? 90 : 0 }}
+                    transition={reduce ? { duration: 0 } : SPRING_SWAP}
+                    className="relative z-10 grid size-4 shrink-0 place-items-center"
+                  >
+                    <ChevronRight className="size-3.5" />
+                  </motion.span>
                 ) : null}
-
-                <motion.span
-                  aria-hidden="true"
-                  animate={{ rotate: isOpen ? 90 : 0 }}
-                  transition={reduce ? { duration: 0 } : SPRING_SWAP}
-                  className={cn(
-                    "relative z-10 grid size-4 shrink-0 place-items-center",
-                    !isFolder && "opacity-0",
-                  )}
-                >
-                  <ChevronRight className="size-3.5" />
-                </motion.span>
 
                 <span
                   aria-hidden="true"
