@@ -100,11 +100,11 @@ export function TemplatePage({ entry }: { entry: TemplateEntry }) {
             href={`/view/${entry.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="press inline-flex h-11 items-center gap-1.5 rounded-xl bg-primary ps-5 pe-4 text-sm font-medium text-primary-foreground no-underline"
+            className="press relative inline-flex h-9 items-center gap-1 rounded-lg bg-primary ps-3.5 pe-2.5 text-sm after:absolute after:-inset-1 font-medium text-primary-foreground no-underline"
           >
             Open it
             <span className="sr-only"> (opens in a new tab)</span>
-            <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} strokeWidth={1.8} />
+            <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} strokeWidth={1.8} />
           </a>
         </div>
       </div>
