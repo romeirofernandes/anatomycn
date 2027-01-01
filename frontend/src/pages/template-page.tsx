@@ -12,6 +12,9 @@ type Device = keyof typeof SCREENS;
 
 /** a desktop screen wider than this stops filling the frame and sits in the middle of it */
 const WIDEST = 2560;
+/** the phone round the phone screen: how thick its edge is, and how round */
+const EDGE = 11;
+const ROUND = 46;
 /** what stays under the frame: the tray's edge and a margin */
 const BELOW = 22;
 
@@ -42,13 +45,19 @@ function Preview({ entry, device }: { entry: TemplateEntry; device: Device }) {
 
   const screen = SCREENS[device];
   const across = Math.min(1, room.width / screen.width);
+  const phone = device === "phone" && room.width >= 480;
+  // the case, and a little air above and below it
+  const spare = phone ? EDGE * 2 + 32 : 0;
   // a short window still gets a preview worth looking at, and a phone scrolls anyway
-  const scale = room.width < 640 ? across : Math.min(across, Math.max(room.height, 440) / screen.height);
+  const scale = room.width < 640 ? across : Math.min(across, (Math.max(room.height, 440) - spare) / screen.height);
   const width = device === "phone" ? screen.width : Math.min(WIDEST, room.width / scale);
 
   return (
     <div ref={box} className="flex justify-center overflow-hidden rounded-[1.375rem] bg-background outline outline-1 -outline-offset-1 outline-border">
-      <div style={{ width: width * scale, height: screen.height * scale }}>
+      <div
+        className={phone ? "relative box-content my-4 overflow-hidden border-[#0b0c12] shadow-[0_24px_48px_-24px_rgb(0_0_0/0.45)]" : undefined}
+        style={{ width: width * scale, height: screen.height * scale, ...(phone ? { borderWidth: EDGE, borderRadius: ROUND } : null) }}
+      >
         {room.width ? (
           <iframe
             title={`${entry.name}, live`}
