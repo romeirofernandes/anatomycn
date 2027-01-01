@@ -61,7 +61,8 @@ function Site({ path }: { path: string }) {
           <Landing theme={theme} />
         )}
       </main>
-      <SiteFooter />
+      {/* the landing pages share one screen with it, so there it is a strip of a known height */}
+      <SiteFooter className={path === "/pages" ? "lg:h-14 lg:py-0" : undefined} />
     </div>
   );
 }
