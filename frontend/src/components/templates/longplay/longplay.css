@@ -12,6 +12,7 @@
   --longplay-red: #ee4c32;
   --longplay-gutter: 1.25rem;
   --longplay-gap: 1rem;
+  --longplay-bar: 4rem;
   --longplay-radius: 4px;
   --longplay-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
@@ -48,6 +49,7 @@
   .longplay {
     --longplay-gutter: 2.5rem;
     --longplay-gap: 2rem;
+    --longplay-bar: 5rem;
   }
 }
 
@@ -347,13 +349,25 @@ html:has(.longplay-menu[open]) {
   pointer-events: none;
 }
 
+/* ————— the first screen: with the header over it, never shorter than the window ————— */
+
+.longplay-hero {
+  display: flex;
+  min-height: calc(100svh - var(--longplay-bar));
+  flex-direction: column;
+}
+
 /* ————— the crate: sleeves across the whole screen, and the deck ————— */
 
+/* takes the height the words leave, and everything in it is sized from that */
 .longplay-crate {
-  --longplay-sleeve: min(64vw, 17rem);
+  --longplay-sleeve: min(64vw, 50cqh);
   --longplay-front: 50%;
+  --longplay-top: 1.5rem;
   position: relative;
-  height: calc(var(--longplay-sleeve) + 17.5rem);
+  /* a real height to grow from. From 0, Chrome sizes what's inside as if it never grew */
+  flex: 1 0 calc(min(64vw, 17rem) + 17.5rem);
+  container-type: size;
   margin-top: 0.5rem;
   cursor: grab;
   touch-action: pan-y;
@@ -367,7 +381,7 @@ html:has(.longplay-menu[open]) {
 /* the counter everything stands on. The sleeves stand along its back edge */
 .longplay-crate::before {
   position: absolute;
-  inset: calc(var(--longplay-sleeve) + 0.75rem) 0 0;
+  inset: calc(var(--longplay-top) + var(--longplay-sleeve) - 0.75rem) 0 0;
   background: var(--longplay-lifted);
   content: "";
 }
@@ -379,14 +393,14 @@ html:has(.longplay-menu[open]) {
 .longplay-run {
   position: absolute;
   inset: 0;
-  perspective: 1500px;
+  perspective: max(1500px, var(--longplay-sleeve) * 3.2);
   perspective-origin: 50% 30%;
 }
 
 .longplay-sleeve,
 .longplay-out {
   position: absolute;
-  top: 1.5rem;
+  top: var(--longplay-top);
   left: calc(var(--longplay-front) - var(--longplay-sleeve) / 2);
   width: var(--longplay-sleeve);
   aspect-ratio: 1;
@@ -438,7 +452,7 @@ html:has(.longplay-menu[open]) {
   z-index: 2;
   bottom: -0.75rem;
   left: 50%;
-  width: 28rem;
+  width: max(28rem, var(--longplay-sleeve) * 1.65);
   aspect-ratio: 4 / 3;
   translate: -47.6% 0;
   pointer-events: none;
@@ -458,11 +472,13 @@ html:has(.longplay-menu[open]) {
   cursor: pointer;
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 64rem) and (min-aspect-ratio: 6/5) {
   .longplay-crate {
-    --longplay-sleeve: clamp(17rem, min(25vw, 43svh), 30rem);
-    --longplay-front: 34%;
-    height: calc(var(--longplay-sleeve) + 6.5rem);
+    --longplay-sleeve: min(30vw, 74cqh);
+    --longplay-front: calc(50% - var(--longplay-sleeve) * 0.64);
+    /* the front of the deck is a quarter of a sleeve further down. What's left over is split above and below */
+    --longplay-top: calc((100cqh - var(--longplay-sleeve) * 1.25) / 2);
+    flex-basis: 20.5rem;
     margin-top: 0;
   }
 
@@ -471,8 +487,9 @@ html:has(.longplay-menu[open]) {
   }
 
   .longplay-deck {
-    bottom: calc(var(--longplay-sleeve) * -0.13);
-    left: 63.5%;
+    top: calc(var(--longplay-top) + var(--longplay-sleeve) * -0.35);
+    bottom: auto;
+    left: calc(50% + var(--longplay-sleeve) * 0.54);
     width: calc(var(--longplay-sleeve) * 2.25);
   }
 }

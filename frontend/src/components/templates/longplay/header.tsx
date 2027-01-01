@@ -10,7 +10,7 @@ const LINKS = [
 export function Header() {
   return (
     <header id="top" className="longplay">
-      <div className="longplay-wrap flex min-h-16 items-center gap-x-8 md:min-h-20">
+      <div className="longplay-wrap flex min-h-(--longplay-bar) items-center gap-x-8">
         <a href="#top" className="longplay-h3 flex min-h-11 items-center">
           Longplay
         </a>

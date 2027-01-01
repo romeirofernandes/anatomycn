@@ -11,8 +11,8 @@ import "@/components/templates/longplay/longplay.css";
 const COUNT = RECORDS.length;
 /** how far a sleeve that isn't in front is turned away, in degrees */
 const TURNED = 54;
-/** below this the deck stands under the sleeves, above it beside them */
-const WIDE = 1024;
+/** the deck stands beside the sleeves here, and under them anywhere else. The stylesheet asks the same */
+const BESIDE = "(min-width: 64rem) and (min-aspect-ratio: 6/5)";
 
 /** how many sleeves from the front this one stands. The crate goes round, so never more than half of them */
 const fromFront = (index: number, at: number) => {
@@ -38,10 +38,10 @@ export function Crate() {
     const width = box.clientWidth;
     const size = first.offsetWidth;
     const front = first.offsetLeft + size / 2;
-    const wide = width >= WIDE;
+    const wide = window.matchMedia(BESIDE).matches;
     // the first sleeve on each side, then even steps until the sixth is off the screen
     const left = front - size * (wide ? 0.7 : 0.78);
-    const right = wide ? width * 0.835 : front + size * 0.78;
+    const right = wide ? width / 2 + size * 1.34 : front + size * 0.78;
     const [stepLeft, stepRight] = [(left + size * 0.3) / 4.5, (width + size * 0.3 - right) / 4.5];
     const now = at.get();
     sleeves.current.forEach((el, i) => {
@@ -224,7 +224,7 @@ function Deck({ scene, still }: { scene: React.RefObject<HTMLDivElement | null>;
       const across = platter.r.baseVal.value * 2;
       const x = mat.e - (crate.x + slot.offsetLeft + size / 2);
       const y = mat.f - (crate.y + slot.offsetTop + size / 2);
-      const beside = crate.width >= WIDE;
+      const beside = window.matchMedia(BESIDE).matches;
       const out = size * 1.02;
       const slid = beside ? `translate(${out}px, 0px) scale(1, 1)` : `translate(0px, ${out}px) scale(1, 1)`;
       flight = from.animate(

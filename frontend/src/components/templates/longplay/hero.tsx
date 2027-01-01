@@ -12,12 +12,12 @@ export function Hero() {
   const record = useDeck((deck) => deck.record);
 
   return (
-    <section aria-labelledby="longplay-hero" className="longplay relative isolate overflow-hidden">
-      <div className="longplay-wrap pt-6 lg:pt-5">
+    <section aria-labelledby="longplay-hero" className="longplay longplay-hero relative isolate overflow-hidden">
+      <div className="longplay-wrap pt-6 lg:pt-[clamp(1.25rem,3svh,3.5rem)]">
         <h1 id="longplay-hero" className="longplay-h1">
           One record, told by someone who made it
         </h1>
-        <div className="longplay-grid mt-5 gap-y-6 lg:mt-6">
+        <div className="longplay-grid mt-5 gap-y-6 lg:mt-[clamp(1.5rem,2.7svh,2.5rem)]">
           <p className="longplay-lead max-w-[58ch] lg:col-span-8 text-(--longplay-quiet)">
             Longplay is a podcast. Every other Friday, Ines Okafor and Dov Marsh go through one record with a drummer, a tape
             operator or whoever took the photograph.
