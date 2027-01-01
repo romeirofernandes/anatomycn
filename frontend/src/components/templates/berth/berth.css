@@ -375,26 +375,33 @@
 
   /* the water starts below the words and has its full colour by the front of the quay */
   .berth-water {
+    top: calc(var(--berth-crane) * 0.03 + 13rem);
     bottom: 0;
-    height: calc(var(--berth-crane) * 0.72);
   }
 
   .berth {
-    /* how wide the crane's drawing is; the harbour around it is drawn to the same scale */
-    --berth-crane: clamp(28rem, 126vw, 38rem);
+    /* how wide the crane's drawing is; the harbour around it is drawn to the same scale.
+       It grows with the window, up to what the words and the form leave of the height */
+    --berth-crane: max(clamp(28rem, 126vw, 38rem), min(126vw, (100svh - 32.75rem) / 0.75));
   }
 
   @media (min-width: 64rem) {
     .berth {
-      --berth-crane: max(34rem, min(52.8vw, 56rem, (100svh - 17.5rem) * 1.25));
+      --berth-crane: max(34rem, min(72vw, (100svh - 19.5rem) / 0.75));
+    }
+
+    .berth-water {
+      top: calc(var(--berth-crane) * 0.03 + 2.5rem);
     }
   }
 
   .berth-scene {
     position: relative;
     left: 50%;
+    flex: none;
     width: var(--berth-crane);
     margin-left: calc(var(--berth-crane) * -0.52);
+    margin-bottom: 1.25rem;
     aspect-ratio: 4 / 3;
   }
 
@@ -424,7 +431,7 @@
 
   .berth-dockside {
     position: relative;
-    margin-block: 1.25rem 2rem;
+    margin-block: auto 2rem;
     padding: 1.25rem;
     border-radius: 0.75rem;
     background: var(--berth-white);

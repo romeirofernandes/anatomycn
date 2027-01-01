@@ -48,9 +48,7 @@ export function Hero() {
   };
 
   return (
-    <section id="top" aria-labelledby="berth-hero-title" className="berth relative isolate overflow-hidden">
-      <TextureGradient colors={WATER} shape="linear" surface="dither" angle={90} speed={0.5} className="berth-water" style={{ position: "absolute", insetInline: 0, zIndex: -1 }} />
-
+    <section id="top" aria-labelledby="berth-hero-title" className="berth relative isolate flex min-h-svh flex-col overflow-hidden">
       <div className="berth-wrap grid items-end gap-x-6 gap-y-5 pt-24 lg:grid-cols-12 lg:pt-28">
         <h1 id="berth-hero-title" className="berth-h1 lg:col-span-7 lg:mb-2 xl:col-span-8 lg:whitespace-nowrap">
           Push an image. <br className="sm:hidden" />
@@ -66,16 +64,19 @@ export function Hero() {
         </div>
       </div>
 
-      <div className="berth-wrap relative lg:pb-10">
-        <div ref={scene} className="berth-scene">
-          <Behind />
-          <div className="absolute inset-0">
-            <ContainerCrane words={[...RUNNING, name]} busy={`Deploying ${name}`} done={`${name} is live`} brand="Berth" dock="Production" accent="#f4692a" />
+      <div className="relative flex grow flex-col">
+        <TextureGradient colors={WATER} shape="linear" surface="dither" angle={90} speed={0.5} className="berth-water" style={{ position: "absolute", insetInline: 0, zIndex: -1 }} />
+        <div className="berth-wrap relative flex grow flex-col lg:pb-10">
+          <div ref={scene} className="berth-scene">
+            <Behind />
+            <div className="absolute inset-0">
+              <ContainerCrane words={[...RUNNING, name]} busy={`Deploying ${name}`} done={`${name} is live`} brand="Berth" dock="Production" accent="#f4692a" />
+            </div>
+            <Before />
+            <Lapping />
           </div>
-          <Before />
-          <Lapping />
+          <NameForm typed={typed} onType={setTyped} shipped={shipped} onShip={ship} />
         </div>
-        <NameForm typed={typed} onType={setTyped} shipped={shipped} onShip={ship} />
       </div>
     </section>
   );
