@@ -41,7 +41,7 @@ export function Hero() {
   return (
     <section id="top" aria-labelledby="frontdesk-hero" className="frontdesk frontdesk-hero bg-(--frontdesk-paper)">
       <TextureGradient colors={SILK} shape="linear" surface="silk" angle={90} speed={0.6} className="frontdesk-dark frontdesk-hero-silk">
-        <div className="frontdesk-wrap flex flex-col items-center pt-32 text-center text-white lg:pt-40">
+        <div className="frontdesk-wrap my-auto flex flex-col items-center pt-32 text-center text-white lg:pt-[clamp(7.5rem,17svh,10rem)]">
           <h1 id="frontdesk-hero" className="frontdesk-h1">
             {COPY.title}
           </h1>

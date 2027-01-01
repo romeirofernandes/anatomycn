@@ -289,9 +289,14 @@ html:has(.frontdesk) {
   transform: rotate(45deg);
 }
 
-/* ——— the bell stands where the silk stops ——— */
+/* ——— the bell stands where the silk stops ———
+   Together they fill the window: the bell grows with its height, the silk takes what is left
+   and the words share that out above and below. */
 .frontdesk-hero {
-  --frontdesk-bell: min(100vw - 1.5rem, 37rem);
+  --frontdesk-bell: min(100vw - 1.5rem, clamp(30rem, 62svh, 56rem));
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
 }
 
 .frontdesk-hero .frontdesk-lead {
@@ -299,6 +304,9 @@ html:has(.frontdesk) {
 }
 
 .frontdesk-hero-silk {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   padding-bottom: calc(var(--frontdesk-bell) * 0.46 + 1.5rem);
 }
 
