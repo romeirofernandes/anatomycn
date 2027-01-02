@@ -2,6 +2,7 @@ import * as React from "react";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { figureAt } from "@/figures";
+import { HOME_TITLE } from "@/lib/home-title";
 import { usePathname } from "@/lib/router";
 import { useTheme } from "@/lib/theme";
 import { FigurePage } from "@/pages/figure-page";
@@ -26,7 +27,7 @@ function Site({ path }: { path: string }) {
 
   React.useEffect(() => {
     const name = entry?.name ?? template?.name ?? (path === "/pages" ? "Landing pages" : undefined);
-    document.title = name ? `${name} · anatomycn` : "anatomycn";
+    document.title = name ? `${name} · anatomycn` : path === "/" ? HOME_TITLE : "anatomycn";
   }, [entry, template, path]);
 
   /*

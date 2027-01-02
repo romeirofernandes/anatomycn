@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { createServer, type Plugin } from "vite";
 import type { FigureEntry } from "../src/lib/catalog.ts";
+import { HOME_TITLE } from "../src/lib/home-title.ts";
 import type { TemplateEntry } from "../src/lib/template-entry.ts";
 
 /**
@@ -288,7 +289,7 @@ export function pages(): Plugin {
       const home = homePage(figures);
       // the figure the hero opens on
       home.head += early("flap-board");
-      write("index.html", fill(home));
+      write("index.html", fill(home, HOME_TITLE));
       // an address that isn't a component still opens the library, but as a 404
       write("404.html", fill({ head: `<meta name="robots" content="noindex" />`, body: home.body }));
       for (const entry of figures) {
